@@ -18,7 +18,10 @@
 # Flash-Next depuis gufo 0.14.0 (schema=component-cache-v1 : event=published
 # pour un point écrit, event=persistence_refused reason=… pour un refus). Sans
 # le second, la série 0.14.0 du 13/10/2026 affichait 0 point écrit et 0 refus
-# pour 21 et 26.
+# pour 21 et 26. Depuis gufo 0.38.0, une capture qui ne trouve pas de place
+# (RAM ou staging) écrit event=capture_refused reason=… (byte_capacity,
+# over_budget…) : comptée elle aussi parmi les refus, le point n'atteint pas
+# le disque. La doc 0.38 ne décrit plus les lignes event=disk_cache.
 #
 # Usage : journal.py <journal gufo>...
 import re, statistics as st, sys
@@ -42,7 +45,8 @@ def bilan(chemin):
                 refus[r.group(1) if r else "?"] = refus.get(r.group(1) if r else "?", 0) + 1
         elif "[cache]" in ligne and "event=published " in ligne:
             ecrits += 1
-        elif "[cache]" in ligne and "event=persistence_refused " in ligne:
+        elif "[cache]" in ligne and ("event=persistence_refused " in ligne
+                                     or "event=capture_refused " in ligne):
             r = re.search(r"reason=(\S+)", ligne)
             refus[r.group(1) if r else "?"] = refus.get(r.group(1) if r else "?", 0) + 1
         if "event=completed" in ligne and "path=/v1/chat/completions" in ligne:
