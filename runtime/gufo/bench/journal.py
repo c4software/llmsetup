@@ -32,7 +32,8 @@
 # Alerte « ATTENTION » (02/12/2026) quand le journal trahit autre chose que le
 # seul client du banc (le banc tourne à 1 session) : une chat completion à
 # queue_depth > 1, un statut autre que 200, ou plusieurs modèles nommés
-# (model=) dans le journal. Un client étranger sur :8009 fausse les chiffres
+# (model=, sur les lignes event=load_completed et event=completed) dans le
+# journal : un second modèle chargé ou servi trahit un autre client. Un client étranger sur :8009 fausse les chiffres
 # sans erreur (18/10/2026). Un queue_ms élevé seul n'en est pas un signe : à
 # queue_depth=1 c'est une restauration depuis le disque.
 #
@@ -54,8 +55,11 @@ def evenement(ligne, nom):
 def bilan(chemin):
     req, ecrits, refus, modeles = [], 0, {}, set()
     for ligne in open(chemin, encoding="utf-8", errors="replace"):
+        # Modèle servi : lignes de chargement (event=load_completed) et de
+        # requête terminée (les requêtes audio nomment leur modèle ; les
+        # chat completions non). Les autres lignes ne comptent pas.
         mo = re.search(r"\bmodel=(\S+)", ligne)
-        if mo:
+        if mo and (evenement(ligne, "load_completed") or evenement(ligne, "completed")):
             modeles.add(mo.group(1))
         if evenement(ligne, "disk_cache"):
             if "action=stored" in ligne:

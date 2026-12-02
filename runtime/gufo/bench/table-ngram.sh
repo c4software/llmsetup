@@ -166,7 +166,8 @@ agentique() {
   local serie A="$GUFO_DATA/resultats/agentic" chaud
   for serie in froid chaud; do
     echo "== $(date +%T) table $2, boucle agentique ($serie)"
-    chaud=0; [[ "$serie" == chaud ]] && chaud=1
+    chaud=0
+    if [[ "$serie" == chaud ]]; then chaud=1; fi
     CACHE_CHAUD=$chaud DEBUG=1 PI_SESSIONS=1 "$BENCH/agentic.sh" gufo flashnext
     mkdir -p "$D/$1-$2/$serie"
     cp -a "$A"/gufo-flashnext.* "$D/$1-$2/$serie/"

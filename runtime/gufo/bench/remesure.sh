@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Remesure de gufo après une montée de version (étape 6 de la « Checklist de
-# montée de version » de docs/GUFO.md) : banc HTTP, boucle agentique avec le
-# cache disque d'usage, en option la même boucle SANS cache disque, puis le
+# montée de version » de docs/GUFO.md) : banc HTTP (justesse d'abord : un
+# sanity KO arrête tout ici, code 3), boucle agentique avec le cache disque
+# (celui du banc, vidé avant chaque cas), en option la même boucle SANS
+# cache disque, puis le
 # bilan des journaux (bench/journal.py) contre la remesure précédente, et
 # le runtime d'usage réel relancé s'il tournait au départ.
 #
@@ -107,7 +109,7 @@ trap fin EXIT
 
 CAS=("$@")
 echo "== $(date +%T) remesure $TAG (${image}), cas : ${CAS[*]}${SANS_CACHE:+, SANS_CACHE=$SANS_CACHE}"
-if ((relance)); then echo "   runtime d'usage réel relancé à la fin"; fi
+if ((relance || relance_gufo)); then echo "   runtime d'usage réel relancé à la fin"; fi
 copie avant "${CAS[@]}"
 
 echo "== $(date +%T) banc HTTP"

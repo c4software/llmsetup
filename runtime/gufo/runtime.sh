@@ -39,8 +39,8 @@
 #                  la 0.20.0 et dans deepseek-v4-flash/ depuis la 0.30.0 (défaut
 #                  ~/.local/state/llm-setup/gufo-cache, à côté du cache du
 #                  runtime llama-cpp-rocm-strix ; dans GUFO_DATA/cache avant
-#                  le 09/10/2026). Partagé par l'usage réel et les bancs,
-#                  comme avant
+#                  le 09/10/2026). Celui de l'usage réel seul : les bancs
+#                  ont le leur, GUFO_DATA/cache-banc, depuis le 02/12/2026
 #   GUFO_IMAGE     image (défaut : la ligne de IMAGE, SEUL endroit
 #                  où la version est épinglée ; download.sh, bench/remesure.sh
 #                  et tools/gufo-amont.sh lisent le même fichier, et

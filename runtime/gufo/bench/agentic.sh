@@ -190,8 +190,12 @@ run_gufo() {
   if [[ "${CACHE_CHAUD:-0}" != 1 ]]; then rm -rf -- "$CACHE_BANC"; fi
   if ! banc --start "$cas" >"$RES/$label.lancement.log" 2>&1; then
     echo "ÉCHEC du démarrage de $label :"; tail -25 "$RES/$label.lancement.log"
-    # Le journal de gufo, s'il a eu le temps d'en écrire un : le diagnostic.
-    docker logs "$GUFO_CONTENEUR" >"$RES/$label.log" 2>&1 || true
+    # Le journal de gufo, s'il a eu le temps d'en écrire un : le diagnostic,
+    # dans <label>.echec.log et jamais dans <label>.log. Si le démarrage a
+    # échoué avant que compose ait recréé gufo-banc, ce journal est celui du
+    # cas précédent : sous le nom .log, remesure.sh l'aurait copié et
+    # journal.py l'aurait présenté comme la série de ce cas.
+    docker logs "$GUFO_CONTENEUR" >"$RES/$label.echec.log" 2>&1 || true
     banc --stop >/dev/null 2>&1 || true
     return 1
   fi

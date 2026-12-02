@@ -168,7 +168,9 @@ ticket() {
       else cat; fi
   # Une PR : les reviews (une réponse de mainteneur peut n'être que là) et
   # les commentaires de ligne, qui ne sont pas des commentaires du ticket.
-  if gh api "repos/$REPO/issues/$n" -q '.pull_request != null' | grep -qx true; then
+  local est_pr
+  est_pr="$(gh api "repos/$REPO/issues/$n" -q '.pull_request != null')"
+  if [[ "$est_pr" == true ]]; then
     echo "════ reviews"
     gh api "repos/$REPO/pulls/$n/reviews?per_page=100" --paginate \
       -q '.[] | "──── \(.user.login) \(.state) \(.submitted_at[0:16])\n\(.body // "")\n"' 2>/dev/null \
@@ -188,7 +190,9 @@ etat() {
   # Toutes les releases jusqu'à l'épinglée comprise (au plus 30) : un retard
   # de plus de 5 versions était tronqué.
   echo "== Releases jusqu'à l'épinglée ($tag)"
-  gh release list -R "$REPO" -L 30 | awk -v t="$tag" '{ print } $0 ~ "(^|[[:space:]])" t "([[:space:]]|$)" { exit }'
+  # awk lit tout (pas d'exit : gh recevrait SIGPIPE, fatal sous pipefail) et
+  # compare la colonne du tag comme texte (les « . » d'une regex valent tout).
+  gh release list -R "$REPO" -L 30 | awk -F'\t' -v t="$tag" '!f { print } $3 == t { f = 1 }'
   echo
   echo "== Images gufo-runtime taguées (épinglée : ${img##*/})"
   # Un 403 (portée read:packages absente) n'arrête plus l'état.

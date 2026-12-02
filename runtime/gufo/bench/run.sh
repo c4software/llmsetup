@@ -151,8 +151,12 @@ run_gufo() {
   t0=$(date +%s.%N)
   if ! banc --start "$cas" >"$RES/$label.lancement.log" 2>&1; then
     echo "ÉCHEC du démarrage de $label :"; tail -25 "$RES/$label.lancement.log"
-    # Le journal de gufo, s'il a eu le temps d'en écrire un : le diagnostic.
-    docker logs "$GUFO_CONTENEUR" >"$RES/$label.log" 2>&1 || true
+    # Le journal de gufo, s'il a eu le temps d'en écrire un : le diagnostic,
+    # dans <label>.echec.log et jamais dans <label>.log. Si le démarrage a
+    # échoué avant que compose ait recréé gufo-banc, ce journal est celui du
+    # cas précédent : sous le nom .log, remesure.sh l'aurait copié et
+    # journal.py l'aurait présenté comme la série de ce cas.
+    docker logs "$GUFO_CONTENEUR" >"$RES/$label.echec.log" 2>&1 || true
     banc --stop >/dev/null 2>&1 || true
     return 1
   fi
@@ -184,7 +188,9 @@ run_llama() {
     llama --start
     LLAMA_LANCE=1
   fi
-  python3 "$DEPOT/runtime/gufo/bench/mesure.py" "http://localhost:8009" "$sec" "$label" "$RES" "$DEPOT/prompts" || true
+  local rc=0
+  python3 "$DEPOT/runtime/gufo/bench/mesure.py" "http://localhost:8009" "$sec" "$label" "$RES" "$DEPOT/prompts" || rc=$?
+  if ((rc == 3)); then FAUX+=("$1"); fi
   printf '%s\t%s\tmémoire utilisée %s Mio\n' "$(date +%FT%T)" "$label" \
     "$(free -m | awk '/^Mem/{print $3}')" | tee -a "$RES/chargements.tsv"
 }

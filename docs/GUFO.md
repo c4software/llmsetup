@@ -974,8 +974,9 @@ la série qui l'a vu. `remesure.sh` le fait par défaut ; un appel direct à
    - repérer les tickets fermés, les questions qu'on nous pose (à noter
      pour l'étape 8) et les PR suivies.
 2. **Nouvelles recommandations de réglage** (lecture) :
-   - `runtime/gufo/tools/gufo-amont.sh diff <version épinglée> <nouvelle>` (tags
-     avec leur `v`, `v0.19.0 v0.20.0` : sans lui, 404) : `docs/cli.md`,
+   - `runtime/gufo/tools/gufo-amont.sh diff <version épinglée> <nouvelle>` (avec
+     ou sans le `v` depuis le 02/12/2026, `0.19.0 0.20.0` comme `v0.19.0
+     v0.20.0` ; avant, sans lui, 404) : `docs/cli.md`,
      `docs/internal/server.md` et `cache.md`, guides `docs/models/*.md`,
      `QUALITY.md` / `EXPERIMENTS.md` / `BENCHMARKS.md` de
      `docs/internal/models/*/` (chemins amont depuis la 0.32.0, #1090 ;

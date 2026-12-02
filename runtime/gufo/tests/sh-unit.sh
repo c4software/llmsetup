@@ -320,12 +320,21 @@ if diff <(python3 -I "$RT_DIR/bench/divergence.py" compare "$RT_DIR/tests/fixtur
 else
   echo "[FAIL] divergence.py : sortie différente de tests/fixtures/divergence.attendu"; rc=1
 fi
+# Chaque refus doit venir de SON garde-fou (message attendu, code non nul,
+# aucune trace Python) : un IndexError ou le texte d'usage sortaient aussi en
+# erreur, et le test passait sur l'ancien code.
 head -1 "$RT_DIR/tests/fixtures/divergence-ref.jsonl" >"$TMP/div-court.jsonl"
-if ! python3 -I "$RT_DIR/bench/divergence.py" compare "$TMP/div-court.jsonl" "$RT_DIR/tests/fixtures/divergence-cand.jsonl" >/dev/null 2>&1 \
-   && ! python3 -I "$RT_DIR/bench/divergence.py" compare "$RT_DIR/tests/fixtures/divergence-ref.jsonl" >/dev/null 2>&1 \
-   && ! python3 -I "$RT_DIR/bench/divergence.py" compare "$RT_DIR/tests/fixtures/divergence-ref.jsonl" \
-          "$RT_DIR/tests/fixtures/divergence-cand.jsonl" --tsv >/dev/null 2>&1; then
-  echo "[OK]   divergence.py : prompts en plus, absence de candidat et option sans valeur refusés"
+refus() {  # refus <motif attendu> <arguments de divergence.py...>
+  local motif="$1" sortie; shift
+  if sortie="$(python3 -I "$RT_DIR/bench/divergence.py" "$@" 2>&1)"; then return 1; fi
+  grep -q -- "$motif" <<<"$sortie" && ! grep -q Traceback <<<"$sortie"
+}
+DREF="$RT_DIR/tests/fixtures/divergence-ref.jsonl"; DCAND="$RT_DIR/tests/fixtures/divergence-cand.jsonl"
+if refus "absents de la référence" compare "$TMP/div-court.jsonl" "$DCAND" \
+   && refus "au moins un candidat" compare "$DREF" --image x \
+   && refus "--tsv sans valeur" compare "$DREF" "$DCAND" --tsv \
+   && refus "--image sans valeur" compare "$DREF" "$DCAND" --image --tsv f; then
+  echo "[OK]   divergence.py : prompts en plus, absence de candidat et option sans valeur refusés par leur garde-fou"
 else
   echo "[FAIL] divergence.py : un usage invalide passe sans erreur"; rc=1
 fi
@@ -503,9 +512,10 @@ else
   echo "[FAIL] --requetes : $out"; rc=1
 fi
 : > "$SVC/etat/docker.log"
-if _run_svc 'rt_gufo_commande --routeur-build 27b' >/dev/null \
-   && grep -qE ' build$' "$SVC/etat/docker.log" && ! grep -qE ' up ' "$SVC/etat/docker.log"; then
-  echo "[OK]   --routeur-build : docker compose build seul, rien lancé"
+if _run_svc 'rt_gufo_commande --routeur-build 27b' "GUFO_ENV_FILE=$SVC/rb.env" >/dev/null \
+   && grep -qx "GUFO_PRECHARGE=qwen3.8-27b" "$SVC/rb.env" \
+   && grep -qE -- "--env-file $SVC/rb.env .* build$" "$SVC/etat/docker.log" && ! grep -qE ' up ' "$SVC/etat/docker.log"; then
+  echo "[OK]   --routeur-build : .env généré puis docker compose build seul, rien lancé"
 else
   echo "[FAIL] --routeur-build : $(cat "$SVC/etat/docker.log")"; rc=1
 fi
