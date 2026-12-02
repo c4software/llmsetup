@@ -361,6 +361,12 @@ models:
   # reste courte dans la boucle agentique (médiane ~107 caractères).
   # Plafonnée à 512 (même jour) : réponses écrites, refactor juste, décode en
   # code 107 à 132 t/s ; agentique 16/16, 74,3 t/s, 93,4 s.
+  # En DFlash2 (02/12/2026, silentchuck, 0.39.0, contre DSpark en 0.38.1 ;
+  # valeurs moteur) : justesse OK ; prefill 2 068 t/s à 39k (2 054) ; décode
+  # en prose 80,6 à 83,6 t/s (71,6 à 73,0, +14 %), en code 106 à 131 (109 à
+  # 118), en contexte long 55,7 (60,0, -7 %) ; 49 490 Mio ; chargement
+  # 26,3 s. Agentique : 16/16, 87,1 t/s (78,5, +11 %), acceptance 76,4 %
+  # (81,2), 91,8 s (113,0).
   # Fiche du modèle : rappel factuel plus faible que Qwen3.8-27B, peut
   # supprimer ou écraser des fichiers sans confirmation (bac à sable).
   "inkling-2-mini":
