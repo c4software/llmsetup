@@ -39,8 +39,8 @@
 # gufo lancé derrière llama-swap, le modèle du cas préchargé)
 # Cas llama : 27b, flashnext, flashnext-large-ub, deepseek
 #
-# Réglage gufo de ce banc : celui du compose (cache disque et staging relevé,
-# seconde série du 24/09/2026), 1 session (SESSIONS=N pour changer), port
+# Réglage gufo de ce banc : celui du compose (cache disque ; staging relevé
+# de la seconde série du 24/09/2026 à la 0.30.0, qui l'ignore), 1 session (SESSIONS=N pour changer), port
 # 8009 (celui du service, exclusifs), sans redémarrage automatique. Le
 # runtime d'usage réel (gufo ou llama-server) est arrêté au départ et relancé
 # à la fin s'il tournait.

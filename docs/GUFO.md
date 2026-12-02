@@ -20,8 +20,9 @@ la synthèse et ce qui sert au travail courant.
 - **En service** : image épinglée par la ligne de `runtime/gufo/IMAGE`, seul
   endroit où la version courante est écrite (historique des montées dans
   « Versions : synthèse »), remesurée à chaque montée ; derrière llama-swap,
-  en `--think off`, 3 sessions, cache disque 16 Gio par dossier (Flash-Next
-  et le 27B ont chacun le leur, DeepSeek aussi depuis la 0.30.0), plus de
+  en `--think off`, 2 sessions (3 pour Flash-Next, depuis le 26/11/2026),
+  cache disque 16 Gio par dossier (un par modèle : Flash-Next, le 27B,
+  DeepSeek depuis la 0.30.0, Inkling depuis son ajout), plus de
   staging (ignoré par tous les modèles depuis la 0.30.0) ;
   réglages dans « Paramètres de gufo et leur origine ».
 - **Tickets** : les ouverts qui bougent encore sont dans le tableau
@@ -416,8 +417,8 @@ processus sous une même URL. Le runtime gufo le fait toujours :
 llama-swap (v257, épinglé par SHA-256, dans une image dérivée de celle de gufo,
 sans socket docker) écoute sur `:8009` et lance `gufo serve llm` pour le modèle
 demandé (lignes de commande dans `runtime/gufo/gufo-llama-swap.yaml`). Le
-client choisit `qwen3.8-27b`, `qwen3.8-flash-next` ou `deepseek-v4-flash`
-(IQ2XXS d'antirez, justesse à surveiller) par le champ `model`,
+client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `deepseek-v4-flash`
+(IQ2XXS d'antirez, justesse à surveiller) ou `inkling-2-mini` par le champ `model`,
 comme avec le routeur llama-server du service.
 
 Mesures du 25/09/2026 (relais sans coût, bascules de 31,4 à 70,4 s, premier
@@ -736,7 +737,7 @@ Chiffres qui portent ces conclusions :
 gufo se pilote depuis le point d'entrée du dépôt ; compose, téléchargement et
 bancs sont versionnés dans [`runtime/gufo/`](../runtime/gufo/README.md). Les
 données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
-(défaut `~/llm/gufo-test` sur bigchuck, déjà peuplé), sauf les poids propres
+(défaut `~/llm/gufo-test`, sur silentchuck depuis le 09/10/2026, bigchuck avant), sauf les poids propres
 à gufo, rangés avec le parc dans `~/models/gufo` depuis le 09/10/2026 :
 
 - `./setup-llm.sh --runtime gufo [flashnext|27b|deepseek|inkling]` (bascule
@@ -747,17 +748,19 @@ données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
   `runtime/gufo/docker-compose.yml`, `.env` généré dans
   `GUFO_DATA`, 2 sessions par défaut, `GUFO_SESSIONS=N` pour changer
   (Flash-Next : 3, `GUFO_SESSIONS_FLASHNEXT=N`), nom
-  exposé `qwen3.8-27b` ou `qwen3.8-flash-next`, cache disque 16 Gio par
+  exposé `qwen3.8-27b`, `qwen3.8-flash-next`, `deepseek-v4-flash` ou
+  `inkling-2-mini`, cache disque 16 Gio par
   modèle dans son dossier, utilisateur de l'hôte). `--runtime llama-cpp-rocm-strix` pour revenir
   au service (`--gufo-off`), `--restart [modèle]` pour changer de modèle
   préchargé ou le garder, `--requetes` pour suivre les requêtes
   (`--gufo-logs`). Le dernier lancé repart seul au
-  démarrage de bigchuck ; démarrer un runtime arrête l'autre (plus de refus).
-- `LLM_RUNTIME=gufo ./setup-llm.sh --setup image|27b|flashnext|deepseek|inkling|all`
+  démarrage de la machine ; démarrer un runtime arrête l'autre (plus de refus).
+- `LLM_RUNTIME=gufo ./setup-llm.sh --setup image|27b|flashnext|deepseek|inkling|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all`
   (`--gufo-download` jusqu'au 09/10/2026 ; `runtime/gufo/download.sh`) : le
   27B et son drafter, la tête MTP et le mmproj de Flash-Next, partagés avec
   le service, aux mêmes chemins du parc et sans révision épinglée ; et image et GGUF de référence aux révisions
-  épinglées par gufo (Flash-Next UD-Q4_K_XL unsloth `38bb39e`, 104 Go ;
+  épinglées par gufo (Flash-Next UD-Q4_K_XL unsloth `d962011` depuis la
+  0.31.0, `38bb39e` avant, 104 Go ;
   DeepSeek IQ2XXS antirez `1cd7b56`, 87 Go, et DSpark `e7f0403`, 6 Go ;
   le drafter DFlash 2 Q4_K_M `2d9571f`, 1,1 Go, téléchargé pour la
   comparaison au Q8_0, mesuré identique et supprimé le 25/09/2026, puis

@@ -51,7 +51,8 @@ services:
     # toutes ses interfaces pour que la publication de port fonctionne) ;
     # l'exposition côté hôte est décidée par « ports » plus bas.
     # --models-max = modèles préchargés + 1 slot LRU pour le modèle appelé à la
-    # demande (minimum 2), dérivé de preload.conf par regen_env : c'est la
+    # demande (pas de plancher depuis le 21/09/2026, voir lib/compose.sh),
+    # dérivé de preload.conf par regen_env : c'est la
     # seule valeur qui bouge au rythme des choix utilisateur, d'où la
     # réécriture du .env à chaque démarrage.
     # --models-autoload est le défaut côté llama-server, gardé explicite par

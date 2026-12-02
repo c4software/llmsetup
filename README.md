@@ -41,6 +41,7 @@ Elles visent le **runtime actif** : celui de `runtime.conf` (fichier local,
 | `--restart [args]` | `--stop` puis `--start` ; jamais `docker compose restart` |
 | `--status` | Runtime actif, état du conteneur, réponse de `/health` |
 | `--logs [-f] [--tail N]` | Journaux du conteneur |
+| `--en-marche` | Pour les scripts : code 0 si le conteneur du runtime actif tourne, 1 sinon, sans rien afficher |
 | `--help` | Ces commandes, puis l'aide du runtime actif |
 
 `LLM_RUNTIME=<nom> ./setup-llm.sh <commande>` vise un runtime pour **une**
@@ -85,7 +86,7 @@ communes** : chaque moteur expose autre chose, chacun a ses bancs.
 | *(retiré)* `llm-proxy.ts` | L'extension provider pi / omp du proxy (modèles de `/v1/models`, provider `albert`) vit désormais dans dotarchy, `common-no-omarchy/config/pi/llm-proxy.ts`, avec le `mcp.json` qui branche pi et omp sur le serveur MCP du proxy ; installée par `omarchy-post-install/setup.sh` de dotarchy et par `dotarchy-sync` de dev-box |
 | `gufo-media.ts` | Extension pi / omp : outils `image_generation` (Qwen-Image, PNG 512x512 par défaut dans le dossier de travail), `modifier_image` (édition d'une ou plusieurs images de référence, résultat `<image>-edit.png` à côté, rapport conservé à la surface de 512x512) et `parler` (Qwen3-TTS, lecture en flux par `pw-play`, premier son en 0,5 s ; voix intégrée, ou décrite par VoiceDesign) sur gufo via le proxy (`silentchuck/…` par défaut depuis le 09/10/2026, `bigchuck/…` par variable), et leurs commandes directes, sans passer par le modèle : `/image [LxH] <prompt>`, `/image-edit <fichier>... <consigne>` et `/parler [voix décrite] <texte>`. Une image décharge le LLM de la conversation (groupe « gros » de `runtime/gufo/gufo-llama-swap.yaml`). Variables : `LLM_PROXY_URL` (défaut `http://llmproxy`), `LLM_PROXY_KEY`, `GUFO_IMAGE_MODEL`, `GUFO_IMAGE_SIZE` (défaut `512x512`), `GUFO_TTS_MODEL`, `GUFO_TTS_DESIGN_MODEL`, `GUFO_PLAYER` (lecteur de PCM brut sur l'entrée standard). A copier dans `~/.pi/agent/extensions/` et `~/.omp/agent/extensions/`, à côté du `llm-proxy.ts` de dotarchy |
 
-Les scripts shell pointent sur `http://silentchuck:8009` par défaut (`bigchuck` jusqu'au 09/10/2026) (surchargeable par variable d'environnement).
+`gufo-media.ts` passe par le proxy (`LLM_PROXY_URL`, défaut `http://llmproxy`). Les commandes du dépôt, elles, visent le service de la machine où elles tournent, `http://localhost:8009` (`SERVER_PORT` de `lib/common.sh`) : `silentchuck:8009` depuis le 09/10/2026 (`bigchuck` avant) pour qui l'appelle d'ailleurs.
 Les outils propres à un moteur sont dans son runtime
 (`runtime/llama-cpp-rocm-strix/tools/`, `runtime/gufo/tools/`).
 

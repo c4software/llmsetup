@@ -30,7 +30,7 @@ pour une commande), le service continuant de tourner :
 ```bash
 export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup image           # l'image de gufo (8,3 Go)
-./setup-llm.sh --setup flashnext       # Flash-Next UD-Q4_K_XL (104 Go), tête MTP et mmproj
+./setup-llm.sh --setup flashnext       # Flash-Next UD-Q4_K_XL, tête MTP et mmproj (115 Go)
 ./setup-llm.sh --setup 27b             # Qwen3.8-27B (déjà là si le service est installé), drafter DFlash 2 Q4_K_M et mmproj
 ./setup-llm.sh --setup deepseek        # DeepSeek IQ2XXS + DSpark (93 Go), si voulu
 ./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DFlash2 et mmproj (18,6 Go), si voulu
@@ -105,7 +105,7 @@ image 1024² en 90 s ; Flash-Next, voix et transcription ensemble laissent
 14 Gio libres (détail dans `docs/HISTORIQUE-GUFO.md`).
 
 Par le proxy (`http://llmproxy`), les mêmes modèles sont préfixés
-`bigchuck/` ; pour pi et omp, `tools/gufo-media.ts` (racine du dépôt) ajoute les outils
+`silentchuck/` (`bigchuck/` avant le 09/10/2026) ; pour pi et omp, `tools/gufo-media.ts` (racine du dépôt) ajoute les outils
 `image_generation` et `parler`.
 
 Le 27B tourne avec les fichiers du parc, que ce runtime partage avec le
@@ -143,8 +143,9 @@ et le modèle préchargé, d'où l'usage à la main :
 cd ~/llm/gufo-test && docker compose ps     # ou logs -f
 ```
 
-Nom exposé par gufo : `qwen3.8-27b` ou `qwen3.8-flash-next` (via le proxy :
-`bigchuck/<nom>`), distinct des sections du service.
+Noms exposés par gufo : `qwen3.8-27b`, `qwen3.8-flash-next`, `deepseek-v4-flash`
+ou `inkling-2-mini`, plus les voix, la transcription et l'image (via le
+proxy : `silentchuck/<nom>`), distinct des sections du service.
 
 ## Où vont les données
 
@@ -157,9 +158,9 @@ nommés par leur SHA-256 et `installed.json`). Le `--cleanup` du service
 épargne ce dossier parce que ce runtime le **réserve** (`RT_PARC_RESERVE`,
 contrat) : aucun de ses modèles ne le référence, il le verrait sinon orphelin. Avant cette date ils étaient dans `GUFO_DATA/models`.
 
-Le cache disque de gufo (16 Gio au plus pour le 27B et DeepSeek, autant dans
-son sous-dossier `flash-next/` depuis gufo 0.14.0, où Flash-Next ne partage
-plus son dossier) est dans `GUFO_CACHE`, par défaut
+Le cache disque de gufo (16 Gio au plus par modèle, chacun dans son
+sous-dossier : `flash-next/` depuis gufo 0.14.0, où Flash-Next ne partage
+plus son dossier, puis le 27B, DeepSeek et Inkling) est dans `GUFO_CACHE`, par défaut
 `~/.local/state/llm-setup/gufo-cache`, à côté de celui du service
 (`GUFO_DATA/cache` avant le 09/10/2026). Il se reconstruit seul : inutile de
 le copier d'une machine à l'autre.
