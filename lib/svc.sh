@@ -98,7 +98,7 @@ _svc_is_active() {
 # qu'un parc préchargé de plusieurs dizaines de Go met des minutes à revenir ;
 # l'attente ne coûte rien quand le service est déjà prêt.
 _svc_wait_ready() {
-  local timeout="${1:-${RT_DELAI_DEMARRAGE[$RT]:-300}}" t=0 annonce=0 etat code
+  local timeout="${1:-${RT_DELAI_DEMARRAGE[$RT]:-300}}" t=0 annonce=0 etat code redem
   local nom="${RT_CONTENEUR[$RT]}"
   command -v curl >/dev/null 2>&1 || { warn "curl introuvable - attente de /health sautée."; return 0; }
   while :; do
@@ -115,6 +115,18 @@ _svc_wait_ready() {
     if [[ "$etat" == "exited" || "$etat" == "dead" ]]; then
       code="$(docker inspect -f '{{.State.ExitCode}}' "$nom" 2>/dev/null || true)"
       warn "$nom est sorti (code ${code:-?}) après $t s, sans répondre sur $SVC_URL."
+      warn "  Journaux : ./setup-llm.sh --logs --tail 50"
+      return 1
+    fi
+    # Même chose sous « restart: unless-stopped » : docker relance le
+    # conteneur mort, qui passe par « restarting » sans jamais être vu
+    # « exited ». Le conteneur vient d'être recréé (--force-recreate), son
+    # compteur de relances part de 0 : au-dessus, il a planté au moins une
+    # fois (configuration invalide), et attendrait le plafond (600 s pour
+    # gufo) en boucle.
+    redem="$(docker inspect -f '{{.RestartCount}}' "$nom" 2>/dev/null || true)"
+    if [[ "$etat" == "restarting" || "${redem:-0}" =~ ^[1-9] ]]; then
+      warn "$nom redémarre en boucle (${redem:-?} relance(s)) après $t s, sans répondre sur $SVC_URL."
       warn "  Journaux : ./setup-llm.sh --logs --tail 50"
       return 1
     fi
@@ -272,6 +284,13 @@ cmd_stop() {
 
 cmd_restart() {
   local nom="${RT_CONTENEUR[$RT]}"
+  # Valider AVANT de couper : prérequis du runtime (image présente, sans quoi
+  # compose irait la chercher seul) et .env calculable (modèle connu). Sans
+  # cela, un --restart avec un modèle inconnu arrêtait le service qui
+  # tournait, puis échouait : port vide (revue du 02/12/2026). env n'écrit
+  # que sur stdout et ne touche à rien (contrat).
+  _rt check || error "Le runtime $RT ne peut pas démarrer ici (voir ci-dessus) - $nom laissé tel quel."
+  _rt env "$@" >/dev/null || error "Configuration du runtime $RT refusée (voir ci-dessus) - $nom laissé tel quel."
   info "Redémarrage de $nom (.env régénéré, conteneur recréé)..."
   _svc_restart "$@" || error "Redémarrage de $nom en échec - ./setup-llm.sh --logs --tail 50"
   info "✅ $nom redémarré et prêt sur $SVC_URL."

@@ -57,6 +57,7 @@ case "$1" in
       *State.Running*)  cat "$E/$c.running" 2>/dev/null || echo false ;;
       *State.Status*)   cat "$E/$c.status"  2>/dev/null || echo running ;;
       *State.ExitCode*) cat "$E/$c.exitcode" 2>/dev/null || echo 0 ;;
+      *RestartCount*)   cat "$E/$c.restarts" 2>/dev/null || echo 0 ;;
     esac
     exit 0 ;;
   stop) echo false > "$E/${@: -1}.running"; exit 0 ;;
@@ -248,7 +249,7 @@ RT_DESCRIPTION[$n]="runtime factice $n"
 RT_COMMANDES[$n]="--propre-$n"
 RT_DELAI_ARRET[$n]=7
 rt_${n}_check() { echo "$n check" >> "$TMP/etat/appels.log"; [[ "\$(cat "$TMP/etat/$n.check" 2>/dev/null || echo 1)" == 1 ]] || { warn "$n pas prêt" >&2; return 1; }; }
-rt_${n}_env() { echo "$n env \$*" >> "$TMP/etat/appels.log"; printf 'CONTENEUR=c-%s\nARG=%s\n' "$n" "\${1:-}"; }
+rt_${n}_env() { echo "$n env \$*" >> "$TMP/etat/appels.log"; [[ "\$(cat "$TMP/etat/$n.env" 2>/dev/null || echo 1)" == 1 ]] || { warn "$n env refusé" >&2; return 1; }; printf 'CONTENEUR=c-%s\nARG=%s\n' "$n" "\${1:-}"; }
 rt_${n}_avant_demarrage() { echo "$n avant_demarrage" >> "$TMP/etat/appels.log"; }
 rt_${n}_pret() { echo "$n pret" >> "$TMP/etat/appels.log"; }
 rt_${n}_setup() { echo "$n setup \$*" >> "$TMP/etat/appels.log"; }
@@ -372,6 +373,20 @@ if _llm LLM_RUNTIME=deux -- --en-marche && ! _llm -- --en-marche; then
 else
   fail "--en-marche : codes de retour inattendus"
 fi
+# --restart valide avant de couper : prérequis absents (check) ou
+# configuration refusée (env, modèle inconnu) laissent le service debout, sans
+# aucun arrêt (revue du 02/12/2026 : le port restait vide).
+for quoi in check env; do
+  echo 0 > "$TMP/etat/deux.$quoi"; _raz
+  if out="$(_llm LLM_RUNTIME=deux -- --restart)"; then
+    fail "--restart : $quoi en échec aurait dû faire échouer la commande"
+  elif [[ "$(_marche deux)" == true ]] && ! grep -q ' stop ' "$TMP/etat/docker.log" && grep -q "laissé tel quel" <<<"$out"; then
+    ok "--restart : $quoi en échec, service laissé en marche, rien arrêté"
+  else
+    fail "--restart avec $quoi en échec : deux=$(_marche deux) : $out"; cat "$TMP/etat/docker.log"
+  fi
+  rm -f "$TMP/etat/deux.$quoi"
+done
 _llm LLM_RUNTIME=deux -- --stop >/dev/null
 if [[ "$(_marche deux)" == false ]]; then ok "--stop : conteneur arrêté"; else fail "--stop sans effet"; fi
 
@@ -400,6 +415,18 @@ else
   fail "attente : $((SECONDS - t0)) s, sortie : $out"
 fi
 echo ok > "$TMP/etat/health"; echo running > "$TMP/etat/c-un.status"
+# Même cas sous « restart: unless-stopped » : le conteneur planté est relancé
+# en boucle par docker, jamais vu « exited » ; compteur de relances non nul.
+echo ko > "$TMP/etat/health"; echo 3 > "$TMP/etat/c-un.restarts"
+t0=$SECONDS
+if out="$(_llm -- --start)"; then
+  fail "attente : un conteneur qui redémarre en boucle devrait faire échouer --start"
+elif (( SECONDS - t0 < 20 )) && grep -q "redémarre en boucle (3 relance" <<<"$out"; then
+  ok "attente : conteneur en boucle de relances détecté en $((SECONDS - t0)) s, sans attendre le plafond"
+else
+  fail "attente (relances) : $((SECONDS - t0)) s, sortie : $out"
+fi
+echo ok > "$TMP/etat/health"; rm -f "$TMP/etat/c-un.restarts"
 
 # (g) Bascule (--runtime). Prérequis du nouveau vérifiés avant de toucher à
 #     quoi que ce soit ; succès mémorisé ; échec du démarrage = retour arrière.
