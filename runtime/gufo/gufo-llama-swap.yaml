@@ -298,9 +298,19 @@ models:
   # 26/11/2026 à la demande de l'utilisateur. Seule
   # révision acceptée par gufo : Unsloth 8078d149 (--setup inkling, « gufo
   # model install inkling-2-mini », MODELS_BASE/gufo/models/inkling-2-mini) :
-  # cible UD-Q4_K_XL (17,6 Go, experts NVFP4 d'origine), mmproj BF16 et
-  # drafter DSpark Q8_0 du checkpoint ; les dispositions antérieures
-  # d'Unsloth (Old_Support/) sont refusées.
+  # cible UD-Q4_K_XL (17,6 Go, experts NVFP4 d'origine) et mmproj BF16 ;
+  # les dispositions antérieures d'Unsloth (Old_Support/) sont refusées.
+  # Drafter : DFlash2 Q4_K_M d'incoai (gufo 0.39.0, #1527 ; converti et
+  # publié par gufo, 300 Mo) depuis le 02/12/2026 (choix de l'utilisateur),
+  # au lieu du DSpark Q8_0 du checkpoint, que gufo retire après la 0.39.0
+  # (f7bd605, « DFlash2 is the only drafter »). Annoncé par gufo le 30/11
+  # (BENCHMARKS.md, huit prompts de chat, glouton) : 93,7 t/s pour un
+  # utilisateur contre 78,7 en DSpark et 52,3 sans drafter (+19 %), 70,8
+  # contre 60,4 à 32k de contexte, 174,6 contre 147,3 à 8 utilisateurs ;
+  # sortie identique au décodage sans drafter. Sa fenêtre glissante de
+  # 2 048 positions fait partie des points de reprise (README interne
+  # d'Inkling) : le cache disque d'avant, écrit avec DSpark, n'est sans doute
+  # plus repris.
   # Contexte natif 1 048 576 tokens, ramené à 524288 (choix de l'utilisateur,
   # 26/11/2026 ; 262144 de la macro avant). L'état des huit passages
   # d'attention complète coûte 32 KiB par token, réservés au fil de la
@@ -354,13 +364,13 @@ models:
   # Fiche du modèle : rappel factuel plus faible que Qwen3.8-27B, peut
   # supprimer ou écraser des fichiers sans confirmation (bac à sable).
   "inkling-2-mini":
-    name: "Inkling 2 Mini (gufo, DSpark)"
+    name: "Inkling 2 Mini (gufo, DFlash2)"
     cmd: >-
       ${gufo} --served-model-name inkling-2-mini --context 524288 --sessions ${env.GUFO_SESSIONS}
       --cache-disk ${env.GUFO_CACHE}/inkling-2-mini --cache-disk-bytes 17179869184
       --model ${env.MODELS_BASE}/gufo/models/inkling-2-mini/Inkling-2-Mini-UD-Q4_K_XL.gguf
-      --speculative dspark
-      --dspark-model ${env.MODELS_BASE}/gufo/models/inkling-2-mini/dspark-Inkling-2-Mini-Q8_0.gguf
+      --speculative dflash2
+      --dflash-model ${env.MODELS_BASE}/gufo/models/inkling-2-mini/Inkling-2-Mini-DFlash2-Q4_K_M.gguf
       --mmproj ${env.MODELS_BASE}/gufo/models/inkling-2-mini/mmproj-BF16.gguf
       --think off --reasoning-budget 512
     checkEndpoint: /health

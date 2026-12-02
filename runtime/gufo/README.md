@@ -33,7 +33,7 @@ export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup flashnext       # Flash-Next UD-Q4_K_XL (104 Go), tête MTP et mmproj
 ./setup-llm.sh --setup 27b             # Qwen3.8-27B (déjà là si le service est installé), drafter DFlash 2 Q4_K_M et mmproj
 ./setup-llm.sh --setup deepseek        # DeepSeek IQ2XXS + DSpark (93 Go), si voulu
-./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DSpark et mmproj (18,8 Go), si voulu
+./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DFlash2 et mmproj (18,6 Go), si voulu
 ./setup-llm.sh --setup tts             # synthèse vocale, trois variantes (13,5 Go), si voulu
 ./setup-llm.sh --setup asr             # transcription (4,7 Go), si voulu
 ./setup-llm.sh --setup qwen-image      # génération d'images (33 Go, licence non commerciale), si voulu

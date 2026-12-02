@@ -18,7 +18,7 @@
 #                                        4 shards, tête MTP shared Q8_0, mmproj BF16 (115 Go)
 #   runtime/gufo/download.sh deepseek    deepseek4 : DeepSeek V4 Flash IQ2XXS antirez + DSpark (92,7 Go)
 #   runtime/gufo/download.sh inkling     inkling-2-mini : Inkling 2 Mini UD-Q4_K_XL unsloth,
-#                                        drafter DSpark Q8_0, mmproj BF16 (18,8 Go ; gufo 0.37.0)
+#                                        drafter DFlash2 Q4_K_M, mmproj BF16 (18,6 Go ; gufo 0.39.0)
 #   runtime/gufo/download.sh tts         Qwen3-TTS 12Hz 1.7B, trois variantes BF16 (≈ 13,5 Go ;
 #                                        hf download, gufo ne les propose pas)
 #   runtime/gufo/download.sh asr         qwen3-asr : Qwen3-ASR 1.7B BF16 (4,7 Go)
@@ -160,9 +160,13 @@ telecharge() {
         "$DL/DeepSeek-V4-Flash-DSpark-support-0731.gguf" ;;
     inkling)
       # inkling-2-mini (extension inkling2, gufo 0.37.0, gufo-org/gufo#1340) :
-      # Unsloth 8078d149, cible UD-Q4_K_XL (sha256 e6427665…), mmproj BF16 et
-      # drafter DSpark Q8_0, seule disposition que gufo accepte. Rien à
-      # reprendre : le runtime llama-cpp-rocm-strix ne sert pas ce modèle.
+      # Unsloth 8078d149, cible UD-Q4_K_XL (sha256 e6427665…), mmproj BF16,
+      # seule disposition que gufo accepte. Drafter : DFlash2 Q4_K_M d'incoai
+      # (gufo-org/Inkling-2-Mini-DFlash2-GGUF, 300 Mo), installé par défaut
+      # depuis gufo 0.39.0 (#1527) et ajouté à une installation existante ;
+      # le DSpark Q8_0 servi jusqu'au 02/12/2026 demande --component dspark
+      # (retiré de gufo après la 0.39.0, f7bd605). Rien à reprendre : le
+      # runtime llama-cpp-rocm-strix ne sert pas ce modèle.
       gufo_model inkling-2-mini ;;
     tts)
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
