@@ -20,6 +20,12 @@
 # prompts/divergence.txt) dans ce fichier ; appelé par table-ngram.sh.
 # SUFFIXE=… s'ajoute à l'étiquette (gufo-<cas><suffixe>) des lignes de
 # chargements.tsv et des journaux, pour distinguer des variantes de poids.
+# Dans resultats.tsv et chargements.tsv, l'étiquette porte aussi la version
+# de gufo servie (gufo-<cas><suffixe>@<tag de l'image>, depuis le
+# 02/12/2026) : deux versions mesurées le même jour se distinguent ; les
+# fichiers de journaux gardent gufo-<cas><suffixe>.
+# Un cas qui ne démarre pas n'arrête pas les suivants, mais le script sort
+# en erreur à la fin en les nommant.
 #
 # Réglage gufo de ce banc : celui du compose (cache disque compris), 1 session
 # (SESSIONS=N), port 8009 (celui du service, exclusifs), sans redémarrage
@@ -40,6 +46,11 @@ export GUFO_DATA GUFO_PORT=$PORT GUFO_RESTART=no GUFO_SESSIONS="${SESSIONS:-1}" 
   GUFO_PROJET=gufo-banc GUFO_CONTENEUR=gufo-banc GUFO_ENV_FILE="$GUFO_DATA/banc.env"
 RES="$GUFO_DATA/resultats"
 mkdir -p "$RES"
+# Version de gufo que le banc sert : celle de GUFO_IMAGE s'il est posé, sinon
+# la ligne de IMAGE (ce que runtime.sh met dans le .env du banc).
+VERSION="${GUFO_IMAGE:-$(<"$DEPOT/runtime/gufo/IMAGE")}"
+VERSION="${VERSION##*:}"
+ECHECS=()
 STOPPE=0
 RELANCE=0
 LLAMA_LANCE=0
@@ -51,8 +62,11 @@ LLAMA_LANCE=0
 #          usage réel : sans LLM_RUNTIME et sans aucune valeur du banc, qui
 #          sinon repartirait avec lui s'il s'agit de gufo ;
 #   llama  le runtime llama-cpp-rocm-strix, pour les cas « llama ».
+# GUFO_IMAGE et GUFO_PRECHARGE aussi : un banc lancé sur une image de test
+# (GUFO_IMAGE=…) relançait sinon le service d'usage réel sur elle, .env compris.
 SANS_BANC=(env -u LLM_RUNTIME -u GUFO_PORT -u GUFO_RESTART -u GUFO_SESSIONS -u GUFO_SESSIONS_FLASHNEXT
-           -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG)
+           -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG
+           -u GUFO_IMAGE -u GUFO_PRECHARGE)
 banc()  { LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 reel()  { "${SANS_BANC[@]}" "$DEPOT/setup-llm.sh" "$@"; }
 llama() { "${SANS_BANC[@]}" LLM_RUNTIME=llama-cpp-rocm-strix "$DEPOT/setup-llm.sh" "$@"; }
@@ -108,7 +122,8 @@ section() {  # cas -> section du models.ini
 }
 
 run_gufo() {
-  local cas="$1" label="gufo-$1${SUFFIXE:-}" t0 t1 nom_modele
+  local cas="$1" label="gufo-$1${SUFFIXE:-}" t0 t1 nom_modele etiq
+  etiq="$label@$VERSION"
   modele_gufo "$cas" >/dev/null || return 1
   liberer
   t0=$(date +%s.%N)
@@ -117,16 +132,16 @@ run_gufo() {
     return 1
   fi
   t1=$(date +%s.%N)
-  printf '%s\t%s\tchargement %.1f s\n' "$(date +%FT%T)" "$label" \
+  printf '%s\t%s\tchargement %.1f s\n' "$(date +%FT%T)" "$etiq" \
     "$(awk -v a="$t0" -v b="$t1" 'BEGIN{print b-a}')" | tee -a "$RES/chargements.tsv"
   nom_modele="$(modele_gufo "$cas")"
   if [[ "${MESURE:-}" == divergence ]]; then
     python3 "$DEPOT/runtime/gufo/bench/divergence.py" collecte "http://localhost:$PORT" \
       "$nom_modele" "$DEPOT/prompts/divergence.txt" "${DIVERGENCE_SORTIE:?}" || true
   else
-    python3 "$DEPOT/runtime/gufo/bench/mesure.py" "http://localhost:$PORT" "$nom_modele" "$label" "$RES" "$DEPOT/prompts" || true
+    python3 "$DEPOT/runtime/gufo/bench/mesure.py" "http://localhost:$PORT" "$nom_modele" "$etiq" "$RES" "$DEPOT/prompts" || true
   fi
-  printf '%s\t%s\tmémoire utilisée %s Mio\n' "$(date +%FT%T)" "$label" \
+  printf '%s\t%s\tmémoire utilisée %s Mio\n' "$(date +%FT%T)" "$etiq" \
     "$(free -m | awk '/^Mem/{print $3}')" | tee -a "$RES/chargements.tsv"
   docker logs "$GUFO_CONTENEUR" >"$RES/$label.log" 2>&1
   banc --stop >/dev/null
@@ -153,7 +168,11 @@ moteur="${1:-}"; shift || true
   || { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2; }
 for cas in "$@"; do
   case "$moteur" in
-    gufo) run_gufo "$cas" || true ;;
+    gufo) run_gufo "$cas" || ECHECS+=("$cas") ;;
     llama) run_llama "$cas" ;;
   esac
 done
+if ((${#ECHECS[@]} > 0)); then
+  echo "ÉCHEC : cas non mesurés (démarrage) : ${ECHECS[*]}" >&2
+  exit 1
+fi

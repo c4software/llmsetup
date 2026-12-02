@@ -174,13 +174,20 @@ fi
 # proxy), ne pointe que sous le parc (MODELS_BASE, dont MODELS_BASE/gufo) ; groupe exclusif ; chaque
 # nom court de runtime.sh existe ; llama-swap épinglé par somme.
 LSY="$(cat "$RT_DIR/gufo-llama-swap.yaml")"
+# Section models: seule (coupée à routing:), et bloc d'un modèle sans ses
+# lignes de commentaire : le dernier bloc englobait routing: et hooks:, et
+# chaque bloc les commentaires placés au-dessus du modèle suivant (un
+# « stripParams » ou un « --sessions » cité en commentaire faisait échouer le
+# précédent).
+LSY_MODELES="$(awk '/^models:/{f=1;next} /^routing:/{f=0} f' <<<"$LSY")"
+bloc_de() { awk -v m="  \"$1\":" '$0==m{f=1;next} f&&/^  "/{f=0} f&&!/^[[:space:]]*#/' <<<"$LSY_MODELES"; }
 GUFO_LLM="$(_run_svc 'printf "%s\n" "${GUFO_MODELES[@]}"' | sort -u)"
 [[ $(wc -l <<<"$GUFO_LLM") -ge 4 ]] || { echo "[FAIL] gufo : GUFO_MODELES illisible : $GUFO_LLM"; rc=1; }
 for m in $GUFO_LLM; do
-  bloc="$(awk -v m="  \"$m\":" '$0==m{f=1;next} f&&/^  "/{f=0} f' <<<"$LSY")"
+  bloc="$(bloc_de "$m")"
   LSY_CTX="$(grep -oE -- '--context [0-9]+' <<<"$bloc" | head -1 | cut -d' ' -f2)"
   LSY_SES='${env.GUFO_SESSIONS}'; [[ $m == qwen3.8-flash-next ]] && LSY_SES='${env.GUFO_SESSIONS_FLASHNEXT}'
-  if grep -q -- "--served-model-name $m" <<<"$bloc" && ! grep -q 'stripParams' <<<"$bloc" \
+  if grep -qE -- "--served-model-name $m( |\$)" <<<"$bloc" && ! grep -q 'stripParams' <<<"$bloc" \
      && [[ -n "$LSY_CTX" ]] && grep -qE "^      context: $LSY_CTX$" <<<"$bloc" \
      && [[ $(grep -oF -- "--sessions $LSY_SES" <<<"$bloc" | wc -l) -eq 1 ]] && [[ $(grep -c -- '--sessions' <<<"$bloc") -eq 1 ]] \
      && grep -qE '^      reasoning_efforts: \[(none|minimal|low|medium|high|xhigh|max)(, (none|minimal|low|medium|high|xhigh|max))*\]$' <<<"$bloc" \
@@ -192,24 +199,29 @@ for m in $GUFO_LLM; do
 done
 # Tous les modèles (LLM, voix, transcription, image) : nom = --served-model-name,
 # et chacun dans un groupe (sinon llama-swap le laisse coexister avec tout).
-LSY_MODELES="$(awk '/^models:/{f=1;next} /^routing:/{f=0} f' <<<"$LSY")"
 avant=$rc
 for m in $(grep -oE '^  "[^"]+":' <<<"$LSY_MODELES" | tr -d ' ":'); do
-  bloc="$(awk -v m="  \"$m\":" '$0==m{f=1;next} f&&/^  "/{f=0} f' <<<"$LSY")"
-  grep -q -- "--served-model-name $m\b" <<<"$bloc" \
+  bloc="$(bloc_de "$m")"
+  grep -qE -- "--served-model-name $m( |\$)" <<<"$bloc" \
     || { echo "[FAIL] llama-swap : $m servi sous un autre nom"; rc=1; }
   grep -qE "^            - \"$m\"$" <<<"$LSY" \
     || { echo "[FAIL] llama-swap : $m dans aucun groupe"; rc=1; }
 done
 [[ $rc -eq $avant ]] && echo "[OK]   llama-swap : $(grep -cE '^  "[^"]+":' <<<"$LSY_MODELES") modèles, chacun nommé comme gufo le sert et rangé dans un groupe"
-# Groupes : les gros (LLM, Qwen-Image) exclusifs, un à la fois ; la voix et la
-# transcription persistantes, jamais déchargées par un gros modèle.
+# Groupes : les gros (chaque LLM de GUFO_MODELES et les deux Qwen-Image)
+# exclusifs, un à la fois ; la voix et la transcription persistantes, jamais
+# déchargées par un gros modèle. Un LLM rangé par erreur dans « voix » y
+# cohabiterait avec un autre gros modèle.
 grp() { awk -v g="        $1:" '$0==g{f=1;next} f&&/^        [a-z]/{f=0} f' <<<"$LSY"; }
-if grep -q 'exclusive: true' <<<"$(grp gros)" && grep -q 'swap: true' <<<"$(grp gros)" \
-   && grep -q '"Qwen-Image-2.1-heretic"' <<<"$(grp gros)" \
+GROS_OK=1
+for m in $GUFO_LLM Qwen-Image-2.1-heretic Qwen-Image-2.1-Turbo-heretic; do
+  grep -qE "^            - \"$m\"$" <<<"$(grp gros)" \
+    || { echo "[FAIL] llama-swap : $m hors du groupe gros"; GROS_OK=0; }
+done
+if ((GROS_OK)) && grep -q 'exclusive: true' <<<"$(grp gros)" && grep -q 'swap: true' <<<"$(grp gros)" \
    && grep -q 'persistent: true' <<<"$(grp voix)" && grep -q 'exclusive: false' <<<"$(grp voix)" \
    && grep -q 'persistent: true' <<<"$(grp transcription)"; then
-  echo "[OK]   llama-swap : gros exclusifs (LLM, Qwen-Image), voix et transcription persistantes"
+  echo "[OK]   llama-swap : gros exclusifs (chaque LLM, les deux Qwen-Image), voix et transcription persistantes"
 else
   echo "[FAIL] llama-swap : groupes gros / voix / transcription mal réglés"; rc=1
 fi
@@ -241,6 +253,38 @@ if diff <(python3 -I "$RT_DIR/bench/journal.py" "$RT_DIR/tests/fixtures/journal.
   echo "[OK]   journal.py : bilan du journal synthétique conforme à la référence"
 else
   echo "[FAIL] journal.py : bilan différent de tests/fixtures/journal.attendu"; rc=1
+fi
+# Second journal (fixtures/journal-etranger.*) : un client étranger
+# (queue_depth 2, deux modèles nommés), un statut 500, une réponse d'un token
+# à decode_tps=0 (le débit reste 100 tokens / 2 s = 50,0 t/s), un
+# event=published en fin de ligne (compté). Puis un journal dont aucune
+# requête n'a de prompt : bilan sans division par zéro.
+if diff <(python3 -I "$RT_DIR/bench/journal.py" "$RT_DIR/tests/fixtures/journal-etranger.log" | tail -n +2) \
+        "$RT_DIR/tests/fixtures/journal-etranger.attendu" >/dev/null; then
+  echo "[OK]   journal.py : client étranger signalé, débit et événements justes"
+else
+  echo "[FAIL] journal.py : bilan différent de tests/fixtures/journal-etranger.attendu"; rc=1
+fi
+grep 'status=500' "$RT_DIR/tests/fixtures/journal-etranger.log" >"$TMP/vide.log"
+if python3 -I "$RT_DIR/bench/journal.py" "$TMP/vide.log" | grep -q 'prompt repris 0.0 %'; then
+  echo "[OK]   journal.py : journal sans prompt, pas de division par zéro"
+else
+  echo "[FAIL] journal.py : journal sans prompt mal traité"; rc=1
+fi
+# divergence.py : deux collectes synthétiques (fixtures/divergence-*.jsonl),
+# référence calculée à la main (fixtures/divergence.attendu). Prompt 1
+# identique, avec deux candidats sans texte (octets vides, 0,25 chacun)
+# réunis par agreger à 0,5 comme le seul du candidat : KL nulle (sans la
+# réunion, KL non nulle, l'erreur du 06/11/2026). Prompt 2 divergent en
+# position 2 : KL 0,130812 puis 0,081093 (point de divergence compris),
+# moyenne 0,05298 sur 4 positions, préfixe moyen 1,5, écart top-1/top-2
+# ln(0,6/0,4) = 0,405.
+if diff <(python3 -I "$RT_DIR/bench/divergence.py" compare "$RT_DIR/tests/fixtures/divergence-ref.jsonl" \
+            "$RT_DIR/tests/fixtures/divergence-cand.jsonl" | tail -n +2) \
+        "$RT_DIR/tests/fixtures/divergence.attendu" >/dev/null; then
+  echo "[OK]   divergence.py : KL, préfixe, écart et réunion des octets conformes à la référence"
+else
+  echo "[FAIL] divergence.py : sortie différente de tests/fixtures/divergence.attendu"; rc=1
 fi
 if grep -qE '^ADD --checksum=sha256:[0-9a-f]{64}' "$RT_DIR/Dockerfile.routeur"; then
   echo "[OK]   llama-swap : binaire vérifié par SHA-256"

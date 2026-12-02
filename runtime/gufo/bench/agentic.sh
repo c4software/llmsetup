@@ -65,6 +65,7 @@ export GUFO_DATA GUFO_PORT=$PORT GUFO_RESTART=no GUFO_SESSIONS="${SESSIONS:-1}" 
 PASSES="${PASSES:-3}"
 RES="$GUFO_DATA/resultats/agentic"
 mkdir -p "$RES"
+ECHECS=()
 STOPPE=0
 RELANCE=0
 LLAMA_LANCE=0
@@ -76,8 +77,11 @@ LLAMA_LANCE=0
 #          usage réel : sans LLM_RUNTIME et sans aucune valeur du banc, qui
 #          sinon repartirait avec lui s'il s'agit de gufo ;
 #   llama  le runtime llama-cpp-rocm-strix, pour les cas « llama ».
+# GUFO_IMAGE et GUFO_PRECHARGE aussi : un banc lancé sur une image de test
+# (GUFO_IMAGE=…) relançait sinon le service d'usage réel sur elle, .env compris.
 SANS_BANC=(env -u LLM_RUNTIME -u GUFO_PORT -u GUFO_RESTART -u GUFO_SESSIONS -u GUFO_SESSIONS_FLASHNEXT
-           -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG)
+           -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG
+           -u GUFO_IMAGE -u GUFO_PRECHARGE)
 banc()  { LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 reel()  { "${SANS_BANC[@]}" "$DEPOT/setup-llm.sh" "$@"; }
 llama() { "${SANS_BANC[@]}" LLM_RUNTIME=llama-cpp-rocm-strix "$DEPOT/setup-llm.sh" "$@"; }
@@ -196,9 +200,16 @@ if [[ "${DEBUG:-0}" == 1 ]]; then
     || { echo "ERREUR : -v non posé dans $GUFO_DATA/banc-debug.yaml" >&2; exit 2; }
   export GUFO_SWAP_CONFIG="$GUFO_DATA/banc-debug.yaml"
 fi
+# Un cas qui ne démarre pas n'arrête pas les suivants ; le script sort en
+# erreur à la fin en le nommant (il sortait en 0, et remesure.sh n'en savait
+# rien).
 for cas in "$@"; do
   case "$moteur" in
-    gufo) run_gufo "$cas" || true ;;
+    gufo) run_gufo "$cas" || ECHECS+=("$cas") ;;
     llama) run_llama "$cas" ;;
   esac
 done
+if ((${#ECHECS[@]} > 0)); then
+  echo "ÉCHEC : cas non mesurés (démarrage) : ${ECHECS[*]}" >&2
+  exit 1
+fi

@@ -7,7 +7,14 @@
 # Appelé par runtime/gufo/bench/run.sh ; les prompts sont ceux de prompts/.
 #
 # Usage : mesure.py <url> <modèle> <étiquette> <dossier résultats> <dossier prompts>
-import json, os, random, sys, time, urllib.request
+#
+# Justesse jugée sur la RÉPONSE seule (content) depuis le 02/12/2026 : le code
+# attendu trouvé seulement dans la réflexion (reasoning_content) donnait OK à
+# un modèle coincé dans sa réflexion, sans réponse (vécu sur Inkling). La
+# ligne est alors KO avec la note « dans la réflexion seule ». cache_t2 est KO
+# sans aucun token repris : une réponse juste à 0 % de reprise ne mesure pas
+# le cache. Lignes antérieures au 02/12 : jugées sur réponse + réflexion.
+import json, os, random, re, sys, time, urllib.request
 
 URL, MODEL, LABEL, OUT, PROMPTS = sys.argv[1:6]
 os.makedirs(os.path.join(OUT, "reponses"), exist_ok=True)
@@ -39,7 +46,7 @@ def requete(messages, max_tokens, temperature, seed, nonce=True):
     texte, pensee, usage, timings = [], [], {}, {}
     with urllib.request.urlopen(req, timeout=3600) as r:
         for ligne in r:
-            ligne = ligne.decode().strip()
+            ligne = ligne.decode("utf-8", errors="replace").strip()
             if not ligne.startswith("data:"):
                 continue
             data = ligne[5:].strip()
@@ -61,7 +68,9 @@ def requete(messages, max_tokens, temperature, seed, nonce=True):
     gen_n = usage.get("completion_tokens") or timings.get("predicted_n") or 0
     prompt_total = usage.get("prompt_tokens") or 0
     cache_n = timings.get("cache_n", 0) or 0
-    prompt_n = timings.get("prompt_n") or (prompt_total - cache_n)
+    prompt_n = timings.get("prompt_n")
+    if prompt_n is None:  # 0 est une valeur (tout repris du cache), pas une absence
+        prompt_n = prompt_total - cache_n
     ttft = (t1 or tfin) - t0
     m = {
         "prompt_n": prompt_n, "cache_n": cache_n, "gen_n": gen_n,
@@ -82,7 +91,8 @@ def ecrire(test, passe, m, juste, note="", texte=""):
         ligne = dict(m, date=time.strftime("%Y-%m-%dT%H:%M:%S"), etiquette=LABEL,
                      test=test, passe=passe, juste=juste, note=note)
         f.write("\t".join(str(ligne.get(c, "")) for c in COLS) + "\n")
-    with open(os.path.join(OUT, "reponses", "%s_%s_%s.txt" % (LABEL, test, passe)), "w") as f:
+    with open(os.path.join(OUT, "reponses", "%s_%s_%s.txt" % (LABEL, test, passe)), "w",
+              encoding="utf-8") as f:
         f.write(texte)
     print("%-28s %-10s p%s  prompt %6s (cache %6s)  gen %5s  pp %7s  tg %6s  [moteur %7s / %6s]  %s %s"
           % (LABEL, test, passe, m["prompt_n"], m["cache_n"], m["gen_n"], m["prefill_horloge"],
@@ -103,11 +113,19 @@ def filler(n_tokens, code, position=0.37):
     return "\n".join(lignes)
 
 
+def juge(attendu, t, p):
+    """(verdict, note) : OK si attendu est dans la réponse ; dans la réflexion
+    seule, KO avec une note qui le dit."""
+    if attendu in t:
+        return "OK", ""
+    return "KO", ("dans la réflexion seule" if attendu in p else "")
+
+
 def main():
     random.seed()
     # 1. Justesse courte (prompt de --bench-sanity)
     m, t, p = requete([{"role": "user", "content": lire("bench-sanity.txt")}], 400, 0.0, 7, nonce=False)
-    ecrire("sanity", 1, m, "OK" if "LAMPADAIRE-2719" in t + p else "KO", texte=t or p)
+    ecrire("sanity", 1, m, *juge("LAMPADAIRE-2719", t, p), texte=t or p)
 
     # 2. Conditions du --bench du dépôt : contexte + tâche, 1000 tokens, 0.7, seed 42+i
     corps = lire("bench-context.txt") + "\n\n" + lire("bench-task.txt")
@@ -126,7 +144,8 @@ def main():
             code = "HIBOU-%04d" % random.randrange(10000)
             q = filler(cible, code) + "\n\nQuel est le code d'accès du local technique ? Réponds uniquement par le code."
             m, t, p = requete([{"role": "user", "content": q}], 60, 0.0, 1)
-            ecrire("prefill%dk" % (cible // 1000), i, m, "OK" if code in t + p else "KO", code, texte=t or p)
+            v, n = juge(code, t, p)
+            ecrire("prefill%dk" % (cible // 1000), i, m, v, " ".join(x for x in (code, n) if x), texte=t or p)
 
     # 5. Reprise de cache : tour 1 à ~20k, tour 2 = même historique + question
     code = "CHOUETTE-%04d" % random.randrange(10000)
@@ -135,12 +154,16 @@ def main():
     q1b = [{"role": "user", "content": "[run %08x]\n" % random.getrandbits(32) + doc
             + "\n\nCombien de bâtiments différents sont cités ? Réponds par un nombre."}]
     m, t1, p = requete(q1b, 60, 0.0, 1, nonce=False)
-    ecrire("cache_t1", 1, m, "OK" if "8" in t1 else "?", texte=t1 or p)
+    # « 8 » comme nombre entier, pas dans « 18 » ou « 80 »
+    ecrire("cache_t1", 1, m, "OK" if re.search(r"(?<!\d)8(?!\d)", t1) else "?", texte=t1 or p)
     q2 = q1b + [{"role": "assistant", "content": t1},
                 {"role": "user", "content": "Quel est le code d'accès du local technique ? Réponds uniquement par le code."}]
     m, t, p = requete(q2, 60, 0.0, 1, nonce=False)
-    ecrire("cache_t2", 1, m, "OK" if code in t + p else "KO",
-           "cache %.0f %%" % (100.0 * m["cache_n"] / max(1, m["cache_n"] + m["prompt_n"])), texte=t or p)
+    v, n = juge(code, t, p)
+    if v == "OK" and m["cache_n"] <= 0:
+        v, n = "KO", "aucun token repris"
+    note = "cache %.0f %%" % (100.0 * m["cache_n"] / max(1, m["cache_n"] + m["prompt_n"]))
+    ecrire("cache_t2", 1, m, v, " ".join(x for x in (note, n) if x), texte=t or p)
 
 
 if __name__ == "__main__":

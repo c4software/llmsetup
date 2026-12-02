@@ -28,11 +28,25 @@
 #                                       amont depuis la 0.32.0 (#1090) ; les
 #                                       anciens (docs/SERVER.md, docs/CLI.md,
 #                                       docs/models/*/) restent pour comparer
-#                                       des versions antérieures
+#                                       des versions antérieures. L'API de
+#                                       comparaison s'arrête à 300 fichiers,
+#                                       atteints dès 0.38.1...0.39.0 : un
+#                                       avertissement le dit (doc incomplète,
+#                                       compléter sur GitHub). Puis les
+#                                       fichiers de poids (02/12/2026) :
+#                                       src/models/*/models.lock.json (ce que
+#                                       télécharge `gufo model install`) et
+#                                       artifacts/model-identities.json,
+#                                       comparés par les arbres git des deux
+#                                       révisions, sans cette limite, avec
+#                                       leur diff
 #
-# Tickets suivis : les « | #NNN | » du tableau « À surveiller » de
-# docs/GUFO.md, seule liste à tenir ; les tickets ouverts par l'utilisateur gh
-# connecté sont ajoutés. Image épinglée : la ligne de runtime/gufo/IMAGE.
+# Tickets suivis : les « | #NNN | » du tableau de la section « À surveiller »
+# de docs/GUFO.md (et d'elle seule), seule liste à tenir ; les tickets ouverts
+# par l'utilisateur gh connecté sont ajoutés. Dans l'état, une PR fermée dit si
+# elle a été mergée, et le dernier commentaire est le vrai dernier même
+# au-delà de 100 ; un ticket illisible (supprimé, transféré) n'arrête pas la
+# liste. Image épinglée : la ligne de runtime/gufo/IMAGE.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -47,9 +61,14 @@ _image_epinglee() { cat "$SCRIPT_DIR/runtime/gufo/IMAGE"; }
 # Nos tickets : ouverts seulement. Un ticket suivi qui se ferme reste visible
 # (fermé) tant que sa ligne est dans le tableau de docs/GUFO.md, qui la retire.
 _tickets_suivis() {
-  { sed -n 's/^| #\([0-9]\{1,\}\) |.*/\1/p' "$DOC"
-    gh api "repos/$REPO/issues?creator=$(gh api user -q .login)&state=open&per_page=50" \
-      -q '.[].number' 2>/dev/null || true
+  local moi
+  { sed -n '/^### À surveiller/,/^### /s/^| #\([0-9]\{1,\}\) |.*/\1/p' "$DOC"
+    if moi="$(gh api user -q .login 2>/dev/null)"; then
+      gh api "repos/$REPO/issues?creator=$moi&state=open&per_page=100" -q '.[].number' \
+        || echo "AVERTISSEMENT : tickets ouverts de $moi illisibles, non ajoutés" >&2
+    else
+      echo "AVERTISSEMENT : gh api user en échec, nos tickets ouverts ne sont pas ajoutés" >&2
+    fi
   } | sort -un
 }
 
@@ -72,19 +91,55 @@ release() {
   fi
 }
 
+# _poids <révision> : « chemin sha » des fichiers de poids de cette révision.
+_poids() {
+  gh api "repos/$REPO/git/trees/$1?recursive=1" \
+    -q '.tree[] | select(.path | test("(^|/)(models\\.lock|model-identities)\\.json$")) | "\(.path) \(.sha)"' \
+    | sort
+}
+
+# _brut <révision> <chemin> : contenu du fichier à cette révision.
+_brut() {
+  gh api "repos/$REPO/contents/$2?ref=$1" -H "Accept: application/vnd.github.raw" 2>/dev/null || true
+}
+
 diff() {
-  local de="${1:?révision de départ (tag ou commit)}" a="${2:-}"
+  local de="${1:?révision de départ (tag ou commit)}" a="${2:-}" f s1 s2 n=0
   [[ -n "$a" ]] || a="$(gh release view -R "$REPO" --json tagName -q .tagName)"
   echo "== Documentation changée, $de...$a"
-  gh api "repos/$REPO/compare/$de...$a" \
-    -q '.files[] | select(.filename | test("\\.md$")) | "\(.status)  \(.filename)  +\(.additions) -\(.deletions)"'
-  echo
-  gh api "repos/$REPO/compare/$de...$a" \
-    -q '.files[] | select(.filename | test("^(docs/SERVER|docs/CLI|CHANGELOG)\\.md$|^docs/models/[^/]+/(README|QUALITY|EXPERIMENTS)\\.md$|^docs/(cli|install)\\.md$|^docs/internal/(server|cache)\\.md$|^docs/models/[^/]+\\.md$|^docs/internal/models/[^/]+/(README|QUALITY|EXPERIMENTS|BENCHMARKS)\\.md$")) | "######## \(.filename)\n\(.patch // "(diff trop gros, voir GitHub)")\n"'
+  # Un seul appel : avertissement de troncature, liste, puis détail.
+  gh api "repos/$REPO/compare/$de...$a" -q '
+    (if (.files | length) >= 300 then
+       "ATTENTION : \(.files | length) fichiers, la comparaison de l API est tronquée à 300 : la liste et le détail ci-dessous peuvent manquer des fichiers (voir le CHANGELOG et GitHub)\n"
+     else empty end),
+    (.files[] | select(.filename | test("\\.md$"))
+      | "\(.status)  \(.filename)  +\(.additions) -\(.deletions)"),
+    "",
+    (.files[] | select(.filename | test("^(docs/SERVER|docs/CLI|CHANGELOG)\\.md$|^docs/models/[^/]+/(README|QUALITY|EXPERIMENTS)\\.md$|^docs/(cli|install)\\.md$|^docs/internal/(server|cache)\\.md$|^docs/models/[^/]+\\.md$|^docs/internal/models/[^/]+/(README|QUALITY|EXPERIMENTS|BENCHMARKS)\\.md$"))
+      | "######## \(.filename)\n\(if .patch then .patch
+          elif .status == "renamed" then "(renommé depuis \(.previous_filename), contenu inchangé)"
+          else "(diff trop gros, voir GitHub)" end)\n")'
+  echo "== Fichiers de poids changés, $de...$a (arbres git, sans limite)"
+  while read -r f s1 s2; do
+    if [[ "$s1" == "$s2" ]]; then continue; fi
+    n=$((n + 1))
+    if [[ "$s1" == - ]]; then echo "######## ajouté  $f"
+    elif [[ "$s2" == - ]]; then echo "######## retiré  $f"
+    else echo "######## changé  $f"
+    fi
+    # Le côté absent (ajouté, retiré) reste vide : gh écrirait le 404 sur stdout.
+    command diff -u --label "$de" --label "$a" \
+      <(if [[ "$s1" != - ]]; then _brut "$de" "$f"; fi) \
+      <(if [[ "$s2" != - ]]; then _brut "$a" "$f"; fi) || true
+    echo
+  done < <(join -a1 -a2 -e - -o 0,1.2,2.2 <(_poids "$de") <(_poids "$a"))
+  if ((n == 0)); then echo "aucun"; fi
 }
 
 ticket() {
   local n="${1:?numéro de ticket}" k="${2:-0}"
+  [[ "$n" =~ ^[0-9]+$ && "$k" =~ ^[0-9]+$ ]] \
+    || { echo "ERREUR : ticket <numéro> [nombre de commentaires], entiers attendus" >&2; exit 2; }
   gh api "repos/$REPO/issues/$n" \
     -q '"#\(.number) \(.state) \(if .pull_request then "(PR" + (if .pull_request.merged_at then ", mergée " + .pull_request.merged_at[0:10] else "" end) + ")" else "" end) par \(.user.login), \(.created_at[0:10])\n\(.title)\nétiquettes : \([.labels[].name] | join(", "))\n\n\(.body // "")"'
   echo
@@ -109,11 +164,21 @@ etat() {
   commits
   echo
   echo "== Tickets suivis (docs/GUFO.md + les nôtres) : état, maj, commentaires, dernier auteur"
+  local ligne nb
   for n in $(_tickets_suivis); do
-    gh api "repos/$REPO/issues/$n" \
-      -q '"#\(.number)  \(.state)  \(.updated_at[0:16])  \(.comments) comm.  \(.title[0:90])"'
-    gh api "repos/$REPO/issues/$n/comments?per_page=100" \
-      -q 'if length > 0 then "        dernier : \(.[-1].user.login) \(.[-1].created_at[0:16])" else empty end'
+    # « nombre de commentaires<TAB>ligne affichée » ; une PR dit si elle est mergée.
+    if ! ligne="$(gh api "repos/$REPO/issues/$n" -q '"\(.comments)\t#\(.number)  \(.state)\(if .pull_request then (if .pull_request.merged_at then " (PR mergée)" else " (PR)" end) else "" end)  \(.updated_at[0:16])  \(.comments) comm.  \(.title[0:90])"' 2>/dev/null)"; then
+      echo "#$n  illisible (supprimé, transféré ou droits ?)"
+      continue
+    fi
+    nb="${ligne%%$'\t'*}"
+    echo "${ligne#*$'\t'}"
+    # Dernier commentaire : sur la dernière page de 100, pas sur la première.
+    if ((nb > 0)); then
+      gh api "repos/$REPO/issues/$n/comments?per_page=100&page=$(( (nb + 99) / 100 ))" \
+        -q 'if length > 0 then "        dernier : \(.[-1].user.login) \(.[-1].created_at[0:16])" else empty end' \
+        || echo "        dernier : illisible"
+    fi
   done
 }
 

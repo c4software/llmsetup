@@ -1,0 +1,6 @@
+2026-12-02 20:00:00 [INFO] [http] request=r0 event=completed method=POST path=/v1/audio/speech status=200 duration_ms=1700.0 outcome=completed model=qwen3-tts-12hz-1.7b-customvoice
+2026-12-02 20:00:10 [INFO] [http] request=r1 event=completed method=POST path=/v1/chat/completions status=200 prompt_tokens=1000 prefill_tokens=1000 generated_tokens=100 finish=stop cache=miss cache_miss_reason=no_compatible_boundary cached_tokens=0 queue_depth=1 ttft_ms=500.0 prefill_tps=1000.0 decode_tps=50.0
+2026-12-02 20:00:11 [INFO] [cache] schema=component-cache-v1 event=published
+2026-12-02 20:00:12 [INFO] [http] request=r2 event=completed method=POST path=/v1/chat/completions status=200 prompt_tokens=1000 prefill_tokens=0 generated_tokens=1 finish=length cache=memory cached_tokens=1000 queue_depth=2 ttft_ms=50.0 prefill_tps=0 decode_tps=0
+2026-12-02 20:00:13 [INFO] [http] request=r3 event=completed method=POST path=/v1/chat/completions status=500 prompt_tokens=0 generated_tokens=0 queue_depth=1
+2026-12-02 20:00:14 [INFO] [http] request=r4 event=completed method=POST path=/v1/chat/completions status=200 model=qwen3.8-flash-next

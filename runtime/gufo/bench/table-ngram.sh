@@ -68,7 +68,9 @@ fichier() { echo "$M/engram/Qwen3.8-Flash-Next-engram-${NOM[$1]}.gguf_file"; }
 
 preparer() {  # preparer <table> : téléchargée, vérifiée, numérotée 4 sur 4
   local f; f="$(fichier "$1")"
-  if [[ -f "$f.ok" ]]; then return 0; fi
+  # Le témoin seul ne suffit pas : une table supprimée sans lui donnerait
+  # un lien cassé au moment de la poser.
+  if [[ -f "$f.ok" && -f "$f" ]]; then return 0; fi
   hf download unsloth/Qwen3.8-Flash-Next-GGUF --revision "$REV" \
     --include "engram/${f##*/}" --include "engram/set_split.py" --local-dir "$M"
   echo "${SHA[$1]}  $f" | sha256sum -c -
@@ -111,17 +113,20 @@ poser() {
 # exécution interrompue sans trap (sinon restaure s'en charge plus bas).
 [[ -f "$S" || -f "$S.iq4nl" ]] || { echo "ERREUR : shard 4 introuvable : $S" >&2; exit 1; }
 
+# reel - le runtime d'usage réel, sans les variables d'un essai (une image de
+# test dans GUFO_IMAGE ne doit pas devenir celle du service relancé).
+reel() { env -u LLM_RUNTIME -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG "$DEPOT/setup-llm.sh" "$@"; }
 relance=0
-if "$DEPOT/setup-llm.sh" --en-marche; then relance=1; fi
+if reel --en-marche; then relance=1; fi
 export BANC_SANS_RELANCE=1
 # fin - à toute sortie, y compris sur erreur ou Ctrl-C : le shard d'origine
 # d'abord, puis le runtime d'usage réel relancé s'il tournait au départ
 # (revue du 02/12/2026 : seule la fin normale le relançait).
 fin() {
   restaure
-  if ((relance)) && ! "$DEPOT/setup-llm.sh" --en-marche; then
+  if ((relance)) && ! reel --en-marche; then
     echo "== $(date +%T) retour du runtime d'usage réel"
-    "$DEPOT/setup-llm.sh" --start 2>&1 | tail -2 || true
+    reel --start 2>&1 | tail -2 || true
   fi
   return 0
 }
@@ -133,7 +138,13 @@ for t in $(printf '%s\n' "$@" | sort -u); do
 done
 
 n=0; collectes=()
-attendus=$(grep -c '^====$' "$DEPOT/prompts/divergence.txt"); attendus=$((attendus + 1))
+# Le compte de divergence.py lui-même (blocs non vides entre les « ==== ») :
+# un grep -c sur un fichier sans séparateur sortait en 1 et tuait le script.
+attendus=$(python3 -I - "$DEPOT/prompts/divergence.txt" <<'PY'
+import sys
+print(sum(1 for b in open(sys.argv[1], encoding="utf-8").read().split("\n====\n") if b.strip()))
+PY
+)
 # agentique <n> <table> : la boucle pi, cache froid puis chaud ; les journaux
 # de agentic.sh (écrasés à chaque passage) copiés après chaque série.
 agentique() {

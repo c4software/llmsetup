@@ -10,7 +10,10 @@
 #   runtime/gufo/bench/remesure.sh [cas...]   défaut : 27b flashnext
 #   SANS_CACHE=1 …                            ajoute la boucle sans --cache-disk
 #   TAG=…                                     dossier des journaux (défaut :
-#                                             <date>-<version de GUFO_IMAGE>)
+#                                             <date-heure>-<version de GUFO_IMAGE>,
+#                                             l'heure depuis le 02/12/2026 : deux
+#                                             remesures le même jour écrasaient
+#                                             avant/)
 #   DEBUG=0 / PI_SESSIONS=0 …                 sans gufo -v / sans transcript pi
 #   nohup runtime/gufo/bench/remesure.sh > ~/llm/gufo-test/remesure.log 2>&1 &
 #
@@ -50,15 +53,19 @@ DEBUG="${DEBUG:-1}"
 export PI_SESSIONS="${PI_SESSIONS:-1}"
 
 image="${GUFO_IMAGE:-$(<"$DEPOT/runtime/gufo/IMAGE")}"
-TAG="${TAG:-$(date +%F)-${image##*:}}"
+TAG="${TAG:-$(date +%F-%H%M)-${image##*:}}"
 S="$A/$TAG"
 
 # Runtime d'usage réel en marche au départ ? (gufo ou llama-server, celui de
 # runtime.conf.) Les bancs l'arrêtent ; il est relancé UNE fois, à la fin de
 # ce script et non entre deux bancs (BANC_SANS_RELANCE). gufo reprend alors le
 # modèle préchargé de son .env.
+# reel - le runtime d'usage réel, sans les variables d'un essai (une image de
+# test dans GUFO_IMAGE ne doit pas devenir celle du service relancé).
+reel() { env -u LLM_RUNTIME -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG "$DEPOT/setup-llm.sh" "$@"; }
 relance=0
-if "$DEPOT/setup-llm.sh" --en-marche; then relance=1; fi
+if reel --en-marche; then relance=1; fi
+echec=0
 export BANC_SANS_RELANCE=1
 
 copie() {  # copie <sous-dossier> <cas>... : journaux agentiques des cas
@@ -81,9 +88,9 @@ bilan() {  # bilan <sous-dossier> : journal.py sur ses journaux gufo
 # fin - à toute sortie : le runtime d'usage réel relancé s'il tournait au
 # départ et ne tourne pas déjà.
 fin() {
-  if ((relance)) && ! "$DEPOT/setup-llm.sh" --en-marche; then
+  if ((relance)) && ! reel --en-marche; then
     echo "== $(date +%T) retour du runtime d'usage réel"
-    "$DEPOT/setup-llm.sh" --start 2>&1 | tail -2 || true
+    reel --start 2>&1 | tail -2 || true
   fi
   return 0
 }
@@ -95,10 +102,10 @@ if ((relance)); then echo "   runtime d'usage réel relancé à la fin"; fi
 copie avant "${CAS[@]}"
 
 echo "== $(date +%T) banc HTTP"
-"$BENCH/run.sh" gufo "${CAS[@]}"
+"$BENCH/run.sh" gufo "${CAS[@]}" || echec=1
 
 echo "== $(date +%T) boucle agentique, cache disque"
-DEBUG="$DEBUG" "$BENCH/agentic.sh" gufo "${CAS[@]}"
+DEBUG="$DEBUG" "$BENCH/agentic.sh" gufo "${CAS[@]}" || echec=1
 copie avec-cache "${CAS[@]}"
 
 if [[ "${SANS_CACHE:-0}" == 1 ]]; then
@@ -108,7 +115,7 @@ if [[ "${SANS_CACHE:-0}" == 1 ]]; then
   if grep -q -- '--cache-disk' "$sans"; then
     echo "ERREUR : --cache-disk encore présent dans $sans" >&2; exit 2
   fi
-  GUFO_SWAP_CONFIG="$sans" DEBUG="$DEBUG" "$BENCH/agentic.sh" gufo "${CAS[@]}"
+  GUFO_SWAP_CONFIG="$sans" DEBUG="$DEBUG" "$BENCH/agentic.sh" gufo "${CAS[@]}" || echec=1
   copie sans-cache "${CAS[@]}"
 fi
 
@@ -121,3 +128,9 @@ done
 
 fin
 echo "== $(date +%T) FIN, journaux dans $S"
+# Un cas non démarré (run.sh, agentic.sh) n'a laissé aucun journal : le dire,
+# et sortir en erreur, au lieu d'un bilan qui l'omet sans bruit.
+if ((echec)); then
+  echo "== ATTENTION : au moins un cas n'a pas démarré (voir plus haut), bilan incomplet" >&2
+  exit 1
+fi

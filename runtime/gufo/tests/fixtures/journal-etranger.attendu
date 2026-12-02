@@ -1,0 +1,7 @@
+  requêtes 4 : ? 2, memory 1, miss 1 ; ratés no_compatible_boundary 1
+  prompt repris 50.0 % (1000 sur 2000), recalculés 1000
+  temps en prefill 1 s, en décode 2 s (100 générés, 50.0 t/s)
+  premier token des requêtes < 100 tokens recalculés : médiane 0 ms (n = 0)
+  acceptance du spéculatif (réponses > 20 tokens) : médiane 0.0 %
+  points de reprise disque écrits 1, refusés 0
+  ATTENTION, client étranger ou erreur possible : 1 requête(s) à queue_depth > 1 ; 1 requête(s) au statut autre que 200 ; plusieurs modèles : qwen3-tts-12hz-1.7b-customvoice, qwen3.8-flash-next

@@ -782,7 +782,10 @@ données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
   sans redémarrage automatique, projet et `.env` séparés ; ils arrêtent le
   runtime d'usage réel au départ (gufo ou le service) et le relancent à la
   fin s'il tournait.
-- `GUFO_DATA/resultats/` : `resultats.tsv` (banc HTTP), `chargements.tsv`,
+- `GUFO_DATA/resultats/` : `resultats.tsv` (banc HTTP ; étiquettes
+  `gufo-<cas>@<version>` depuis le 02/12/2026, sans version avant ; justesse
+  jugée sur la réponse seule depuis la même date, réponse et réflexion
+  avant), `chargements.tsv`,
   `reponses/` (textes générés), journaux gufo, `agentic/` (sorties pi et
   journaux gufo par requête). Les mesures du 24/09/2026 y sont, y compris
   celles faites avant le versionnement (étiquettes `gufo-flashnext-unsloth`,
@@ -962,7 +965,14 @@ la série qui l'a vu. `remesure.sh` le fait par défaut ; un appel direct à
      `docs/internal/models/*/` (chemins amont depuis la 0.32.0, #1090 ;
      `docs/SERVER.md` et `docs/CLI.md` avant, que le filtre de l'outil a
      cherchés seuls jusqu'au 12/11/2026 : les diffs des montées 0.32.0 et
-     0.33.0 n'ont montré que le CHANGELOG) ;
+     0.33.0 n'ont montré que le CHANGELOG). L'API de comparaison s'arrête à
+     300 fichiers, atteints dès 0.38.1...0.39.0 : l'outil l'annonce, et la
+     doc listée peut alors être incomplète (compléter par le CHANGELOG et
+     GitHub). Les fichiers de poids (`src/models/*/models.lock.json`, ce
+     que télécharge `gufo model install`, et `model-identities.json`) sont
+     comparés à part, par les arbres git, sans cette limite : un poids
+     changé est un modèle à réinstaller (`--setup <modèle>`) et à
+     remesurer ;
    - `gufo serve llm --help` des deux images, comparé (`docker run --rm
      --entrypoint gufo <image> serve llm --help`, sur silentchuck) : options
      ajoutées, retirées, défauts changés ;
@@ -998,9 +1008,11 @@ la série qui l'a vu. `remesure.sh` le fait par défaut ; un appel direct à
    - `runtime/gufo/bench/agentic.sh gufo 27b flashnext` : 16/16, temps par
      passe, part du cache (disque / RAM / ratés) ;
    - la copie des journaux bruts de `resultats/agentic/`, que le banc
-     écrase, dans `resultats/agentic/<date>-<version>/` (`avant/` = la
+     écrase, dans `resultats/agentic/<date-heure>-<version>/` (`avant/` = la
      remesure précédente), puis leur bilan par `runtime/gufo/bench/journal.py`
-     et la relance de gufo d'usage réel.
+     et la relance de gufo d'usage réel. Un cas qui n'a pas démarré fait
+     sortir en erreur, bilan déclaré incomplet ; une ligne « ATTENTION » de
+     `journal.py` (client étranger, erreur) invalide le bilan du cas.
 7. **Lire les journaux**, pas seulement les débits : refus de staging
    (`reason=staging_capacity`), `cache_miss_reason`, points de reprise écrits,
    premier token des petites requêtes (un coût fixe par requête ne se voit

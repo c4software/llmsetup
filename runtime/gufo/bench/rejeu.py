@@ -26,25 +26,37 @@
 # "reponse"}), en ajout : relancer reprend à la suite. À la fin, un décompte
 # par bras : outil appelé, texte avant l'appel ou non, et pour un edit le
 # newText (120 premiers caractères), à classer selon la question posée.
+# Plusieurs appels d'outils dans une réponse : tous comptés, noms joints par
+# « + » (le seul premier masquait les appels parallèles). Un message
+# assistant sans appel n'a pas de champ tool_calls (une liste vide est
+# refusée par des validations OpenAI strictes). Les messages utilisateur qui
+# suivent la consigne sont gardés à leur place dans la conversation.
 import collections, json, os, sys, urllib.request
 
 session, motif, n, sortie = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 URL = os.environ.get("URL", "http://127.0.0.1:8009")
 
 suite, consigne, coupe = [], None, False
-for l in open(session):
+for l in open(session, encoding="utf-8"):
     m = json.loads(l).get("message") or {}
     c = m.get("content")
-    if m.get("role") == "user" and consigne is None:
-        consigne = "".join(b.get("text", "") for b in c) if isinstance(c, list) else c
+    if m.get("role") == "user":
+        texte = "".join(b.get("text", "") for b in c) if isinstance(c, list) else c
+        if consigne is None:
+            consigne = texte  # la première : dans l'enveloppe capturée
+        else:
+            suite.append({"role": "user", "content": texte})
     elif m.get("role") == "assistant":
         texte = "".join(b.get("text", "") for b in c if b.get("type") == "text")
         # Mêmes arguments que pi sur le fil : JSON compact, ordre des clés gardé.
-        suite.append({"role": "assistant", "content": texte or None, "tool_calls": [
-            {"id": b["id"], "type": "function", "function": {
-                "name": b["name"],
-                "arguments": json.dumps(b["arguments"], ensure_ascii=False, separators=(",", ":"))}}
-            for b in c if b.get("type") == "toolCall"]})
+        appels = [{"id": b["id"], "type": "function", "function": {
+                       "name": b["name"],
+                       "arguments": json.dumps(b["arguments"], ensure_ascii=False, separators=(",", ":"))}}
+                  for b in c if b.get("type") == "toolCall"]
+        message = {"role": "assistant", "content": texte or None}
+        if appels:
+            message["tool_calls"] = appels
+        suite.append(message)
     elif m.get("role") == "toolResult":
         t = "".join(b.get("text", "") for b in c)
         suite.append({"role": "tool", "content": t, "tool_call_id": m["toolCallId"]})
@@ -58,9 +70,12 @@ bras = []
 for spec in sys.argv[5:]:
     nom, reste = spec.split("=", 1)
     capture, *champs = reste.split(",")
-    corps = [json.loads(l)["body"] for l in open(capture)]
-    env = [b for b in corps if consigne in json.dumps(b["messages"][1], ensure_ascii=False)
-           or consigne in str(b["messages"][1].get("content"))]
+    corps = [json.loads(l)["body"] for l in open(capture, encoding="utf-8")]
+    # Seules les requêtes de chat à système + consigne comptent (une capture
+    # peut contenir d'autres POST, sans messages ou sans prompt système).
+    env = [b for b in corps if len(b.get("messages") or []) >= 2
+           and (consigne in json.dumps(b["messages"][1], ensure_ascii=False)
+                or consigne in str(b["messages"][1].get("content")))]
     if not env:
         sys.exit(f"{capture} : aucune requête avec la consigne de la session")
     base = {k: v for k, v in env[-1].items() if k not in ("messages", "stream", "stream_options")}
@@ -77,7 +92,7 @@ for spec in sys.argv[5:]:
 if not bras:
     sys.exit("aucun bras (nom=capture.jsonl[,champ=valeur...])")
 
-with open(sortie, "a") as f:
+with open(sortie, "a", encoding="utf-8") as f:
     for i in range(n):
         for nom, base in bras:
             req = urllib.request.Request(URL + "/v1/chat/completions",
@@ -93,7 +108,7 @@ with open(sortie, "a") as f:
             print("tour", i + 1, flush=True)
 
 bilan = collections.Counter()
-for l in open(sortie):
+for l in open(sortie, encoding="utf-8"):
     e = json.loads(l)
     r = e["reponse"]
     if "erreur" in r:
@@ -101,11 +116,13 @@ for l in open(sortie):
         continue
     m = r["choices"][0]["message"]
     appels = m.get("tool_calls") or []
-    outil = appels[0]["function"]["name"] if appels else "-"
+    outil = "+".join(a["function"]["name"] for a in appels) if appels else "-"
     detail = ""
-    if outil == "edit":
+    edits = [a for a in appels if a["function"]["name"] == "edit"]
+    if edits:
         try:
-            detail = " | ".join(x["newText"] for x in json.loads(appels[0]["function"]["arguments"])["edits"])[:120]
+            detail = " | ".join(x["newText"] for a in edits
+                                for x in json.loads(a["function"]["arguments"])["edits"])[:120]
         except Exception:
             detail = "arguments illisibles"
     bilan[(e["bras"], outil, "texte" if (m.get("content") or "").strip() else "sans texte", detail)] += 1
