@@ -330,11 +330,11 @@ la synthèse et ce qui sert au travail courant.
 - Pas un llama.cpp : noyaux spécialisés par modèle et par forme de matrice,
   en partie adaptés de llama.cpp / ggml (MIT, cf. leur
   `THIRD_PARTY_NOTICES.md`) et de ds4 (antirez) pour DeepSeek.
-- Trois modèles de texte, tous dans le parc : Qwen3.8-27B,
-  Qwen3.8-Flash-Next, DeepSeek V4 Flash (plus de l'audio, de l'image et de la
-  vidéo).
-- Un modèle par processus, pas de routeur, pas de n-gram, pas de budget de
-  raisonnement ; API OpenAI compatible (`timings` au format llama.cpp dans le
+- Modèles de texte servis ici : Qwen3.8-27B, Qwen3.8-Flash-Next, DeepSeek V4
+  Flash (trois à l'évaluation), Inkling 2 Mini depuis la 0.37.0 (plus de
+  l'audio, de l'image et de la vidéo).
+- Un modèle par processus, pas de routeur, pas de n-gram ; budget de
+  raisonnement depuis la 0.18.0 (#524), absent à l'évaluation ; API OpenAI compatible (`timings` au format llama.cpp dans le
   flux, `/metrics` sans compteur de cache ni de secondes).
 - GGUF imposés. Refusés au chargement : notre Flash-Next Signal AP-Q4_K_XL
   (tenseur `output_hc_down.weight` en `IQ4_NL`) et notre DeepSeek UD-IQ3_XXS
@@ -457,7 +457,7 @@ déchargée après 60 s sans requête (voix aussi jusqu'au 25/10/2026), sinon le
 GPU reste occupé à 100 % au repos (#272, section « Suivi en amont »).
 
 Depuis les clients, par le proxy (`http://llmproxy`, modèles préfixés
-`bigchuck/`) : llm-proxy relaie la synthèse, la génération et l'édition
+`silentchuck/`, `bigchuck/` avant le 09/10/2026) : llm-proxy relaie la synthèse, la génération et l'édition
 d'image, route les corps multipart (transcription, édition) d'après leur
 champ `model` et sert `GET /v1/audio/voices` (commit bcaf63e du proxy).
 Pour pi et omp, l'extension `tools/gufo-media.ts` ajoute deux outils :
@@ -498,13 +498,14 @@ l'utilisateur ; #861, mergée le 11/11/2026 et livrée en 0.34.0, retirée le
 Completions et Responses que rien en amont ne porte, abandonnée le
 18/11/2026 à la demande de l'utilisateur).
 
-| Ticket | Sujet | État au 02/10/2026 |
+| Ticket | Sujet | État (date de chaque constat dans la colonne) |
 |---|---|---|
 | #1066 | Proposition : capacités d'extension pour la musique, le bruitage depuis une vidéo et le post-traitement image et vidéo (interpolation, **upscale Real-ESRGAN** : `POST /v1/images/upscale`, ×4, 62 ms par image en `realesr-general-x4v3`, déjà utilisé sur son fork), par D3rPapts, ouverte le 06/11 | **suivie à la demande de l'utilisateur** (08/11) : gufo n'a aucun upscale. En attendant, le chat de llm-proxy agrandit par une retouche de Qwen-Image-2.1-Turbo (`upscale_model`, 1024² vers 2048² en 182 s le 08/11, l'image est redessinée). Une fois livrée : un vrai super-résolveur dans le groupe d'images de `gufo-llama-swap.yaml` (poids à convertir, pas fournis par gufo), et le bouton *Agrandir* du proxy à rebrancher dessus. Pas encore de réponse de mainteneur au 08/11. Le 14/11, D3rPapst nous répond : extension `upscale-gufo-extension` (Real-ESRGAN natif HIP, proposée au registre par gufo-org/gufo-extension#12), appelée par `/v1/images/edits` faute de capacité dédiée (côtés multiples de 32, 4 MP au plus). gufo-org/gufo-extension#12 mergée le 17/11 par fedeizzo : l'extension est au registre (`gufo extension install upscale`, 0.1.0) ; capacité `image_upscale` toujours sans avis de mainteneur au 18/11 (aucun sur #1066 ni sur #12). Choix de l'utilisateur le 17/11, maintenu le 18/11 : ni essai ni réponse pour l'instant |
 
 Constat du 29/09/2026 (v0.2.0), non revu depuis : rien n'est suivi en amont
 sur d'autres quants (notre `IQ4_NL`), plusieurs modèles par serveur (« HTTP
-model replacement not implemented »), un budget de raisonnement.
+model replacement not implemented »), un budget de raisonnement (livré
+depuis par la 0.18.0, #524).
 
 ### Tickets : synthèse
 

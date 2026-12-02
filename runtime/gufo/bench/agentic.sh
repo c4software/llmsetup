@@ -29,11 +29,13 @@
 #                                                  scenarios.sh (défaut 300 :
 #                                                  au-delà, FAIL et suite)
 #   DEBUG=1 …                                      gufo en journal debug : -v ajouté
-#                                                  à la macro gufo de
-#                                                  gufo-llama-swap.yaml le temps du
-#                                                  banc (copie restaurée par trap,
-#                                                  refusé si le fichier a des
-#                                                  modifications locales)
+#                                                  à la macro gufo d'une COPIE de
+#                                                  la configuration llama-swap
+#                                                  (GUFO_DATA/banc-debug.yaml,
+#                                                  GUFO_SWAP_CONFIG) ; le fichier
+#                                                  versionné n'est jamais touché.
+#                                                  Part de GUFO_SWAP_CONFIG s'il est
+#                                                  posé (remesure.sh SANS_CACHE=1)
 #
 # Cas gufo : 27b, flashnext, deepseek, inkling (modèles de runtime/gufo/gufo-llama-swap.yaml,
 # gufo lancé derrière llama-swap, le modèle du cas préchargé)
@@ -75,7 +77,7 @@ LLAMA_LANCE=0
 #          sinon repartirait avec lui s'il s'agit de gufo ;
 #   llama  le runtime llama-cpp-rocm-strix, pour les cas « llama ».
 SANS_BANC=(env -u LLM_RUNTIME -u GUFO_PORT -u GUFO_RESTART -u GUFO_SESSIONS -u GUFO_SESSIONS_FLASHNEXT
-           -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE)
+           -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG)
 banc()  { LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 reel()  { "${SANS_BANC[@]}" "$DEPOT/setup-llm.sh" "$@"; }
 llama() { "${SANS_BANC[@]}" LLM_RUNTIME=llama-cpp-rocm-strix "$DEPOT/setup-llm.sh" "$@"; }
@@ -91,11 +93,9 @@ liberer() {
   "${SANS_BANC[@]}" LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" --stop >/dev/null 2>&1 || true
   STOPPE=1
 }
-YAML="$DEPOT/runtime/gufo/gufo-llama-swap.yaml"
-SAUVE=""
+YAML="${GUFO_SWAP_CONFIG:-$DEPOT/runtime/gufo/gufo-llama-swap.yaml}"
 
 fin() {
-  if [[ -n "$SAUVE" ]]; then cp -f "$SAUVE" "$YAML"; rm -f "$SAUVE"; fi
   banc --stop >/dev/null 2>&1 || true
   # Rendre la machine comme on l'a trouvée : le runtime d'usage réel relancé
   # s'il tournait au départ (gufo reprend le modèle préchargé de son .env),
@@ -153,6 +153,10 @@ run_gufo() {
   local cas="$1" label="gufo-$1" nom_modele
   modele_gufo "$cas" >/dev/null || return 1
   liberer
+  # Les journaux de la série précédente partent d'abord : un démarrage raté
+  # ne laisse rien, au lieu de laisser remesure.sh recopier les anciens
+  # comme s'ils étaient ceux de cette version.
+  rm -rf "$RES/$label.out" "$RES/$label.log" "$RES/$label.sessions"
   if ! banc --start "$cas" >"$RES/$label.lancement.log" 2>&1; then
     echo "ÉCHEC du démarrage de $label :"; tail -25 "$RES/$label.lancement.log"
     return 1
@@ -183,16 +187,14 @@ moteur="${1:-}"; shift || true
 [[ "$moteur" == gufo || "$moteur" == llama ]] && (($# > 0)) \
   || { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2; }
 if [[ "${DEBUG:-0}" == 1 ]]; then
-  if ! git -C "$DEPOT" diff --quiet -- runtime/gufo/gufo-llama-swap.yaml; then
-    echo "ERREUR : $YAML a des modifications locales, DEBUG=1 refusé" >&2
-    exit 2
-  fi
   # -v existe dans toutes les versions de gufo : « Verbose logging » jusqu'en
-  # 0.3.0, raccourci de --log-level debug depuis 0.4.0.
-  SAUVE="$(mktemp "$GUFO_DATA/gufo-llama-swap.yaml.XXXXXX")"
-  cp -f "$YAML" "$SAUVE"
-  sed -i 's/^\(    gufo serve llm \)--host/\1-v --host/' "$YAML"
-  grep -q 'gufo serve llm -v --host' "$YAML" || { echo "ERREUR : -v non posé dans $YAML" >&2; exit 2; }
+  # 0.3.0, raccourci de --log-level debug depuis 0.4.0. Posé sur une copie,
+  # que le compose du banc monte à la place du fichier versionné.
+  mkdir -p "$GUFO_DATA"
+  sed 's/^\(    gufo serve llm \)--host/\1-v --host/' "$YAML" >"$GUFO_DATA/banc-debug.yaml"
+  grep -q 'gufo serve llm -v --host' "$GUFO_DATA/banc-debug.yaml" \
+    || { echo "ERREUR : -v non posé dans $GUFO_DATA/banc-debug.yaml" >&2; exit 2; }
+  export GUFO_SWAP_CONFIG="$GUFO_DATA/banc-debug.yaml"
 fi
 for cas in "$@"; do
   case "$moteur" in

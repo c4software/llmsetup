@@ -3,7 +3,8 @@
 # divergence.py : chaque table est posée à la place du shard 4/4, gufo la
 # sert le temps d'une collecte (run.sh, MESURE=divergence), puis toutes sont
 # comparées à la première. Rien de versionné ne change ; le shard d'origine
-# est restauré par trap, puis le runtime d'usage réel relancé s'il tournait.
+# est restauré par trap, puis le runtime d'usage réel relancé s'il tournait
+# (les deux par le trap, donc aussi sur erreur ou interruption).
 #
 # Usage (sur la machine du service, machine libre) :
 #   runtime/gufo/bench/table-ngram.sh <table>...
@@ -113,7 +114,18 @@ poser() {
 relance=0
 if "$DEPOT/setup-llm.sh" --en-marche; then relance=1; fi
 export BANC_SANS_RELANCE=1
-trap restaure EXIT
+# fin - à toute sortie, y compris sur erreur ou Ctrl-C : le shard d'origine
+# d'abord, puis le runtime d'usage réel relancé s'il tournait au départ
+# (revue du 02/12/2026 : seule la fin normale le relançait).
+fin() {
+  restaure
+  if ((relance)) && ! "$DEPOT/setup-llm.sh" --en-marche; then
+    echo "== $(date +%T) retour du runtime d'usage réel"
+    "$DEPOT/setup-llm.sh" --start 2>&1 | tail -2 || true
+  fi
+  return 0
+}
+trap fin EXIT
 
 echo "== $(date +%T) tables : $* ($image), mesure $MESURE, résultats dans $D"
 for t in $(printf '%s\n' "$@" | sort -u); do
@@ -172,8 +184,5 @@ else
     --tsv "$GUFO_DATA/resultats/divergence.tsv" --image "$image"
 fi
 
-if ((relance)); then
-  echo "== $(date +%T) retour du runtime d'usage réel"
-  "$DEPOT/setup-llm.sh" --start 2>&1 | tail -2
-fi
+fin
 echo "== $(date +%T) FIN"

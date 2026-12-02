@@ -107,8 +107,10 @@ _gufo_precharge() {
 # GPU manque.
 generate_gufo_env() {
   local precharge gid_render gid_video
+  # Le nom refusé peut venir de l'argument, de GUFO_PRECHARGE ou du .env
+  # existant (_gufo_precharge) : le message montre celui qui a été lu.
   precharge="$(_gufo_precharge "${1:-}")" \
-    || { warn "Modèle gufo inconnu : '${1:-${GUFO_PRECHARGE:-}}' (${!GUFO_MODELES[*]}, ou ${GUFO_MODELES[*]})" >&2; return 1; }
+    || { warn "Modèle gufo inconnu : '${1:-${GUFO_PRECHARGE:-$(sed -n 's/^GUFO_PRECHARGE=//p' "$GUFO_ENV_FILE" 2>/dev/null)}}' (${!GUFO_MODELES[*]}, ou ${GUFO_MODELES[*]})" >&2; return 1; }
   gid_render="$(_compose_gid render)" || return 1
   gid_video="$(_compose_gid video)" || return 1
   cat <<ENV
@@ -124,6 +126,7 @@ GUFO_PORT=${GUFO_PORT:-$SERVER_PORT}
 GUFO_SESSIONS=${GUFO_SESSIONS:-2}
 GUFO_SESSIONS_FLASHNEXT=${GUFO_SESSIONS_FLASHNEXT:-3}
 GUFO_RUNTIME_DIR=$GUFO_DIR
+GUFO_SWAP_CONFIG=${GUFO_SWAP_CONFIG:-$GUFO_DIR/gufo-llama-swap.yaml}
 GUFO_ROUTEUR_IMAGE=gufo-routeur:latest
 GUFO_PRECHARGE=$precharge
 SVC_UID=$(id -u)
@@ -152,21 +155,30 @@ _gufo_wait_precharge() {
 
 RT_CONTENEUR[gufo]="$GUFO_CONTENEUR"
 RT_ENV_FILE[gufo]="$GUFO_ENV_FILE"
-RT_DESCRIPTION[gufo]="gufo derrière llama-swap : Qwen3.8-27B, Flash-Next, DeepSeek V4 Flash, voix, transcription, image"
+RT_DESCRIPTION[gufo]="gufo derrière llama-swap : Qwen3.8-27B, Flash-Next, DeepSeek V4 Flash, Inkling 2 Mini, voix, transcription, image"
 # Flash-Next ou DeepSeek à froid : ~80 s, plus la construction de l'image du
 # routeur au premier passage ; marge pour un disque chargé.
 RT_DELAI_DEMARRAGE[gufo]=600
+# Arrêt : 180 s avant SIGKILL, comme stop_grace_period du compose (une
+# écriture du cache disque en cours finit proprement).
+RT_DELAI_ARRET[gufo]=180
 RT_COMMANDES[gufo]="--requetes"
 # $MODELS_BASE/gufo : les poids propres à gufo (download.sh), que le --cleanup
 # du runtime llama-cpp-rocm-strix verrait sinon comme orphelins (plus de 250 Go).
 RT_PARC_RESERVE[gufo]="gufo"
 
-# check - docker, compose du dépôt, image de gufo présente (compose
+# check - docker qui répond, compose du dépôt, image de gufo présente (compose
 # construirait sinon l'image du routeur sur une base qu'il irait tirer seul),
 # gid de render et video.
 rt_gufo_check() {
   if ! command -v docker >/dev/null 2>&1; then
     warn "docker introuvable - gufo tourne en conteneur, il ne peut pas démarrer ici." >&2
+    return 1
+  fi
+  # Démon arrêté ou socket refusée : sans ce test, docker image inspect
+  # échouait aussi et l'on renvoyait à tort vers --setup image.
+  if ! docker info >/dev/null 2>&1; then
+    warn "docker ne répond pas (démon arrêté, ou utilisateur hors du groupe docker)." >&2
     return 1
   fi
   [[ -f "$GUFO_COMPOSE_FILE" ]] \

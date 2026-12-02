@@ -52,7 +52,7 @@ LLAMA_LANCE=0
 #          sinon repartirait avec lui s'il s'agit de gufo ;
 #   llama  le runtime llama-cpp-rocm-strix, pour les cas « llama ».
 SANS_BANC=(env -u LLM_RUNTIME -u GUFO_PORT -u GUFO_RESTART -u GUFO_SESSIONS -u GUFO_SESSIONS_FLASHNEXT
-           -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE)
+           -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG)
 banc()  { LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 reel()  { "${SANS_BANC[@]}" "$DEPOT/setup-llm.sh" "$@"; }
 llama() { "${SANS_BANC[@]}" LLM_RUNTIME=llama-cpp-rocm-strix "$DEPOT/setup-llm.sh" "$@"; }

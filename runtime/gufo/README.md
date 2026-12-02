@@ -60,26 +60,35 @@ arrête le service et lance gufo, `./setup-llm.sh --start` reprend le service.
    présente (sinon le message renvoie à `--setup image`), gid numériques de
    `render` et `video`. Avec `--runtime`, si le démarrage échoue ensuite,
    l'ancien runtime est remis.
-2. **Le `.env`**, généré dans `~/llm/gufo-test/.env` (jamais à éditer :
-   réécrit à chaque démarrage), avec le modèle préchargé ; puis les dossiers
-   que le compose monte (`GUFO_DATA`, le cache disque et ses sous-dossiers
-   par modèle), créés pour ne pas l'être en root par docker.
+2. **Les dossiers** que le compose monte (`GUFO_DATA`, le cache disque et ses
+   sous-dossiers par modèle), créés pour ne pas l'être en root par docker ;
+   puis **le `.env`**, généré dans `~/llm/gufo-test/.env` (jamais à éditer :
+   réécrit à chaque démarrage), avec le modèle préchargé et le chemin de la
+   configuration llama-swap (`GUFO_SWAP_CONFIG` : `gufo-llama-swap.yaml` du
+   dépôt, une copie pour les bancs). `--restart` vérifie l'étape 1 et calcule
+   ce `.env` AVANT d'arrêter quoi que ce soit (depuis le 02/12/2026) : un
+   modèle inconnu ou une image absente laissent le service en marche.
 3. **`docker compose up`** de ce compose : il construit l'image « routeur »
    (`Dockerfile.routeur` : l'image de gufo plus le binaire llama-swap épinglé
    par SHA-256) ; llama-swap écoute sur `:8009` et lance gufo selon
    `gufo-llama-swap.yaml`.
 4. **Attente** de `/health` de llama-swap, puis du chargement du modèle
-   préchargé (Flash-Next par défaut, environ 100 s à froid).
+   préchargé (Flash-Next par défaut, environ 100 s à froid). Un conteneur
+   sorti, ou relancé en boucle par docker (configuration invalide), fait
+   échouer l'attente tout de suite, sans attendre les 600 s.
 5. **Au redémarrage de la machine**, docker relance le dernier runtime
    démarré (`restart: unless-stopped`) ; l'autre, arrêté volontairement par
-   le pilotage, ne repart pas.
+   le pilotage, ne repart pas. L'arrêt laisse 180 s à gufo avant SIGKILL
+   (`stop_grace_period`, `RT_DELAI_ARRET[gufo]`), pour une écriture du cache
+   disque en cours. Le conteneur tourne sans capability ni élévation
+   (`cap_drop: ALL`, `no-new-privileges`), journaux tournants (5 x 50 Mo).
 
 La version de gufo ne bouge jamais seule : éditer la ligne de `IMAGE`, puis
 `--setup image` et `--restart` (checklist de `docs/GUFO.md`).
 
 gufo démarre **toujours derrière llama-swap** (la voie que gufo recommande) :
 le client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `deepseek-v4-flash`
-ou `inkling-2-mini` (depuis gufo 0.37.0, non mesuré ici) par le champ `model`, comme avec le routeur du service, et llama-swap arrête
+ou `inkling-2-mini` (depuis gufo 0.37.0, mesuré le 26/11 et le 02/12/2026) par le champ `model`, comme avec le routeur du service, et llama-swap arrête
 un gufo pour lancer l'autre. Un seul modèle est chargé à la fois (aucune
 paire ne tient dans 124 Gio) ; l'argument de `--start` ne choisit que le
 modèle préchargé (Flash-Next par défaut). Mesuré sur bigchuck le
@@ -128,12 +137,12 @@ requêtes de gufo.
 | `bench/agentic.sh gufo\|llama <cas>...` | Boucle pi de `bench-agentic/`, contre gufo ou le service, sans toucher `logs/` |
 | `tools/gufo-amont.sh` | Suivi de gufo en amont, en lecture seule (`gh api`) : releases, images publiées, commits, état des tickets suivis ; `ticket <n> [k]`, `diff <de> [à]`, `release [tag]`, `commits [date]`, `images [n]`. À la racine (`tools/`) avant le 09/10/2026 : **une autorisation locale sur l'ancien chemin (`.claude/settings.local.json`) est à mettre à jour** |
 | `tests/sh-unit.sh` | Tests du runtime, sans GPU ni démon (aussi lancés par `./tests/sh-unit.sh` à la racine) |
-| `bench/remesure.sh [cas...]` | Remesure après une montée de version (checklist de `docs/GUFO.md`) : `run.sh` puis `agentic.sh` sur gufo (défaut 27b flashnext), `SANS_CACHE=1` pour la même boucle sans `--cache-disk`, journaux agentiques rangés dans `resultats/agentic/<date>-<version>/` (`avant/`, `avec-cache/`, `sans-cache/`), bilan par `bench/journal.py`, runtime d'usage réel (gufo ou le service) relancé une fois à la fin s'il tournait |
+| `bench/remesure.sh [cas...]` | Remesure après une montée de version (checklist de `docs/GUFO.md`) : `run.sh` puis `agentic.sh` sur gufo (défaut 27b flashnext), `SANS_CACHE=1` pour la même boucle sans `--cache-disk` (sur une copie de `gufo-llama-swap.yaml`, `GUFO_DATA/banc-sans-cache.yaml` ; le fichier versionné n'est jamais modifié, de même que pour le `-v` de `DEBUG=1` d'`agentic.sh`, posé dans `GUFO_DATA/banc-debug.yaml`), journaux agentiques rangés dans `resultats/agentic/<date>-<version>/` (`avant/`, `avec-cache/`, `sans-cache/`), bilan par `bench/journal.py`, runtime d'usage réel (gufo ou le service) relancé une fois à la fin s'il tournait, par le trap de sortie (donc aussi sur erreur ou Ctrl-C) |
 | `bench/capture.py <sortie.jsonl> [port]` | Relais d'enregistrement : écoute sur `:8019`, transmet à `:8009` et garde le corps de chaque requête, pour avoir l'enveloppe exacte d'un client (prompt système, outils, paramètres) |
 | `bench/rejeu.py <session> <motif> <N> <sortie> <bras>...` | Rejoue N fois par bras la requête qu'une session pi envoie après un résultat d'outil donné, avec l'enveloppe capturée (`nom=capture.jsonl[,champ=valeur...]`, par exemple `presence_penalty=0.0` ou `reasoning_effort=low`), bras alternés ; décompte par bras de l'outil appelé, du texte émis et du `newText` (`docs/HISTORIQUE-GUFO.md`, gufo#388) |
 | `bench/table-ngram.sh <table>...` | Variantes de la table n-gram (engram) de Flash-Next UD-Q4_K_XL (`iq4_nl` livrée, `q8_0`, `bf16` sans perte, publiées par Unsloth dans `engram/` de la révision d96201) : chaque table posée à la place du shard 4/4 (téléchargée, vérifiée par SHA-256, numérotée par `set_split.py`), une collecte `run.sh` (`MESURE=divergence`) par table, comparaison à la première ; shard d'origine restauré par trap, runtime d'usage réel relancé s'il tournait. Collectes dans `resultats/divergence/<date-heure>-<version>/`, bilan dans `resultats/divergence.tsv`. Conseillé : `bf16 bf16 q8_0 iq4_nl`. `MESURE=agentique` : la boucle pi à la place, cache froid puis chaud par table (`resultats/agentic/<date-heure>-<version>-ngram/`), conseillé `iq4_nl q8_0 bf16` |
 | `bench/divergence.py collecte\|compare …` | Collecte : jeu `prompts/divergence.txt` en glouton, 256 tokens, 20 meilleurs logprobs par token, sans cache (`cache_persist: false`). Compare à une référence, tant que le contexte est le même : prompts identiques, préfixe identique moyen, KL par token sur le top 20 (moyenne, 99e centile, max), écart top-1/top-2 aux divergences ; arrêt sur une réponse sans logprobs, réponses dégénérées signalées |
-| `bench/journal.py <journal>...` | Bilan d'un journal gufo : sources du cache et ratés, prompt repris, temps en prefill et en décode, premier token des petites requêtes, acceptance, points de reprise écrits ou refusés |
+| `bench/journal.py <journal>...` | Bilan d'un journal gufo : sources du cache et ratés, prompt repris, temps en prefill et en décode, premier token des petites requêtes, acceptance, points de reprise écrits ou refusés. Référence : `tests/fixtures/journal.log` et `journal.attendu`, vérifiés par `tests/sh-unit.sh` |
 
 Le `.env` est généré à chaque `--start` (contenu par `runtime.sh`, écriture par le pilotage) dans
 `GUFO_DATA`, comme celui du service dans `~/models`. Il porte `COMPOSE_FILE`

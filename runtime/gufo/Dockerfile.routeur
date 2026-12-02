@@ -22,9 +22,10 @@
 # =============================================================================
 
 ARG GUFO_IMAGE
+ARG LLAMA_SWAP_VERSION=257
 
 FROM alpine:3.20 AS llama-swap
-ARG LLAMA_SWAP_VERSION=257
+ARG LLAMA_SWAP_VERSION
 ADD --checksum=sha256:939cf1ddf9bd2a9859bf67b01f63469ea2a60454e40e24f19325887ad73ffe79 \
     https://github.com/mostlygeek/llama-swap/releases/download/v${LLAMA_SWAP_VERSION}/llama-swap_${LLAMA_SWAP_VERSION}_linux_amd64.tar.gz \
     /tmp/llama-swap.tar.gz
@@ -32,6 +33,7 @@ RUN tar -xzf /tmp/llama-swap.tar.gz -C /tmp llama-swap \
  && install -m 0755 /tmp/llama-swap /llama-swap
 
 FROM ${GUFO_IMAGE}
+ARG LLAMA_SWAP_VERSION
 COPY --from=llama-swap /llama-swap /usr/local/bin/llama-swap
 LABEL org.opencontainers.image.title="gufo-routeur" \
-      llm-setup.llama-swap.version="257"
+      llm-setup.llama-swap.version="${LLAMA_SWAP_VERSION}"

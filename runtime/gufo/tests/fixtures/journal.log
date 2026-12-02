@@ -1,0 +1,8 @@
+2026-12-02 20:03:13 [INFO] [http] request=r1 event=completed method=GET path=/v1/models status=200 duration_ms=0.1 outcome=completed
+2026-12-02 20:03:24 [INFO] [http] request=r2 event=completed method=POST path=/v1/chat/completions status=200 prompt_tokens=1000 prefill_tokens=1000 generated_tokens=100 finish=stop cache=miss cache_miss_reason=no_compatible_boundary cached_tokens=0 ttft_ms=500.0 prefill_tps=2000.0 decode_tps=50.0 draft_accepted=60 draft_proposed=80 acceptance_pct=75.0
+2026-12-02 20:03:25 [INFO] [cache] schema=component-cache-v1 event=published tokens=1000
+2026-12-02 20:03:26 [INFO] [cache] schema=component-cache-v1 event=capture_refused reason=byte_capacity tokens=1200
+2026-12-02 20:03:30 [INFO] [http] request=r3 event=completed method=POST path=/v1/chat/completions status=200 prompt_tokens=2000 prefill_tokens=50 generated_tokens=200 finish=stop cache=memory cached_tokens=1950 ttft_ms=120.0 prefill_tps=500.0 decode_tps=100.0 draft_accepted=120 draft_proposed=150 acceptance_pct=85.0
+2026-12-02 20:03:31 [INFO] [cache] event=disk_cache action=stored tokens=2000
+2026-12-02 20:03:32 [INFO] [cache] event=disk_cache action=skipped reason=min_step tokens=2050
+2026-12-02 20:03:40 [INFO] [http] request=r4 event=completed method=POST path=/v1/chat/completions status=200 prompt_tokens=3000 prefill_tokens=100 generated_tokens=10 finish=stop cache=disk cached_tokens=2900 ttft_ms=300.0 prefill_tps=1000.0 decode_tps=50.0

@@ -28,11 +28,17 @@
 # ajoute ses lignes à resultats/resultats.tsv (colonne date).
 #
 # SANS_CACHE=1 retire --cache-disk et --cache-disk-staging-bytes des lignes de
-# commande de gufo-llama-swap.yaml (dans la macro gufo jusqu'à la 0.13.0) le
-# temps de la série (copie de sauvegarde, restaurée par trap) : sert à vérifier une affirmation amont sur la reprise
-# des préfixes partagés sans disque (#259, #267). Refusé si le fichier a des
-# modifications locales. Rien n'est commité. agentic.sh refusant DEBUG=1 sur
-# un yaml modifié, le -v de cette série est posé ici, dans la même copie.
+# commande (dans la macro gufo jusqu'à la 0.13.0) dans une COPIE de
+# gufo-llama-swap.yaml (GUFO_DATA/banc-sans-cache.yaml, passée par
+# GUFO_SWAP_CONFIG), le temps de la série : sert à vérifier une affirmation
+# amont sur la reprise des préfixes partagés sans disque (#259, #267). Le
+# fichier versionné n'est jamais touché (depuis le 02/12/2026 ; il était
+# édité en place avant) ; agentic.sh pose -v sur sa propre copie.
+#
+# Le runtime d'usage réel est relancé par le trap de sortie, donc aussi
+# quand une étape échoue ou que le script est interrompu (Ctrl-C) : le port
+# n'est jamais laissé vide (revue du 02/12/2026 ; il ne l'était qu'en fin
+# normale avant).
 set -euo pipefail
 DEPOT="$(realpath "$(dirname "$(realpath "$0")")/../../..")"
 GUFO_DATA="${GUFO_DATA:-$HOME/llm/gufo-test}"
@@ -55,11 +61,6 @@ relance=0
 if "$DEPOT/setup-llm.sh" --en-marche; then relance=1; fi
 export BANC_SANS_RELANCE=1
 
-if [[ "${SANS_CACHE:-0}" == 1 ]] && ! git -C "$DEPOT" diff --quiet -- runtime/gufo/gufo-llama-swap.yaml; then
-  echo "ERREUR : $YAML a des modifications locales, SANS_CACHE=1 refusé" >&2
-  exit 2
-fi
-
 copie() {  # copie <sous-dossier> <cas>... : journaux agentiques des cas
   local d="$S/$1" c
   shift
@@ -77,9 +78,13 @@ bilan() {  # bilan <sous-dossier> : journal.py sur ses journaux gufo
   return 0
 }
 
-SAUVE=""
+# fin - à toute sortie : le runtime d'usage réel relancé s'il tournait au
+# départ et ne tourne pas déjà.
 fin() {
-  if [[ -n "$SAUVE" ]]; then cp -f "$SAUVE" "$YAML"; rm -f "$SAUVE"; fi
+  if ((relance)) && ! "$DEPOT/setup-llm.sh" --en-marche; then
+    echo "== $(date +%T) retour du runtime d'usage réel"
+    "$DEPOT/setup-llm.sh" --start 2>&1 | tail -2 || true
+  fi
   return 0
 }
 trap fin EXIT
@@ -98,16 +103,13 @@ copie avec-cache "${CAS[@]}"
 
 if [[ "${SANS_CACHE:-0}" == 1 ]]; then
   echo "== $(date +%T) boucle agentique, SANS cache disque"
-  SAUVE="$(mktemp "$GUFO_DATA/gufo-llama-swap.yaml.XXXXXX")"
-  cp -f "$YAML" "$SAUVE"
-  sed -i '/--cache-disk /d; /--cache-disk-staging-bytes /d' "$YAML"
-  if [[ "$DEBUG" == 1 ]]; then
-    sed -i 's/^\(    gufo serve llm \)--host/\1-v --host/' "$YAML"
-    grep -q 'gufo serve llm -v --host' "$YAML" || { echo "ERREUR : -v non posé dans $YAML" >&2; exit 2; }
+  sans="$GUFO_DATA/banc-sans-cache.yaml"
+  sed '/--cache-disk /d; /--cache-disk-staging-bytes /d' "$YAML" >"$sans"
+  if grep -q -- '--cache-disk' "$sans"; then
+    echo "ERREUR : --cache-disk encore présent dans $sans" >&2; exit 2
   fi
-  DEBUG=0 "$BENCH/agentic.sh" gufo "${CAS[@]}"
+  GUFO_SWAP_CONFIG="$sans" DEBUG="$DEBUG" "$BENCH/agentic.sh" gufo "${CAS[@]}"
   copie sans-cache "${CAS[@]}"
-  fin; SAUVE=""
 fi
 
 echo "== $(date +%T) bilan des journaux (avant = remesure précédente)"
@@ -117,8 +119,5 @@ for sous in avant avec-cache sans-cache; do
   bilan "$sous"
 done
 
-if ((relance)); then
-  echo "== $(date +%T) retour du runtime d'usage réel"
-  "$DEPOT/setup-llm.sh" --start 2>&1 | tail -2
-fi
+fin
 echo "== $(date +%T) FIN, journaux dans $S"

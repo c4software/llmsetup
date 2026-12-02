@@ -1,0 +1,6 @@
+  requêtes 3 : disk 1, memory 1, miss 1 ; ratés no_compatible_boundary 1
+  prompt repris 80.8 % (4850 sur 6000), recalculés 1150
+  temps en prefill 1 s, en décode 4 s (310 générés, 73.8 t/s)
+  premier token des requêtes < 100 tokens recalculés : médiane 120 ms (n = 1)
+  acceptance du spéculatif (réponses > 20 tokens) : médiane 80.0 %
+  points de reprise disque écrits 2, refusés byte_capacity 1, min_step 1

@@ -63,6 +63,16 @@ services:
       memlock:
         soft: -1
         hard: -1
+    # Durcissement de l'autre runtime (revue du 02/12/2026) : aucune
+    # capability, pas d'élévation par setuid. llama-swap lance gufo en
+    # sous-processus du même utilisateur, sans en avoir besoin ; le profil
+    # seccomp par défaut est gardé (gufo n'en demande pas d'autre).
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    # 0.0.0.0 voulu : le proxy et les clients du réseau local y accèdent
+    # directement (choix de l'utilisateur, 02/12/2026).
     ports:
       - "0.0.0.0:${GUFO_PORT:?}:8080"
     # Valeurs lues par gufo-llama-swap.yaml (${env.VAR}).
@@ -78,13 +88,30 @@ services:
     # (GUFO_CACHE, à côté de celui de l'autre runtime dans ~/.local/state/llm-setup) est
     # le seul point inscriptible ; la configuration de llama-swap, versionnée,
     # est lue au démarrage (un changement demande --restart, qui recrée).
+    # GUFO_SWAP_CONFIG la désigne : le gufo-llama-swap.yaml du dépôt en usage
+    # réel, une copie modifiée dans GUFO_DATA pour un banc (journal debug,
+    # série sans cache disque), sans jamais toucher au fichier versionné
+    # (depuis le 02/12/2026 ; avant, les bancs l'éditaient en place et une
+    # interruption brutale le laissait modifié).
     volumes:
       - "${MODELS_BASE:?}:${MODELS_BASE:?}:ro"
       - "${GUFO_CACHE:?}:${GUFO_CACHE:?}:rw"
-      - "${GUFO_RUNTIME_DIR:?}/gufo-llama-swap.yaml:/etc/llama-swap/config.yaml:ro"
+      - "${GUFO_SWAP_CONFIG:?}:/etc/llama-swap/config.yaml:ro"
     entrypoint:
       - "/usr/local/bin/llama-swap"
       - "-config"
       - "/etc/llama-swap/config.yaml"
       - "-listen"
       - ":8080"
+    # 180 s comme l'autre runtime (RT_DELAI_ARRET[gufo], runtime.sh) : le
+    # SIGKILL des 10 s par défaut pouvait couper une écriture du cache disque
+    # de gufo en cours.
+    stop_grace_period: 180s
+    # Rotation explicite (celle du démon docker n'est pas garantie d'une
+    # machine à l'autre) : --requetes et les bancs lisent docker logs ; une
+    # série agentique en debug en écrit ~2,5 Mo.
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"

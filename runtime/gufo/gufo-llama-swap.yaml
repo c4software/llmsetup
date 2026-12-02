@@ -10,8 +10,8 @@
 #     27B ~45 Gio, Qwen-Image 33 Go de poids BF16, 124 Gio en tout) ;
 #     Inkling 2 Mini (~30 Gio annoncés) y est aussi, par choix, du 26/11/2026 ;
 #   - « voix » : les trois variantes de Qwen3-TTS, une à la fois, à côté du
-#     gros modèle, jamais déchargées par lui, déchargées après 60 s sans
-#     requête (gufo-org/gufo#272) ;
+#     gros modèle, jamais déchargées par lui ni sur inactivité (ttl de 60 s
+#     retiré le 25/10/2026, voir Qwen3-TTS plus bas ; gufo-org/gufo#272) ;
 #   - « transcription » : Qwen3-ASR, à côté de tout, jamais déchargé par un
 #     autre modèle, déchargé après 60 s sans requête (même raison).
 # Bascule mesurée le 25/09/2026 : vers le 27B 64,6 s, vers Flash-Next 31,4 à
@@ -151,7 +151,10 @@
 # =============================================================================
 
 # Flash-Next ou DeepSeek à froid : ~80 s ; marge pour un disque chargé.
-healthCheckTimeout: 300
+# 600 s depuis le 02/12/2026 (300 avant), le délai que le pilotage attend
+# (RT_DELAI_DEMARRAGE[gufo]) : DeepSeek a déjà mis 287 s en 0.20.0, et
+# llama-swap tuait le chargement à 300.
+healthCheckTimeout: 600
 
 # Jamais de messages « chargement en cours » dans le champ de raisonnement :
 # un client agentique les prendrait pour du contenu.

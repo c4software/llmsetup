@@ -103,17 +103,19 @@ GENV="$(_run_svc 'generate_gufo_env qwen3.8-flash-next')"
 for attendu in "GUFO_PRECHARGE=qwen3.8-flash-next" "COMPOSE_PROJECT_NAME=gufo" "GUFO_CONTENEUR=gufo-8009" \
                "GUFO_RESTART=unless-stopped" "GUFO_PORT=8009" "GUFO_SESSIONS=2" "GUFO_SESSIONS_FLASHNEXT=3" \
                "GUFO_CACHE=$SVC/home/.local/state/llm-setup/gufo-cache" \
-               "GID_RENDER=303" "GID_VIDEO=986" "SVC_UID=$(id -u)"; do
+               "GID_RENDER=303" "GID_VIDEO=986" "SVC_UID=$(id -u)" \
+               "GUFO_SWAP_CONFIG=$SVC/repo/runtime/gufo/gufo-llama-swap.yaml"; do
   if grep -qxF -- "$attendu" <<<"$GENV"; then
     echo "[OK]   gufo env : $attendu"
   else
     echo "[FAIL] gufo env : ligne absente : $attendu"; rc=1
   fi
 done
-GENV_BANC="$(_run_svc 'generate_gufo_env qwen3.8-27b' "GUFO_PORT=8090 GUFO_RESTART=no GUFO_SESSIONS=1 GUFO_PROJET=gufo-banc")"
+GENV_BANC="$(_run_svc 'generate_gufo_env qwen3.8-27b' "GUFO_PORT=8090 GUFO_RESTART=no GUFO_SESSIONS=1 GUFO_PROJET=gufo-banc GUFO_SWAP_CONFIG=/x/banc-debug.yaml")"
 if grep -qx "GUFO_PORT=8090" <<<"$GENV_BANC" && grep -qx "GUFO_RESTART=no" <<<"$GENV_BANC" \
+   && grep -qx "GUFO_SWAP_CONFIG=/x/banc-debug.yaml" <<<"$GENV_BANC" \
    && grep -qx "COMPOSE_PROJECT_NAME=gufo-banc" <<<"$GENV_BANC" && grep -qx "GUFO_PRECHARGE=qwen3.8-27b" <<<"$GENV_BANC"; then
-  echo "[OK]   gufo env : réglages du banc (port, redémarrage, projet, préchargé) surchargeables"
+  echo "[OK]   gufo env : réglages du banc (port, redémarrage, projet, préchargé, configuration llama-swap) surchargeables"
 else
   echo "[FAIL] gufo env : les surcharges du banc ne passent pas"; rc=1
 fi
@@ -150,8 +152,11 @@ if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; 
     if grep -qF "user: $(id -u):$(id -g)" <<<"$out" && grep -qF "container_name: gufo-8009" <<<"$out" \
        && grep -qF "/usr/local/bin/llama-swap" <<<"$out" && grep -qF "GUFO_PRECHARGE: qwen3.8-flash-next" <<<"$out" \
        && grep -qF "gufo-llama-swap.yaml" <<<"$out" && grep -qF "GUFO_CACHE: $GD/cache" <<<"$out" \
+       && grep -qF "target: /etc/llama-swap/config.yaml" <<<"$out" \
+       && grep -qx "      - ALL" <<<"$out" && grep -qF "no-new-privileges:true" <<<"$out" \
+       && grep -qF "stop_grace_period: 3m0s" <<<"$out" && grep -qF 'max-size: 50m' <<<"$out" \
        && ! grep -q '\${' <<<"$out"; then
-      echo "[OK]   gufo compose : llama-swap, utilisateur de l'hôte, préchargé, aucune variable non résolue"
+      echo "[OK]   gufo compose : llama-swap, utilisateur de l'hôte, préchargé, sans capability ni élévation, arrêt en 180 s, journaux tournants, aucune variable non résolue"
     else
       echo "[FAIL] gufo compose : rendu inattendu"; rc=1
     fi
@@ -169,7 +174,9 @@ fi
 # proxy), ne pointe que sous le parc (MODELS_BASE, dont MODELS_BASE/gufo) ; groupe exclusif ; chaque
 # nom court de runtime.sh existe ; llama-swap épinglé par somme.
 LSY="$(cat "$RT_DIR/gufo-llama-swap.yaml")"
-for m in qwen3.8-27b qwen3.8-flash-next deepseek-v4-flash inkling-2-mini; do
+GUFO_LLM="$(_run_svc 'printf "%s\n" "${GUFO_MODELES[@]}"' | sort -u)"
+[[ $(wc -l <<<"$GUFO_LLM") -ge 4 ]] || { echo "[FAIL] gufo : GUFO_MODELES illisible : $GUFO_LLM"; rc=1; }
+for m in $GUFO_LLM; do
   bloc="$(awk -v m="  \"$m\":" '$0==m{f=1;next} f&&/^  "/{f=0} f' <<<"$LSY")"
   LSY_CTX="$(grep -oE -- '--context [0-9]+' <<<"$bloc" | head -1 | cut -d' ' -f2)"
   LSY_SES='${env.GUFO_SESSIONS}'; [[ $m == qwen3.8-flash-next ]] && LSY_SES='${env.GUFO_SESSIONS_FLASHNEXT}'
@@ -205,6 +212,35 @@ if grep -q 'exclusive: true' <<<"$(grp gros)" && grep -q 'swap: true' <<<"$(grp 
   echo "[OK]   llama-swap : gros exclusifs (LLM, Qwen-Image), voix et transcription persistantes"
 else
   echo "[FAIL] llama-swap : groupes gros / voix / transcription mal réglés"; rc=1
+fi
+# Chaque dossier --cache-disk du yaml est créé par avant_demarrage (sinon
+# docker le créerait en root sous le montage, ou gufo refuserait d'écrire).
+GC="$SVC/cache-test"
+_run_svc 'rt_gufo_avant_demarrage' "GUFO_CACHE=$GC GUFO_DATA=$SVC/data-test" >/dev/null
+avant=$rc
+for d in $(grep -oE -- '--cache-disk \$\{env\.GUFO_CACHE\}/[^ ]+' <<<"$LSY" | sed 's|.*}/||' | sort -u); do
+  [[ -d "$GC/$d" ]] || { echo "[FAIL] gufo : dossier de cache $d du yaml non créé par avant_demarrage"; rc=1; }
+done
+[[ $rc -eq $avant ]] && echo "[OK]   gufo : chaque dossier --cache-disk du yaml est créé avant le démarrage"
+# Les bancs n'écrivent jamais le fichier versionné : ils posent une copie
+# (GUFO_SWAP_CONFIG) ; une interruption le laissait modifié avant le 02/12/2026.
+if ecrit="$(grep -nE 'sed -i|>+ *"\$YAML"|cp [^#]*"\$YAML" *$' "$RT_DIR"/bench/*.sh)"; then
+  echo "[FAIL] bancs : écriture possible du yaml versionné :"; echo "$ecrit"; rc=1
+else
+  echo "[OK]   bancs : le yaml versionné n'est jamais modifié (copie par GUFO_SWAP_CONFIG)"
+fi
+# journal.py : bilan d'un journal synthétique (fixtures/journal.log) aux
+# valeurs calculées à la main (fixtures/journal.attendu) : sources du cache,
+# ratés, part reprise, temps de prefill et de décode, premier token,
+# acceptance, points de reprise des deux formats (disk_cache et
+# component-cache-v1, refus capture_refused compris). Les chiffres de
+# docs/GUFO.md en sortent : une régression du parsing les fausserait sans
+# bruit. Sortie changée volontairement : mettre la référence à jour.
+if diff <(python3 -I "$RT_DIR/bench/journal.py" "$RT_DIR/tests/fixtures/journal.log" | tail -n +2) \
+        "$RT_DIR/tests/fixtures/journal.attendu" >/dev/null; then
+  echo "[OK]   journal.py : bilan du journal synthétique conforme à la référence"
+else
+  echo "[FAIL] journal.py : bilan différent de tests/fixtures/journal.attendu"; rc=1
 fi
 if grep -qE '^ADD --checksum=sha256:[0-9a-f]{64}' "$RT_DIR/Dockerfile.routeur"; then
   echo "[OK]   llama-swap : binaire vérifié par SHA-256"
