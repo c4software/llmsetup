@@ -55,7 +55,17 @@ case "$1" in
       *State.ExitCode*) cat "$E/exitcode" 2>/dev/null || echo 0 ;;
     esac
     exit 0 ;;
-  compose | stop | logs) exit 0 ;;
+  compose | stop) exit 0 ;;
+  logs) cat "$E/logs" 2>/dev/null; exit 0 ;;
+  run)
+    # download.sh : « gufo model install <id> » dans GUFO_MODELS_DIR. Le faux
+    # installe un pipeline minimal (model_index.json, text_encoder/), ce que
+    # heretic exige avant de monter son encodeur.
+    gm=""; for a in "$@"; do [[ "$a" == GUFO_MODELS_DIR=* ]] && gm="${a#GUFO_MODELS_DIR=}"; done
+    id="${@: -1}"
+    mkdir -p "$gm/$id/text_encoder"; echo '{}' > "$gm/$id/model_index.json"
+    exit 0 ;;
+  pull) exit 0 ;;
 esac
 exit 1
 EOF
@@ -76,7 +86,27 @@ cat > "$SVC/bin/curl" <<EOF
 [[ "\$(cat "$SVC/etat/health" 2>/dev/null || echo ok)" == "ok" ]] || exit 7
 exit 0
 EOF
-chmod +x "$SVC/bin/docker" "$SVC/bin/getent" "$SVC/bin/curl"
+# Faux hf : journalise dépôt et révision ; pour l'encodeur Heretic, écrit un
+# safetensors minimal (en-tête de deux tenseurs) que heretic indexe.
+cat > "$SVC/bin/hf" <<EOF
+#!/usr/bin/env bash
+echo "hf \$*" >> "$SVC/etat/docker.log"
+EOF
+cat >> "$SVC/bin/hf" <<'EOF'
+dir=""; prec=""; for a in "$@"; do [[ "$prec" == --local-dir ]] && dir="$a"; prec="$a"; done
+if [[ " $* " == *" text_encoder/model.safetensors "* ]]; then
+  mkdir -p "$dir/text_encoder"
+  python3 -I - "$dir/text_encoder/model.safetensors" <<'PY'
+import json, struct, sys
+h = json.dumps({"a.weight": {"dtype": "BF16", "shape": [1], "data_offsets": [0, 2]},
+                "b.weight": {"dtype": "BF16", "shape": [1], "data_offsets": [2, 4]},
+                "__metadata__": {}}).encode()
+open(sys.argv[1], "wb").write(struct.pack("<Q", len(h)) + h + b"\0" * 4)
+PY
+fi
+exit 0
+EOF
+chmod +x "$SVC/bin/docker" "$SVC/bin/getent" "$SVC/bin/curl" "$SVC/bin/hf"
 
 echo 1 > "$SVC/etat/image"
 echo ok > "$SVC/etat/health"
@@ -131,7 +161,8 @@ if [[ "$GIMG" =~ ^[^[:space:]]+:[^[:space:]:]+$ && "$GIMG" != *:latest ]] \
 else
   echo "[FAIL] gufo env : image épinglée ('$GIMG') absente du .env ou non surchargeable"; rc=1
 fi
-if en_dur="$(grep -rnE 'gufo-runtime:[0-9]' "$REPO_DIR/lib" "$REPO_DIR/tools" "$REPO_DIR/setup-llm.sh" \
+# v0…, latest et edge compris : une version écrite autrement passait.
+if en_dur="$(grep -rnE 'gufo-runtime:(v?[0-9]|latest|edge)' "$REPO_DIR/lib" "$REPO_DIR/tools" "$REPO_DIR/setup-llm.sh" \
                "$RT_DIR" --include='*.sh' --include='*.yml' --include='*.yaml' \
                --include='Dockerfile*' --include='*.py')"; then
   echo "[FAIL] gufo : version d'image écrite en dur hors de IMAGE :"; echo "$en_dur"; rc=1
@@ -277,14 +308,26 @@ fi
 # réunis par agreger à 0,5 comme le seul du candidat : KL nulle (sans la
 # réunion, KL non nulle, l'erreur du 06/11/2026). Prompt 2 divergent en
 # position 2 : KL 0,130812 puis 0,081093 (point de divergence compris),
-# moyenne 0,05298 sur 4 positions, préfixe moyen 1,5, écart top-1/top-2
-# ln(0,6/0,4) = 0,405.
+# écart top-1/top-2 ln(0,6/0,4) = 0,405. Prompt 3 identique, top 20 qui ne
+# couvre que la moitié de la masse (0,4 + 0,1 contre 0,8 + 0,1) : KL
+# renormalisée 0,033269 (l'ancien calcul, non renormalisé, donnait -0,277).
+# Moyenne 0,04903 sur 5 positions, préfixe moyen 1,3. Puis les refus :
+# candidat aux prompts en plus, compare sans candidat, --tsv sans valeur.
 if diff <(python3 -I "$RT_DIR/bench/divergence.py" compare "$RT_DIR/tests/fixtures/divergence-ref.jsonl" \
             "$RT_DIR/tests/fixtures/divergence-cand.jsonl" | tail -n +2) \
         "$RT_DIR/tests/fixtures/divergence.attendu" >/dev/null; then
   echo "[OK]   divergence.py : KL, préfixe, écart et réunion des octets conformes à la référence"
 else
   echo "[FAIL] divergence.py : sortie différente de tests/fixtures/divergence.attendu"; rc=1
+fi
+head -1 "$RT_DIR/tests/fixtures/divergence-ref.jsonl" >"$TMP/div-court.jsonl"
+if ! python3 -I "$RT_DIR/bench/divergence.py" compare "$TMP/div-court.jsonl" "$RT_DIR/tests/fixtures/divergence-cand.jsonl" >/dev/null 2>&1 \
+   && ! python3 -I "$RT_DIR/bench/divergence.py" compare "$RT_DIR/tests/fixtures/divergence-ref.jsonl" >/dev/null 2>&1 \
+   && ! python3 -I "$RT_DIR/bench/divergence.py" compare "$RT_DIR/tests/fixtures/divergence-ref.jsonl" \
+          "$RT_DIR/tests/fixtures/divergence-cand.jsonl" --tsv >/dev/null 2>&1; then
+  echo "[OK]   divergence.py : prompts en plus, absence de candidat et option sans valeur refusés"
+else
+  echo "[FAIL] divergence.py : un usage invalide passe sans erreur"; rc=1
 fi
 if grep -qE '^ADD --checksum=sha256:[0-9a-f]{64}' "$RT_DIR/Dockerfile.routeur"; then
   echo "[OK]   llama-swap : binaire vérifié par SHA-256"
@@ -374,6 +417,97 @@ elif grep -q "download.sh 27b" <<<"$out"; then
   echo "[OK]   download.sh : cible inconnue refusée, usage affiché (27b compris)"
 else
   echo "[FAIL] download.sh : usage sans la cible 27b : $out"; rc=1
+fi
+
+# (d) Cohérences entre fichiers. Chaque ${env.VAR} du yaml est passé au
+#     conteneur par l'environment du compose (llama-swap ne lit que son
+#     environnement : une variable oubliée devient une chaîne vide dans la
+#     ligne de commande), et chaque variable de cet environment est dans le
+#     .env généré. Chaque nom court de GUFO_MODELES désigne le même modèle
+#     dans les bancs (modele_gufo de run.sh et agentic.sh).
+CENV="$(awk '/^    environment:/{f=1;next} f&&!/^      [A-Z]/{f=0} f' "$RT_DIR/docker-compose.yml")"
+avant=$rc
+for v in $(grep -v '^[[:space:]]*#' <<<"$LSY" | grep -oE '\$\{env\.[A-Z_]+\}' | sed 's/^\${env\.//; s/}$//' | sort -u); do
+  grep -qE "^      $v: \\\$\{$v:\?\}$" <<<"$CENV" \
+    || { echo "[FAIL] cohérence : \${env.$v} du yaml absent de l'environment du compose"; rc=1; }
+done
+for v in $(sed -n 's/^      \([A-Z_]*\):.*/\1/p' <<<"$CENV"); do
+  grep -qE "^$v=." <<<"$GENV" || { echo "[FAIL] cohérence : $v de l'environment du compose absent du .env"; rc=1; }
+done
+[[ $rc -eq $avant ]] && echo "[OK]   cohérence : chaque \${env.VAR} du yaml passé par le compose, et présent dans le .env"
+avant=$rc
+COURTS="$(_run_svc 'for k in "${!GUFO_MODELES[@]}"; do echo "$k ${GUFO_MODELES[$k]}"; done' | sort)"
+for banc in run.sh agentic.sh; do
+  mg="$(sed -n '/^modele_gufo() {/,/^}/p' "$RT_DIR/bench/$banc")"
+  [[ -n "$mg" ]] || { echo "[FAIL] cohérence : modele_gufo absent de bench/$banc"; rc=1; continue; }
+  while read -r k m; do
+    [[ "$(bash -c "$mg"$'\n'"modele_gufo $k" 2>/dev/null)" == "$m" ]] \
+      || { echo "[FAIL] cohérence : bench/$banc ne donne pas $m pour le cas $k"; rc=1; }
+  done <<<"$COURTS"
+done
+[[ $rc -eq $avant ]] && echo "[OK]   cohérence : les $(wc -l <<<"$COURTS") noms courts de GUFO_MODELES désignent le même modèle dans run.sh et agentic.sh"
+
+# (e) Téléchargements, avec faux docker et faux hf : ordre de « all », image
+#     tirée = la ligne de IMAGE, chaque hf download à révision épinglée,
+#     encodeur Heretic monté sur le pipeline installé (index des tenseurs
+#     écrit), et Heretic refusé tant que son pipeline manque.
+DLP="$SVC/dl"; mkdir -p "$DLP"
+# Machine déjà peuplée par l'autre runtime : les fichiers partagés sont au
+# parc, vers_parc n'a rien à lier (gufo_model les reprend par liens en dur).
+mkdir -p "$DLP/qwen3.8-27b" "$DLP/qwen3.8-flash-next/MTP"
+echo a > "$DLP/qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf"
+echo b > "$DLP/qwen3.8-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
+echo c > "$DLP/qwen3.8-flash-next/mmproj-BF16.gguf"
+: > "$SVC/etat/docker.log"
+if out="$(env -i HOME="$SVC/home" PATH="$SVC/bin:/usr/bin:/bin" MODELS_BASE="$DLP" bash "$RT_DIR/download.sh" qwen-image-heretic 2>&1 </dev/null)"; then
+  echo "[FAIL] download.sh : Heretic accepté sans son pipeline"; rc=1
+elif grep -q "download.sh qwen-image d'abord" <<<"$out"; then
+  echo "[OK]   download.sh : Heretic refusé tant que le pipeline qwen-image manque"
+else
+  echo "[FAIL] download.sh qwen-image-heretic sans pipeline : $out"; rc=1
+fi
+: > "$SVC/etat/docker.log"
+if out="$(env -i HOME="$SVC/home" PATH="$SVC/bin:/usr/bin:/bin" MODELS_BASE="$DLP" bash "$RT_DIR/download.sh" all 2>&1 </dev/null)"; then
+  ordre="$(sed -nE 's/^pull .*/image/p; s/^run .* model install (.*)/\1/p; s/^hf download ([^ ]+).*/\1/p' "$SVC/etat/docker.log" | tr '\n' ' ')"
+  attendu="image qwen27-q4 flash-next-q4 deepseek4 inkling-2-mini Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic "
+  if [[ "$ordre" == "$attendu" ]] && grep -qx "pull $(<"$RT_DIR/IMAGE")" "$SVC/etat/docker.log" \
+     && ! grep '^hf download' "$SVC/etat/docker.log" | grep -qvE -- '--revision [0-9a-f]{40}' \
+     && grep -q '"a.weight"' "$DLP/gufo/Qwen-Image-2.1-heretic/text_encoder/model.safetensors.index.json" \
+     && [[ -L "$DLP/gufo/Qwen-Image-2.1-Turbo-heretic/model_index.json" ]]; then
+    echo "[OK]   download.sh all : ordre (image, LLM, voix, transcription, Qwen-Image puis chaque Heretic après son pipeline), image de IMAGE, révisions HF épinglées, encodeur indexé"
+  else
+    echo "[FAIL] download.sh all : ordre « $ordre »"; rc=1
+  fi
+else
+  echo "[FAIL] download.sh all en échec : $out"; rc=1
+fi
+
+# (f) Sous-commandes du runtime. --requetes : refusée si gufo ne tourne pas,
+#     sinon les seules lignes event=completed du journal. --routeur-build :
+#     .env régénéré puis docker compose build, rien lancé.
+echo false > "$SVC/etat/running"
+if out="$(_run_svc 'rt_gufo_commande --requetes')"; then
+  echo "[FAIL] --requetes : acceptée alors que gufo ne tourne pas"; rc=1
+elif grep -q "gufo ne tourne pas" <<<"$out"; then
+  echo "[OK]   --requetes : refusée quand gufo ne tourne pas"
+else
+  echo "[FAIL] --requetes sans gufo : $out"; rc=1
+fi
+echo true > "$SVC/etat/running"
+printf '%s\n' "[INFO] [http] request=r1 event=started path=/v1/chat/completions" \
+  "[INFO] [http] request=r1 event=completed path=/v1/chat/completions status=200" >"$SVC/etat/logs"
+out="$(_run_svc 'rt_gufo_commande --requetes')" || true
+if [[ "$out" == *"event=completed"* && "$out" != *"event=started"* ]]; then
+  echo "[OK]   --requetes : seules les lignes event=completed"
+else
+  echo "[FAIL] --requetes : $out"; rc=1
+fi
+: > "$SVC/etat/docker.log"
+if _run_svc 'rt_gufo_commande --routeur-build 27b' >/dev/null \
+   && grep -qE ' build$' "$SVC/etat/docker.log" && ! grep -qE ' up ' "$SVC/etat/docker.log"; then
+  echo "[OK]   --routeur-build : docker compose build seul, rien lancé"
+else
+  echo "[FAIL] --routeur-build : $(cat "$SVC/etat/docker.log")"; rc=1
 fi
 
 [[ "$rc" -eq 0 ]] && echo "── sh-unit gufo : .env, compose llama-swap rendu par docker compose config, configuration llama-swap cohérente (LLM, voix, transcription, image, groupes), image épinglée à un seul endroit, noms de modèle, pilotage (modèle préchargé gardé, image absente et modèle inconnu refusés, valeurs du banc à part) et téléchargements (rien hors de MODELS_BASE/gufo, modèles gufo installés) conformes. ──"

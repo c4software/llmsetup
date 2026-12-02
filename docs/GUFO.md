@@ -754,7 +754,8 @@ données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
   modèle dans son dossier, utilisateur de l'hôte). `--runtime llama-cpp-rocm-strix` pour revenir
   au service (`--gufo-off`), `--restart [modèle]` pour changer de modèle
   préchargé ou le garder, `--requetes` pour suivre les requêtes
-  (`--gufo-logs`). Le dernier lancé repart seul au
+  (`--gufo-logs`), `--routeur-build` pour construire l'image du routeur sans
+  rien lancer. Le dernier lancé repart seul au
   démarrage de la machine ; démarrer un runtime arrête l'autre (plus de refus).
 - `LLM_RUNTIME=gufo ./setup-llm.sh --setup image|27b|flashnext|deepseek|inkling|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all`
   (`--gufo-download` jusqu'au 09/10/2026 ; `runtime/gufo/download.sh`) : le
@@ -780,8 +781,23 @@ données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
 - Les deux bancs lancent gufo par le point d'entrée
   (`LLM_RUNTIME=gufo … --start <cas>`) sur le même port, en 1 session,
   sans redémarrage automatique, projet et `.env` séparés ; ils arrêtent le
-  runtime d'usage réel au départ (gufo ou le service) et le relancent à la
-  fin s'il tournait.
+  runtime d'usage réel au départ (gufo ou le service, ou un gufo lancé par
+  `LLM_RUNTIME=gufo` sans être l'actif) et le relancent à la fin s'il
+  tournait.
+- Depuis le 02/12/2026, les bancs ont leur propre cache disque
+  (`GUFO_DATA/cache-banc`), jamais celui de l'usage réel ; `agentic.sh` le
+  vide avant chaque cas (départ froid, `CACHE_CHAUD=1` pour le garder,
+  série « chaud » de `table-ngram.sh`). Les séries agentiques antérieures
+  partaient du cache de l'usage réel, dans l'état où l'usage l'avait
+  laissé : leur reprise et leur premier appel ne sont pas strictement
+  comparables. Même date : le temps de chargement ne compte plus la
+  construction de l'image du routeur (`--routeur-build` avant le chrono),
+  un sanity KO arrête les mesures du cas (code 3) et `remesure.sh` avant la
+  boucle agentique, et `divergence.py` collecte avec `cache_prompt: false`
+  (`cache_persist: false` seul laissait relire les points de reprise du
+  disque) et renormalise la KL sur le top 20 (les KL antérieures de
+  `divergence.tsv` pouvaient être tirées vers le bas par des termes
+  négatifs).
 - `GUFO_DATA/resultats/` : `resultats.tsv` (banc HTTP ; étiquettes
   `gufo-<cas>@<version>` depuis le 02/12/2026, sans version avant ; justesse
   jugée sur la réponse seule depuis la même date, réponse et réflexion

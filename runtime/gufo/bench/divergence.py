@@ -12,9 +12,13 @@
 #
 # Collecte : prompts séparés par une ligne « ==== » (prompts/divergence.txt),
 # 256 tokens, température 0, sans raisonnement (macro du yaml), sans
-# reprise ni écriture de cache (cache_persist false : une table ne doit pas
-# reprendre l'état calculé par une autre). Une ligne JSON par prompt : texte
-# et, par token, ses octets en hexadécimal, son logprob et les 20 meilleurs.
+# reprise ni écriture de cache : une table ne doit pas reprendre l'état
+# calculé par une autre. cache_prompt false (pas de recherche en RAM ni sur
+# disque) depuis le 02/12/2026 : cache_persist false seul n'empêchait que
+# l'écriture, la requête relisait encore les points de reprise du disque
+# (docs/internal/server.md de gufo 0.39.0). Une ligne JSON par prompt :
+# texte et, par token, ses octets en hexadécimal, son logprob et les 20
+# meilleurs.
 #
 # Compare, pour chaque candidat contre la référence, sur les positions où les
 # deux ont vu le même contexte (jusqu'au premier token différent compris) :
@@ -23,16 +27,24 @@
 # - KL : divergence de Kullback-Leibler de la référence vers le candidat,
 #   approchée sur les 20 meilleurs tokens de la référence, réunis par texte
 #   (agreger : des tokens distincts peuvent avoir les mêmes octets ; un absent
-#   du top 20 du candidat y prend le plus petit logprob de ce top 20), en
-#   nats par token : moyenne, 99e centile et maximum ;
+#   du top 20 du candidat y prend le plus petit logprob de ce top 20), les
+#   deux distributions renormalisées sur ce support (02/12/2026 : sans cela,
+#   un candidat plus concentré que la référence sur son top 20 donnait des
+#   termes négatifs, qui compensaient les écarts et tiraient la moyenne vers
+#   le bas ; les KL antérieures de divergence.tsv ne sont pas comparables),
+#   en nats par token, toujours >= 0 : moyenne, 99e centile et maximum ;
 # - écart top-1/top-2 de la référence aux points de divergence (médiane) :
 #   petit, la divergence tient à une quasi-égalité, pas à une erreur franche.
 # Deux collectes de la même table (bf16 bf16) donnent le plancher de bruit :
 # MoE servi en spéculatif, le glouton de gufo n'est pas garanti identique
 # d'une exécution à l'autre.
-# Garde-fous : une réponse sans logprobs arrête tout (une métrique à zéro
-# passerait pour une identité parfaite) ; une réponse dégénérée (moins de
-# 20 % de tokens distincts) est comptée et signalée.
+# Garde-fous : une réponse sans logprobs, ou un token sans ses 20 meilleurs,
+# arrête tout (une métrique à zéro passerait pour une identité parfaite) ;
+# une réponse dégénérée (moins de 20 % de tokens distincts) est comptée et
+# signalée, chez le candidat (colonne degenerees) comme dans la référence
+# (avertissement : la comparaison ne vaut alors rien) ; un candidat qui n'a
+# pas exactement les prompts de la référence est refusé ; compare sans
+# candidat, ou --tsv / --image sans valeur, est une erreur d'usage.
 import json, math, statistics, sys, time, urllib.request
 
 MAX_TOKENS = 256
@@ -51,6 +63,7 @@ def collecte(url, modele, prompts, sortie):
             body = {"model": modele, "messages": [{"role": "user", "content": p}],
                     "max_tokens": MAX_TOKENS, "temperature": 0, "seed": 1,
                     "logprobs": True, "top_logprobs": TOP, "cache_persist": False,
+                    "cache_prompt": False,
                     "chat_template_kwargs": {"enable_thinking": False}}
             req = urllib.request.Request(url + "/v1/chat/completions",
                                          data=json.dumps(body).encode(),
@@ -61,8 +74,9 @@ def collecte(url, modele, prompts, sortie):
             lp = (c.get("logprobs") or {}).get("content") or []
             if not lp:
                 sys.exit("ERREUR : prompt %d sans logprobs, collecte arrêtée" % i)
-            toks = [[bytes(t["bytes"]).hex(), t["logprob"],
-                     [[bytes(a["bytes"]).hex(), a["logprob"]] for a in t["top_logprobs"]]]
+            # bytes peut être null (tokens spéciaux) : octets vides.
+            toks = [[bytes(t.get("bytes") or []).hex(), t["logprob"],
+                     [[bytes(a.get("bytes") or []).hex(), a["logprob"]] for a in t.get("top_logprobs") or []]]
                     for t in lp]
             out.write(json.dumps({"i": i, "texte": c["message"].get("content") or "",
                                   "tokens": toks}, ensure_ascii=False) + "\n")
@@ -96,9 +110,27 @@ def agreger(top):
     return d
 
 
+def lse(v):
+    m = max(v)
+    return m + math.log(sum(math.exp(x - m) for x in v))
+
+
+def kl(pr, pc):
+    """KL(référence || candidat) sur le support du top de la référence, les
+    deux renormalisées sur ce support ; un absent du top du candidat y prend
+    son plus petit logprob. Toujours >= 0 (inégalité de Gibbs)."""
+    plancher = min(pc.values())
+    q = {t: pc.get(t, plancher) for t in pr}
+    zr, zq = lse(list(pr.values())), lse(list(q.values()))
+    return max(0.0, sum(math.exp(lr - zr) * ((lr - zr) - (q[t] - zq)) for t, lr in pr.items()))
+
+
 def compare1(ref, cand):
     kls, prefixes, ecarts = [], [], []
-    identiques = degen = 0
+    identiques = degen = degen_ref = 0
+    en_trop = sorted(set(cand) - set(ref))
+    if en_trop:
+        sys.exit("ERREUR : prompts %s du candidat absents de la référence" % en_trop)
     for i, r in ref.items():
         if i not in cand:
             sys.exit("ERREUR : prompt %d absent du candidat" % i)
@@ -106,6 +138,7 @@ def compare1(ref, cand):
         if not a or not b:
             sys.exit("ERREUR : prompt %d sans tokens (référence ou candidat)" % i)
         degen += degeneree(b)
+        degen_ref += degeneree(a)
         n = min(len(a), len(b))
         d = next((k for k in range(n) if a[k][0] != b[k][0]), None)
         if d is None and len(a) == len(b):
@@ -117,23 +150,31 @@ def compare1(ref, cand):
             ecarts.append(top[0] - top[1] if len(top) > 1 else 0.0)
         for k in range(fin):
             pr, pc = agreger(a[k][2]), agreger(b[k][2])
-            plancher = min(pc.values())
-            kls.append(sum(math.exp(lr) * (lr - pc.get(t, plancher))
-                           for t, lr in pr.items()))
+            if not pr or not pc:
+                sys.exit("ERREUR : prompt %d, position %d sans top_logprobs" % (i, k))
+            kls.append(kl(pr, pc))
     return {"prompts": len(ref), "identiques": identiques,
             "prefixe": round(statistics.mean(prefixes), 1),
             "positions": len(kls), "kl_moyen": round(statistics.mean(kls), 5),
             "kl_p99": round(centile(kls, 0.99), 4), "kl_max": round(max(kls), 4),
             "ecart_div": round(statistics.median(ecarts), 3) if ecarts else "",
-            "degenerees": degen}
+            "degenerees": degen, "degenerees_ref": degen_ref}
 
 
 def compare(args):
     tsv = image = None
-    if "--tsv" in args:
-        k = args.index("--tsv"); tsv = args[k + 1]; del args[k:k + 2]
-    if "--image" in args:
-        k = args.index("--image"); image = args[k + 1]; del args[k:k + 2]
+    for opt in ("--tsv", "--image"):
+        if opt in args:
+            k = args.index(opt)
+            if k + 1 >= len(args) or args[k + 1].startswith("--"):
+                sys.exit("ERREUR : %s sans valeur" % opt)
+            if opt == "--tsv":
+                tsv = args[k + 1]
+            else:
+                image = args[k + 1]
+            del args[k:k + 2]
+    if len(args) < 2:
+        sys.exit("ERREUR : compare <référence.jsonl> <candidat.jsonl>... (au moins un candidat)")
     ref = charger(args[0])
     cols = ["prompts", "identiques", "prefixe", "positions", "kl_moyen", "kl_p99",
             "kl_max", "ecart_div", "degenerees"]
@@ -142,8 +183,9 @@ def compare(args):
     for chemin in args[1:]:
         m = compare1(ref, charger(chemin))
         nom = chemin.rsplit("/", 1)[-1].removesuffix(".jsonl")
-        print("%-34s %s%s" % (nom, "  ".join("%9s" % m[c] for c in cols),
-                              "  RÉPONSES DÉGÉNÉRÉES" if m["degenerees"] else ""))
+        print("%-34s %s%s%s" % (nom, "  ".join("%9s" % m[c] for c in cols),
+                                "  RÉPONSES DÉGÉNÉRÉES" if m["degenerees"] else "",
+                                "  RÉFÉRENCE DÉGÉNÉRÉE (%d)" % m["degenerees_ref"] if m["degenerees_ref"] else ""))
         if tsv:
             neuf = False
             try:

@@ -7,15 +7,22 @@
 # .claude/settings.local.json autorise) au lieu de commandes gh improvisées.
 #
 # Usage :
-#   runtime/gufo/tools/gufo-amont.sh [etat]          releases, images publiées, commits des
-#                                       7 derniers jours, état des tickets suivis
+#   runtime/gufo/tools/gufo-amont.sh [etat]          releases et commits depuis la version
+#                                       épinglée (7 jours si sa release est
+#                                       introuvable), images publiées, état
+#                                       des tickets suivis
 #   runtime/gufo/tools/gufo-amont.sh ticket <n> [k]  ticket ou PR n : titre, état, corps et
-#                                       ses k derniers commentaires (défaut tous)
+#                                       ses k derniers commentaires (défaut tous) ;
+#                                       pour une PR, aussi ses reviews et ses
+#                                       commentaires de ligne
 #   runtime/gufo/tools/gufo-amont.sh release [tag]   notes d'une release (défaut la dernière)
 #   runtime/gufo/tools/gufo-amont.sh commits [date]  commits de la branche principale depuis
 #                                       date (AAAA-MM-JJ, défaut : 7 jours)
-#   runtime/gufo/tools/gufo-amont.sh images [n]      n dernières images gufo-runtime et
-#                                       leurs tags (défaut 10)
+#   runtime/gufo/tools/gufo-amont.sh images [n]      n dernières images gufo-runtime
+#                                       taguées (défaut 10) ; les versions sans
+#                                       tag (builds intermédiaires,
+#                                       attestations), majoritaires, sont
+#                                       écartées
 #   runtime/gufo/tools/gufo-amont.sh diff <de> [à]   documentation changée entre deux
 #                                       révisions (tag ou commit, à = dernière
 #                                       release) : liste, puis le détail des
@@ -46,7 +53,10 @@
 # par l'utilisateur gh connecté sont ajoutés. Dans l'état, une PR fermée dit si
 # elle a été mergée, et le dernier commentaire est le vrai dernier même
 # au-delà de 100 ; un ticket illisible (supprimé, transféré) n'arrête pas la
-# liste. Image épinglée : la ligne de runtime/gufo/IMAGE.
+# liste ; une PR suivie montre aussi sa dernière review et son nombre de
+# commentaires de ligne (une réponse de mainteneur peut n'être que là).
+# Image épinglée : la ligne de runtime/gufo/IMAGE. Une version s'écrit avec
+# ou sans son « v » (0.39.0 comme dans IMAGE, ou v0.39.0, le tag amont).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -57,6 +67,12 @@ DOC="$SCRIPT_DIR/docs/GUFO.md"
 command -v gh >/dev/null 2>&1 || { echo "ERREUR : gh introuvable" >&2; exit 2; }
 
 _image_epinglee() { cat "$SCRIPT_DIR/runtime/gufo/IMAGE"; }
+
+# _tag <version> : le tag amont (0.39.0 -> v0.39.0) ; un commit ou un tag
+# déjà en v passe tel quel.
+_tag() {
+  if [[ "$1" =~ ^[0-9]+\.[0-9]+ ]]; then echo "v$1"; else echo "$1"; fi
+}
 
 # Nos tickets : ouverts seulement. Un ticket suivi qui se ferme reste visible
 # (fermé) tant que sa ligne est dans le tableau de docs/GUFO.md, qui la retire.
@@ -73,8 +89,8 @@ _tickets_suivis() {
 }
 
 images() {
-  gh api "orgs/gufo-org/packages/container/$PAQUET/versions?per_page=${1:-10}" \
-    -q '.[] | "\(.created_at)  \(.name[7:19])  \(.metadata.container.tags | join(","))"'
+  gh api "orgs/gufo-org/packages/container/$PAQUET/versions?per_page=100" \
+    -q "[.[] | select(.metadata.container.tags | length > 0)][0:${1:-10}][]"' | "\(.created_at)  \(.name[7:19])  \(.metadata.container.tags | join(","))"'
 }
 
 commits() {
@@ -85,7 +101,7 @@ commits() {
 
 release() {
   if [[ -n "${1:-}" ]]; then
-    gh release view "$1" -R "$REPO"
+    gh release view "$(_tag "$1")" -R "$REPO"
   else
     gh release view -R "$REPO"
   fi
@@ -106,6 +122,7 @@ _brut() {
 diff() {
   local de="${1:?révision de départ (tag ou commit)}" a="${2:-}" f s1 s2 n=0
   [[ -n "$a" ]] || a="$(gh release view -R "$REPO" --json tagName -q .tagName)"
+  de="$(_tag "$de")"; a="$(_tag "$a")"
   echo "== Documentation changée, $de...$a"
   # Un seul appel : avertissement de troncature, liste, puis détail.
   gh api "repos/$REPO/compare/$de...$a" -q '
@@ -149,35 +166,67 @@ ticket() {
         /^──── /{ n++ } { l[n] = l[n] $0 "\n" }
         END { for (i = (n > k ? n - k + 1 : 1); i <= n; i++) printf "%s", l[i] }'
       else cat; fi
+  # Une PR : les reviews (une réponse de mainteneur peut n'être que là) et
+  # les commentaires de ligne, qui ne sont pas des commentaires du ticket.
+  if gh api "repos/$REPO/issues/$n" -q '.pull_request != null' | grep -qx true; then
+    echo "════ reviews"
+    gh api "repos/$REPO/pulls/$n/reviews?per_page=100" --paginate \
+      -q '.[] | "──── \(.user.login) \(.state) \(.submitted_at[0:16])\n\(.body // "")\n"' 2>/dev/null \
+      || echo "(reviews illisibles)"
+    echo "════ commentaires de ligne"
+    gh api "repos/$REPO/pulls/$n/comments?per_page=100" --paginate \
+      -q '.[] | "──── \(.user.login) \(.created_at[0:16]) \(.path):\(.line // .original_line // "?")\n\(.body)\n"' 2>/dev/null \
+      || echo "(commentaires de ligne illisibles)"
+  fi
 }
 
 etat() {
-  local img n
+  local img n tag date_ep
   img="$(_image_epinglee)"
-  echo "== Releases"
-  gh release list -R "$REPO" -L 5
+  tag="$(_tag "${img##*:}")"
+  date_ep="$(gh release view "$tag" -R "$REPO" --json publishedAt -q '.publishedAt[0:10]' 2>/dev/null || true)"
+  # Toutes les releases jusqu'à l'épinglée comprise (au plus 30) : un retard
+  # de plus de 5 versions était tronqué.
+  echo "== Releases jusqu'à l'épinglée ($tag)"
+  gh release list -R "$REPO" -L 30 | awk -v t="$tag" '{ print } $0 ~ "(^|[[:space:]])" t "([[:space:]]|$)" { exit }'
   echo
-  echo "== Images gufo-runtime (épinglée : ${img##*/})"
-  images 6
+  echo "== Images gufo-runtime taguées (épinglée : ${img##*/})"
+  # Un 403 (portée read:packages absente) n'arrête plus l'état.
+  images 6 || echo "(images illisibles : portée read:packages du jeton gh ?)"
   echo
-  echo "== Commits des 7 derniers jours"
-  commits
+  if [[ -n "$date_ep" ]]; then
+    echo "== Commits depuis la release épinglée ($tag, $date_ep)"
+    commits "$date_ep"
+  else
+    echo "== Commits des 7 derniers jours (release $tag introuvable)"
+    commits
+  fi
   echo
   echo "== Tickets suivis (docs/GUFO.md + les nôtres) : état, maj, commentaires, dernier auteur"
-  local ligne nb
+  local ligne nb pr
   for n in $(_tickets_suivis); do
-    # « nombre de commentaires<TAB>ligne affichée » ; une PR dit si elle est mergée.
-    if ! ligne="$(gh api "repos/$REPO/issues/$n" -q '"\(.comments)\t#\(.number)  \(.state)\(if .pull_request then (if .pull_request.merged_at then " (PR mergée)" else " (PR)" end) else "" end)  \(.updated_at[0:16])  \(.comments) comm.  \(.title[0:90])"' 2>/dev/null)"; then
+    # « nombre de commentaires<TAB>PR ou non<TAB>ligne affichée » ; une PR dit
+    # si elle est mergée.
+    if ! ligne="$(gh api "repos/$REPO/issues/$n" -q '"\(.comments)\t\(.pull_request != null)\t#\(.number)  \(.state)\(if .pull_request then (if .pull_request.merged_at then " (PR mergée)" else " (PR)" end) else "" end)  \(.updated_at[0:16])  \(.comments) comm.  \(.title[0:90])"' 2>/dev/null)"; then
       echo "#$n  illisible (supprimé, transféré ou droits ?)"
       continue
     fi
-    nb="${ligne%%$'\t'*}"
-    echo "${ligne#*$'\t'}"
+    nb="${ligne%%$'\t'*}"; ligne="${ligne#*$'\t'}"
+    pr="${ligne%%$'\t'*}"; ligne="${ligne#*$'\t'}"
+    echo "$ligne"
     # Dernier commentaire : sur la dernière page de 100, pas sur la première.
     if ((nb > 0)); then
       gh api "repos/$REPO/issues/$n/comments?per_page=100&page=$(( (nb + 99) / 100 ))" \
         -q 'if length > 0 then "        dernier : \(.[-1].user.login) \(.[-1].created_at[0:16])" else empty end' \
         || echo "        dernier : illisible"
+    fi
+    if [[ "$pr" == true ]]; then
+      gh api "repos/$REPO/pulls/$n/reviews?per_page=100" \
+        -q 'if length > 0 then "        review : \(length), dernière \(.[-1].user.login) \(.[-1].state) \(.[-1].submitted_at[0:16])" else empty end' 2>/dev/null \
+        || echo "        review : illisible"
+      gh api "repos/$REPO/pulls/$n/comments?per_page=100" \
+        -q 'if length > 0 then "        commentaires de ligne : \(length)\(if length == 100 then " ou plus" else "" end), dernier \(.[-1].user.login) \(.[-1].created_at[0:16])" else empty end' 2>/dev/null \
+        || echo "        commentaires de ligne : illisibles"
     fi
   done
 }

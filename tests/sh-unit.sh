@@ -82,8 +82,11 @@ case "$2" in
   *) exit 2 ;;
 esac
 EOF
+# Faux curl : journalise aussi chaque appel (etat/curl.log), ce qui prouve
+# qu'un runtime n'appelle pas le réseau en se chargeant ni dans etiquette.
 cat > "$TMP/bin/curl" <<EOF
 #!/usr/bin/env bash
+printf '%s\n' "\$*" >> "$TMP/etat/curl.log"
 [[ "\$(cat "$TMP/etat/health" 2>/dev/null || echo ok)" == "ok" ]] || exit 7
 exit 0
 EOF
@@ -137,10 +140,11 @@ for nom in ${RUNTIMES_PRESENTS[@]+"${RUNTIMES_PRESENTS[@]}"}; do
   [[ -f "$D/runtime.sh" && -f "$D/docker-compose.yml" ]] || continue
 
   # Chargement : rien sur stdout, aucun appel à docker ni à curl.
-  : > "$TMP/etat/docker.log"
+  : > "$TMP/etat/docker.log"; : > "$TMP/etat/curl.log"
   sortie="$(_charge "$nom" ':' 2>&1)" || fail "$nom : runtime.sh ne se charge pas : $sortie"
   [[ -z "$sortie" ]] || fail "$nom : runtime.sh affiche quelque chose en se chargeant : $sortie"
   [[ ! -s "$TMP/etat/docker.log" ]] || fail "$nom : runtime.sh appelle docker en se chargeant"
+  [[ ! -s "$TMP/etat/curl.log" ]] || fail "$nom : runtime.sh appelle curl en se chargeant"
 
   # Déclarations.
   decl="$(_charge "$nom" 'printf "%s\n" "${RT_CONTENEUR['"$nom"']:-}" "${RT_ENV_FILE['"$nom"']:-}" "${RT_DESCRIPTION['"$nom"']:-}" "${RT_COMMANDES['"$nom"']:-}"' 2>/dev/null)"
@@ -179,10 +183,11 @@ for nom in ${RUNTIMES_PRESENTS[@]+"${RUNTIMES_PRESENTS[@]}"}; do
   done <<<"$fns"
 
   # etiquette : une chaîne sans espace (colonne de journal TSV), sans docker.
-  : > "$TMP/etat/docker.log"
+  : > "$TMP/etat/docker.log"; : > "$TMP/etat/curl.log"
   etiq="$(_charge "$nom" '_rt etiquette' 2>/dev/null)"
   [[ "$etiq" =~ ^[A-Za-z0-9._+?-]+$ ]] || fail "$nom : étiquette impropre à une colonne TSV : '$etiq'"
   [[ ! -s "$TMP/etat/docker.log" ]] || fail "$nom : etiquette lance docker (elle est appelée à chaque journal)"
+  [[ ! -s "$TMP/etat/curl.log" ]] || fail "$nom : etiquette appelle curl (elle est appelée à chaque journal)"
 
   # aide : cite chaque sous-commande déclarée.
   aide="$(_charge "$nom" '_rt aide' 2>/dev/null)"
@@ -210,6 +215,19 @@ for nom in ${RUNTIMES_PRESENTS[@]+"${RUNTIMES_PRESENTS[@]}"}; do
 
   [[ $rc -eq $avant ]] && ok "contrat : $nom conforme (fichiers, déclarations, ${REQUISES// /, }, étiquette '$etiq', compose)"
 done
+
+# Règle 1 d'AGENTS.md : rien dans lib/ ni setup-llm.sh ne nomme un runtime,
+# hormis RUNTIME_DEFAUT. Code seulement : les commentaires citent l'historique
+# et des exemples (« gufo : le modèle préchargé »), qui ne pilotent rien. Un
+# comportement propre à un moteur passe par le contrat, jamais par un if sur
+# son nom.
+avant=$rc
+for nom in ${RUNTIMES_PRESENTS[@]+"${RUNTIMES_PRESENTS[@]}"}; do
+  cites="$(grep -nwF -- "$nom" "$REPO_DIR"/lib/*.sh "$REPO_DIR/setup-llm.sh" \
+    | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | grep -vE ':[0-9]+:RUNTIME_DEFAUT=' || true)"
+  [[ -z "$cites" ]] || fail "règle 1 : le socle nomme le runtime $nom hors commentaire : $cites"
+done
+[[ $rc -eq $avant ]] && ok "règle 1 : aucun runtime nommé dans le code de lib/ et setup-llm.sh (hors RUNTIME_DEFAUT)"
 
 # Le défaut du dépôt existe.
 defaut="$(env -i HOME="$TMP/home" PATH="/usr/bin:/bin" SCRIPT_DIR="$REPO_DIR" bash -c "source '$REPO_DIR/lib/common.sh'; echo \$RUNTIME_DEFAUT")"
@@ -251,7 +269,7 @@ RT_DELAI_ARRET[$n]=7
 rt_${n}_check() { echo "$n check" >> "$TMP/etat/appels.log"; [[ "\$(cat "$TMP/etat/$n.check" 2>/dev/null || echo 1)" == 1 ]] || { warn "$n pas prêt" >&2; return 1; }; }
 rt_${n}_env() { echo "$n env \$*" >> "$TMP/etat/appels.log"; [[ "\$(cat "$TMP/etat/$n.env" 2>/dev/null || echo 1)" == 1 ]] || { warn "$n env refusé" >&2; return 1; }; printf 'CONTENEUR=c-%s\nARG=%s\n' "$n" "\${1:-}"; }
 rt_${n}_avant_demarrage() { echo "$n avant_demarrage" >> "$TMP/etat/appels.log"; }
-rt_${n}_pret() { echo "$n pret" >> "$TMP/etat/appels.log"; }
+rt_${n}_pret() { echo "$n pret" >> "$TMP/etat/appels.log"; [[ "\$(cat "$TMP/etat/$n.pret" 2>/dev/null || echo 1)" == 1 ]] || { warn "$n jamais prêt" >&2; return 1; }; }
 rt_${n}_setup() { echo "$n setup \$*" >> "$TMP/etat/appels.log"; }
 rt_${n}_etiquette() { echo "$n-1"; }
 rt_${n}_aide() { echo "aide de $n : --propre-$n"; }
@@ -466,6 +484,51 @@ if out="$(_llm -- --runtime)" && grep -qE '^\* deux +en marche' <<<"$out" && gre
   ok "--runtime : liste, actif marqué, état de chacun"
 else
   fail "--runtime sans argument : $out"
+fi
+
+# (i) pret en échec (modèle préchargé jamais prêt, alors que /health répond) :
+#     --start échoue ; une bascule vers ce runtime revient en arrière.
+#     Ici « deux » sert, runtime.conf = deux.
+echo 0 > "$TMP/etat/un.pret"
+if out="$(_llm LLM_RUNTIME=un -- --start)"; then
+  fail "pret en échec : --start aurait dû échouer"
+else
+  ok "pret en échec : --start sort en erreur"
+fi
+_llm -- --start >/dev/null                      # « deux » sert de nouveau
+if out="$(_llm -- --runtime un)"; then
+  fail "bascule avec pret en échec : aurait dû sortir en erreur"
+elif [[ "$(cat "$R/runtime.conf")" == "deux" && "$(_marche deux)" == true && "$(_marche un)" == false ]]; then
+  ok "bascule : pret en échec, retour arrière (runtime.conf remis, ancien runtime relancé, nouveau arrêté)"
+else
+  fail "bascule avec pret en échec : conf=$(cat "$R/runtime.conf") un=$(_marche un) deux=$(_marche deux) : $out"
+fi
+rm -f "$TMP/etat/un.pret"
+# Retour arrière quand rien ne tournait : runtime.conf remis, rien relancé.
+_llm -- --stop >/dev/null
+echo "c-un" > "$TMP/etat/up-echec"
+if out="$(_llm -- --runtime un)"; then
+  fail "bascule depuis un service arrêté : un démarrage en échec aurait dû sortir en erreur"
+elif [[ "$(cat "$R/runtime.conf")" == "deux" && "$(_marche deux)" == false && "$(_marche un)" == false ]] \
+     && grep -q "runtime actif remis à deux" <<<"$out"; then
+  ok "bascule depuis un service arrêté : retour arrière sans rien relancer"
+else
+  fail "bascule depuis un service arrêté : conf=$(cat "$R/runtime.conf") un=$(_marche un) deux=$(_marche deux) : $out"
+fi
+: > "$TMP/etat/up-echec"
+# --status quand un AUTRE runtime tient le port : il le nomme.
+_llm -- --start >/dev/null                      # « deux » sert
+if out="$(_llm LLM_RUNTIME=un -- --status)" && grep -q "c'est le runtime deux qui tient :8009" <<<"$out"; then
+  ok "--status : nomme l'autre runtime qui tient le port"
+else
+  fail "--status avec un autre runtime en marche : $out"
+fi
+_raz
+_llm -- --logs --tail 5 >/dev/null
+if grep -qE -- "-f $R/runtime/deux/docker-compose.yml logs --no-color --tail 5" "$TMP/etat/docker.log"; then
+  ok "--logs : docker compose logs du runtime actif, --tail transmis"
+else
+  fail "--logs : $(cat "$TMP/etat/docker.log")"
 fi
 
 # (h) Aide : commandes communes, runtimes présents, aide du runtime actif.

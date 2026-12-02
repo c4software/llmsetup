@@ -39,7 +39,10 @@ set -euo pipefail
 DEPOT="$(realpath "$(dirname "$(realpath "$0")")/../../..")"
 BENCH="$DEPOT/runtime/gufo/bench"
 GUFO_DATA="${GUFO_DATA:-$HOME/llm/gufo-test}"
-M="${MODELS_BASE:-$HOME/models}/gufo/models/flash-next-q4"
+# ~/models en dur, comme lib/common.sh qui l'impose au service : un
+# MODELS_BASE de l'environnement ferait échanger le shard dans un dossier
+# que gufo ne lit pas.
+M="$HOME/models/gufo/models/flash-next-q4"
 S="$M/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00004-of-00004.gguf"
 REV=d96201194f103c906994f283f504209dc8d2a10c
 declare -A SHA=(
@@ -115,9 +118,15 @@ poser() {
 
 # reel - le runtime d'usage réel, sans les variables d'un essai (une image de
 # test dans GUFO_IMAGE ne doit pas devenir celle du service relancé).
-reel() { env -u LLM_RUNTIME -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG "$DEPOT/setup-llm.sh" "$@"; }
+# gufo_reel : le gufo d'usage réel lancé sans être le runtime actif
+# (LLM_RUNTIME=gufo ./setup-llm.sh --start) ; les bancs l'arrêtent aussi.
+reel() { env -u LLM_RUNTIME -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG -u GUFO_CACHE "$DEPOT/setup-llm.sh" "$@"; }
+gufo_reel() { env -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG -u GUFO_CACHE LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 relance=0
-if reel --en-marche; then relance=1; fi
+relance_gufo=0
+if reel --en-marche; then relance=1
+elif gufo_reel --en-marche; then relance_gufo=1
+fi
 export BANC_SANS_RELANCE=1
 # fin - à toute sortie, y compris sur erreur ou Ctrl-C : le shard d'origine
 # d'abord, puis le runtime d'usage réel relancé s'il tournait au départ
@@ -127,6 +136,9 @@ fin() {
   if ((relance)) && ! reel --en-marche; then
     echo "== $(date +%T) retour du runtime d'usage réel"
     reel --start 2>&1 | tail -2 || true
+  elif ((relance_gufo)) && ! gufo_reel --en-marche; then
+    echo "== $(date +%T) retour du gufo d'usage réel (lancé hors runtime actif)"
+    gufo_reel --start 2>&1 | tail -2 || true
   fi
   return 0
 }
@@ -146,12 +158,16 @@ print(sum(1 for b in open(sys.argv[1], encoding="utf-8").read().split("\n====\n"
 PY
 )
 # agentique <n> <table> : la boucle pi, cache froid puis chaud ; les journaux
-# de agentic.sh (écrasés à chaque passage) copiés après chaque série.
+# de agentic.sh (écrasés à chaque passage) copiés après chaque série. Froid :
+# cache du banc vidé par agentic.sh ; chaud : CACHE_CHAUD=1, le cache que la
+# série froide de la même table vient d'écrire (02/12/2026 ; avant, les deux
+# partaient du cache de l'usage réel, déjà chaud pour iq4_nl).
 agentique() {
-  local serie A="$GUFO_DATA/resultats/agentic"
+  local serie A="$GUFO_DATA/resultats/agentic" chaud
   for serie in froid chaud; do
     echo "== $(date +%T) table $2, boucle agentique ($serie)"
-    DEBUG=1 PI_SESSIONS=1 "$BENCH/agentic.sh" gufo flashnext
+    chaud=0; [[ "$serie" == chaud ]] && chaud=1
+    CACHE_CHAUD=$chaud DEBUG=1 PI_SESSIONS=1 "$BENCH/agentic.sh" gufo flashnext
     mkdir -p "$D/$1-$2/$serie"
     cp -a "$A"/gufo-flashnext.* "$D/$1-$2/$serie/"
   done

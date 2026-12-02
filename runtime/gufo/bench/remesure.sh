@@ -62,9 +62,15 @@ S="$A/$TAG"
 # modèle préchargé de son .env.
 # reel - le runtime d'usage réel, sans les variables d'un essai (une image de
 # test dans GUFO_IMAGE ne doit pas devenir celle du service relancé).
-reel() { env -u LLM_RUNTIME -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG "$DEPOT/setup-llm.sh" "$@"; }
+# gufo_reel : le gufo d'usage réel lancé sans être le runtime actif
+# (LLM_RUNTIME=gufo ./setup-llm.sh --start) ; les bancs l'arrêtent aussi.
+reel() { env -u LLM_RUNTIME -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG -u GUFO_CACHE "$DEPOT/setup-llm.sh" "$@"; }
+gufo_reel() { env -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG -u GUFO_CACHE LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 relance=0
-if reel --en-marche; then relance=1; fi
+relance_gufo=0
+if reel --en-marche; then relance=1
+elif gufo_reel --en-marche; then relance_gufo=1
+fi
 echec=0
 export BANC_SANS_RELANCE=1
 
@@ -91,6 +97,9 @@ fin() {
   if ((relance)) && ! reel --en-marche; then
     echo "== $(date +%T) retour du runtime d'usage réel"
     reel --start 2>&1 | tail -2 || true
+  elif ((relance_gufo)) && ! gufo_reel --en-marche; then
+    echo "== $(date +%T) retour du gufo d'usage réel (lancé hors runtime actif)"
+    gufo_reel --start 2>&1 | tail -2 || true
   fi
   return 0
 }
@@ -102,7 +111,15 @@ if ((relance)); then echo "   runtime d'usage réel relancé à la fin"; fi
 copie avant "${CAS[@]}"
 
 echo "== $(date +%T) banc HTTP"
-"$BENCH/run.sh" gufo "${CAS[@]}" || echec=1
+rc=0
+"$BENCH/run.sh" gufo "${CAS[@]}" || rc=$?
+# Justesse d'abord : un sanity KO (code 3) arrête tout avant la boucle
+# agentique, dont les chiffres seraient sans valeur.
+if ((rc == 3)); then
+  echo "== $(date +%T) JUSTESSE KO au banc HTTP : boucle agentique non lancée" >&2
+  exit 3
+fi
+if ((rc != 0)); then echec=1; fi
 
 echo "== $(date +%T) boucle agentique, cache disque"
 DEBUG="$DEBUG" "$BENCH/agentic.sh" gufo "${CAS[@]}" || echec=1

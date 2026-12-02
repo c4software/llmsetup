@@ -121,7 +121,8 @@ Le 27B tourne avec les fichiers du parc, que ce runtime partage avec le
 service (liens en dur, même inode) : `--setup 27b` ne retélécharge rien
 s'ils sont là.
 `./setup-llm.sh --status` dit qui tient le port, `--requetes` suit les
-requêtes de gufo.
+requêtes de gufo, `--routeur-build` construit l'image du routeur sans rien
+lancer (les bancs, pour ne pas chronométrer ce build dans un chargement).
 
 ## Le dossier
 

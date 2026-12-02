@@ -25,7 +25,12 @@
 # 02/12/2026) : deux versions mesurées le même jour se distinguent ; les
 # fichiers de journaux gardent gufo-<cas><suffixe>.
 # Un cas qui ne démarre pas n'arrête pas les suivants, mais le script sort
-# en erreur à la fin en les nommant.
+# en erreur à la fin en les nommant (code 1). Justesse d'abord : un sanity KO
+# arrête les mesures de ce cas (mesure.py sort en 3) et le script sort en 3,
+# ce qui arrête remesure.sh avant la boucle agentique.
+# Le temps de chargement ne compte plus la construction de l'image du
+# routeur (pull_policy: build, au premier lancement après une montée de
+# version) : --routeur-build la fait avant le chrono (02/12/2026).
 #
 # Réglage gufo de ce banc : celui du compose (cache disque compris), 1 session
 # (SESSIONS=N), port 8009 (celui du service, exclusifs), sans redémarrage
@@ -44,6 +49,11 @@ PORT=8009
 export GUFO_DATA GUFO_PORT=$PORT GUFO_RESTART=no GUFO_SESSIONS="${SESSIONS:-1}" \
   GUFO_SESSIONS_FLASHNEXT="${SESSIONS:-1}" \
   GUFO_PROJET=gufo-banc GUFO_CONTENEUR=gufo-banc GUFO_ENV_FILE="$GUFO_DATA/banc.env"
+# Cache disque propre au banc (02/12/2026) : le banc écrivait dans celui de
+# l'usage réel (run.sh y laissait ses prompts aléatoires juste avant la
+# boucle agentique) et en partait dans l'état où l'usage l'avait laissé.
+CACHE_BANC="$GUFO_DATA/cache-banc"
+export GUFO_CACHE="$CACHE_BANC"
 RES="$GUFO_DATA/resultats"
 mkdir -p "$RES"
 # Version de gufo que le banc sert : celle de GUFO_IMAGE s'il est posé, sinon
@@ -51,8 +61,10 @@ mkdir -p "$RES"
 VERSION="${GUFO_IMAGE:-$(<"$DEPOT/runtime/gufo/IMAGE")}"
 VERSION="${VERSION##*:}"
 ECHECS=()
+FAUX=()
 STOPPE=0
 RELANCE=0
+RELANCE_GUFO=0
 LLAMA_LANCE=0
 
 # Trois façons d'appeler le point d'entrée :
@@ -66,20 +78,26 @@ LLAMA_LANCE=0
 # (GUFO_IMAGE=…) relançait sinon le service d'usage réel sur elle, .env compris.
 SANS_BANC=(env -u LLM_RUNTIME -u GUFO_PORT -u GUFO_RESTART -u GUFO_SESSIONS -u GUFO_SESSIONS_FLASHNEXT
            -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG
-           -u GUFO_IMAGE -u GUFO_PRECHARGE)
+           -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_CACHE)
 banc()  { LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 reel()  { "${SANS_BANC[@]}" "$DEPOT/setup-llm.sh" "$@"; }
 llama() { "${SANS_BANC[@]}" LLM_RUNTIME=llama-cpp-rocm-strix "$DEPOT/setup-llm.sh" "$@"; }
+# gufo_reel : le gufo d'usage réel quand il n'est pas le runtime actif
+# (lancé par LLM_RUNTIME=gufo ./setup-llm.sh --start) : arrêté par le filet
+# de liberer, il est relancé à la sortie comme le runtime actif.
+gufo_reel() { "${SANS_BANC[@]}" LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 
 # liberer - une fois par exécution : note si le runtime d'usage réel tournait
 # (il sera relancé à la sortie), puis l'arrête. Le port et le GPU sont au banc.
 liberer() {
   if ((STOPPE)); then return 0; fi
-  if reel --en-marche; then RELANCE=1; fi
+  if reel --en-marche; then RELANCE=1
+  elif gufo_reel --en-marche; then RELANCE_GUFO=1
+  fi
   reel --stop || true
   # Filet : un gufo d'usage réel lancé sans être le runtime actif
   # (LLM_RUNTIME=gufo ./setup-llm.sh --start) tiendrait le port du banc.
-  "${SANS_BANC[@]}" LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" --stop >/dev/null 2>&1 || true
+  gufo_reel --stop >/dev/null 2>&1 || true
   STOPPE=1
 }
 
@@ -93,6 +111,8 @@ fin() {
   if [[ "${BANC_SANS_RELANCE:-0}" != 1 ]]; then
     if ((RELANCE)); then
       reel --en-marche || reel --start || true
+    elif ((RELANCE_GUFO)); then
+      gufo_reel --en-marche || gufo_reel --start || true
     elif ((LLAMA_LANCE)); then
       llama --stop >/dev/null 2>&1 || true
     fi
@@ -122,13 +142,18 @@ section() {  # cas -> section du models.ini
 }
 
 run_gufo() {
-  local cas="$1" label="gufo-$1${SUFFIXE:-}" t0 t1 nom_modele etiq
+  local cas="$1" label="gufo-$1${SUFFIXE:-}" t0 t1 nom_modele etiq rc=0
   etiq="$label@$VERSION"
   modele_gufo "$cas" >/dev/null || return 1
   liberer
+  banc --routeur-build "$cas" >"$RES/$label.routeur.log" 2>&1 \
+    || { echo "ÉCHEC de la construction du routeur :"; tail -15 "$RES/$label.routeur.log"; return 1; }
   t0=$(date +%s.%N)
   if ! banc --start "$cas" >"$RES/$label.lancement.log" 2>&1; then
     echo "ÉCHEC du démarrage de $label :"; tail -25 "$RES/$label.lancement.log"
+    # Le journal de gufo, s'il a eu le temps d'en écrire un : le diagnostic.
+    docker logs "$GUFO_CONTENEUR" >"$RES/$label.log" 2>&1 || true
+    banc --stop >/dev/null 2>&1 || true
     return 1
   fi
   t1=$(date +%s.%N)
@@ -139,7 +164,8 @@ run_gufo() {
     python3 "$DEPOT/runtime/gufo/bench/divergence.py" collecte "http://localhost:$PORT" \
       "$nom_modele" "$DEPOT/prompts/divergence.txt" "${DIVERGENCE_SORTIE:?}" || true
   else
-    python3 "$DEPOT/runtime/gufo/bench/mesure.py" "http://localhost:$PORT" "$nom_modele" "$etiq" "$RES" "$DEPOT/prompts" || true
+    python3 "$DEPOT/runtime/gufo/bench/mesure.py" "http://localhost:$PORT" "$nom_modele" "$etiq" "$RES" "$DEPOT/prompts" || rc=$?
+    if ((rc == 3)); then FAUX+=("$1"); fi
   fi
   printf '%s\t%s\tmémoire utilisée %s Mio\n' "$(date +%FT%T)" "$etiq" \
     "$(free -m | awk '/^Mem/{print $3}')" | tee -a "$RES/chargements.tsv"
@@ -174,5 +200,9 @@ for cas in "$@"; do
 done
 if ((${#ECHECS[@]} > 0)); then
   echo "ÉCHEC : cas non mesurés (démarrage) : ${ECHECS[*]}" >&2
-  exit 1
 fi
+if ((${#FAUX[@]} > 0)); then
+  echo "JUSTESSE KO (sanity) : ${FAUX[*]} : chiffres de ces cas sans valeur" >&2
+  exit 3
+fi
+if ((${#ECHECS[@]} > 0)); then exit 1; fi

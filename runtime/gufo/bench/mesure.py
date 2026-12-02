@@ -125,7 +125,13 @@ def main():
     random.seed()
     # 1. Justesse courte (prompt de --bench-sanity)
     m, t, p = requete([{"role": "user", "content": lire("bench-sanity.txt")}], 400, 0.0, 7, nonce=False)
-    ecrire("sanity", 1, m, *juge("LAMPADAIRE-2719", t, p), texte=t or p)
+    v, n = juge("LAMPADAIRE-2719", t, p)
+    ecrire("sanity", 1, m, v, n, texte=t or p)
+    if v != "OK":
+        # Justesse d'abord : un moteur qui répond faux produit des débits
+        # superbes et sans valeur. Code 3, lu par run.sh puis remesure.sh.
+        print("JUSTESSE KO : sanity faux, mesures de %s arrêtées" % LABEL, file=sys.stderr)
+        sys.exit(3)
 
     # 2. Conditions du --bench du dépôt : contexte + tâche, 1000 tokens, 0.7, seed 42+i
     corps = lire("bench-context.txt") + "\n\n" + lire("bench-task.txt")

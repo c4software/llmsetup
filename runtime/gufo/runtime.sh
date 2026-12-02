@@ -162,7 +162,7 @@ RT_DELAI_DEMARRAGE[gufo]=600
 # Arrêt : 180 s avant SIGKILL, comme stop_grace_period du compose (une
 # écriture du cache disque en cours finit proprement).
 RT_DELAI_ARRET[gufo]=180
-RT_COMMANDES[gufo]="--requetes"
+RT_COMMANDES[gufo]="--requetes --routeur-build"
 # $MODELS_BASE/gufo : les poids propres à gufo (download.sh), que le --cleanup
 # du runtime llama-cpp-rocm-strix verrait sinon comme orphelins (plus de 250 Go).
 RT_PARC_RESERVE[gufo]="gufo"
@@ -240,6 +240,15 @@ rt_gufo_commande() {
     --requetes)
       _svc_is_active || error "gufo ne tourne pas - ./setup-llm.sh --start [${!GUFO_MODELES[*]}]"
       docker logs -f "$GUFO_CONTENEUR" 2>&1 | grep --line-buffered "event=completed" ;;
+    --routeur-build)
+      # Image du routeur (llama-swap + gufo) construite seule, sans rien
+      # lancer : compose la construit sinon au premier --start après une
+      # montée de version (pull_policy: build), dans le temps de chargement
+      # que les bancs chronomètrent. .env régénéré d'abord (compose le lit).
+      shift
+      rt_gufo_check || error "gufo : prérequis manquants, image du routeur non construite."
+      _svc_regen_env "$@" || error "gufo : .env non généré, image du routeur non construite."
+      _svc_compose build || error "docker compose build en échec, l'image précédente reste en place." ;;
     *) error "Sous-commande inconnue du runtime gufo : '${1:-}'" ;;
   esac
 }
@@ -269,6 +278,8 @@ Commandes du runtime :
   --restart [modèle]       (commande commune) garde le modèle préchargé du .env
   --requetes               Requêtes de gufo au fil de l'eau, une ligne par
                            requête
+  --routeur-build [modèle] Construit l'image du routeur sans rien lancer (les
+                           bancs, avant de chronométrer un chargement)
 
 Fichiers versionnés (runtime/gufo/) :
   IMAGE                    l'image de gufo épinglée, une ligne : SEUL endroit

@@ -36,11 +36,21 @@
 #                                                  versionné n'est jamais touché.
 #                                                  Part de GUFO_SWAP_CONFIG s'il est
 #                                                  posé (remesure.sh SANS_CACHE=1)
+#   CACHE_CHAUD=1 …                                garde le cache disque du banc
+#                                                  tel que la série précédente l'a
+#                                                  laissé (table-ngram.sh, série
+#                                                  « chaud ») ; sinon il est vidé
+#                                                  avant chaque cas
 #
 # Cas gufo : 27b, flashnext, deepseek, inkling (modèles de runtime/gufo/gufo-llama-swap.yaml,
 # gufo lancé derrière llama-swap, le modèle du cas préchargé)
 # Cas llama : 27b, flashnext, flashnext-large-ub, deepseek
 #
+# Cache disque : celui du banc (GUFO_DATA/cache-banc), vidé avant chaque cas
+# depuis le 02/12/2026 : chaque série part froide, donc comparable d'une
+# remesure à l'autre. Avant, le banc partait du cache de l'usage réel, tel
+# que l'usage l'avait laissé (préfixes de pi déjà là ou non) : les séries
+# antérieures n'ont pas ce départ maîtrisé.
 # Réglage gufo de ce banc : celui du compose (cache disque ; staging relevé
 # de la seconde série du 24/09/2026 à la 0.30.0, qui l'ignore), 1 session (SESSIONS=N pour changer), port
 # 8009 (celui du service, exclusifs), sans redémarrage automatique. Le
@@ -62,12 +72,18 @@ PORT=8009
 export GUFO_DATA GUFO_PORT=$PORT GUFO_RESTART=no GUFO_SESSIONS="${SESSIONS:-1}" \
   GUFO_SESSIONS_FLASHNEXT="${SESSIONS:-1}" \
   GUFO_PROJET=gufo-banc GUFO_CONTENEUR=gufo-banc GUFO_ENV_FILE="$GUFO_DATA/banc.env"
+# Cache disque propre au banc (02/12/2026) : le banc écrivait dans celui de
+# l'usage réel (run.sh y laissait ses prompts aléatoires juste avant la
+# boucle agentique) et en partait dans l'état où l'usage l'avait laissé.
+CACHE_BANC="$GUFO_DATA/cache-banc"
+export GUFO_CACHE="$CACHE_BANC"
 PASSES="${PASSES:-3}"
 RES="$GUFO_DATA/resultats/agentic"
 mkdir -p "$RES"
 ECHECS=()
 STOPPE=0
 RELANCE=0
+RELANCE_GUFO=0
 LLAMA_LANCE=0
 
 # Trois façons d'appeler le point d'entrée :
@@ -81,20 +97,26 @@ LLAMA_LANCE=0
 # (GUFO_IMAGE=…) relançait sinon le service d'usage réel sur elle, .env compris.
 SANS_BANC=(env -u LLM_RUNTIME -u GUFO_PORT -u GUFO_RESTART -u GUFO_SESSIONS -u GUFO_SESSIONS_FLASHNEXT
            -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG
-           -u GUFO_IMAGE -u GUFO_PRECHARGE)
+           -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_CACHE)
 banc()  { LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 reel()  { "${SANS_BANC[@]}" "$DEPOT/setup-llm.sh" "$@"; }
 llama() { "${SANS_BANC[@]}" LLM_RUNTIME=llama-cpp-rocm-strix "$DEPOT/setup-llm.sh" "$@"; }
+# gufo_reel : le gufo d'usage réel quand il n'est pas le runtime actif
+# (lancé par LLM_RUNTIME=gufo ./setup-llm.sh --start) : arrêté par le filet
+# de liberer, il est relancé à la sortie comme le runtime actif.
+gufo_reel() { "${SANS_BANC[@]}" LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
 
 # liberer - une fois par exécution : note si le runtime d'usage réel tournait
 # (il sera relancé à la sortie), puis l'arrête. Le port et le GPU sont au banc.
 liberer() {
   if ((STOPPE)); then return 0; fi
-  if reel --en-marche; then RELANCE=1; fi
+  if reel --en-marche; then RELANCE=1
+  elif gufo_reel --en-marche; then RELANCE_GUFO=1
+  fi
   reel --stop || true
   # Filet : un gufo d'usage réel lancé sans être le runtime actif
   # (LLM_RUNTIME=gufo ./setup-llm.sh --start) tiendrait le port du banc.
-  "${SANS_BANC[@]}" LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" --stop >/dev/null 2>&1 || true
+  gufo_reel --stop >/dev/null 2>&1 || true
   STOPPE=1
 }
 YAML="${GUFO_SWAP_CONFIG:-$DEPOT/runtime/gufo/gufo-llama-swap.yaml}"
@@ -109,6 +131,8 @@ fin() {
   if [[ "${BANC_SANS_RELANCE:-0}" != 1 ]]; then
     if ((RELANCE)); then
       reel --en-marche || reel --start || true
+    elif ((RELANCE_GUFO)); then
+      gufo_reel --en-marche || gufo_reel --start || true
     elif ((LLAMA_LANCE)); then
       llama --stop >/dev/null 2>&1 || true
     fi
@@ -161,8 +185,14 @@ run_gufo() {
   # ne laisse rien, au lieu de laisser remesure.sh recopier les anciens
   # comme s'ils étaient ceux de cette version.
   rm -rf "$RES/$label.out" "$RES/$label.log" "$RES/$label.sessions"
+  # Départ froid : le cache du banc seul, jamais celui de l'usage réel
+  # (avant_demarrage recrée ses sous-dossiers au --start).
+  if [[ "${CACHE_CHAUD:-0}" != 1 ]]; then rm -rf -- "$CACHE_BANC"; fi
   if ! banc --start "$cas" >"$RES/$label.lancement.log" 2>&1; then
     echo "ÉCHEC du démarrage de $label :"; tail -25 "$RES/$label.lancement.log"
+    # Le journal de gufo, s'il a eu le temps d'en écrire un : le diagnostic.
+    docker logs "$GUFO_CONTENEUR" >"$RES/$label.log" 2>&1 || true
+    banc --stop >/dev/null 2>&1 || true
     return 1
   fi
   nom_modele="$(modele_gufo "$cas")"
