@@ -9,7 +9,7 @@ un dossier autonome de `runtime/`, toujours lancé dans un conteneur par
 | Runtime | Moteur | Documentation |
 |---|---|---|
 | [`llama-cpp-rocm-strix`](runtime/llama-cpp-rocm-strix/) (défaut) | `llama-server` en router mode natif, image ROCm construite localement ([halo-box/strix-llama.cpp](https://github.com/halo-box/strix-llama.cpp) en HIP seul) : tout le parc, `models.ini` généré, réglage de la spéculation, bancs | [README](runtime/llama-cpp-rocm-strix/README.md), [ARCHITECTURE](runtime/llama-cpp-rocm-strix/ARCHITECTURE.md), [docs/HISTORIQUE.md](docs/HISTORIQUE.md) |
-| [`gufo`](runtime/gufo/) | [gufo](https://github.com/gufo-org/gufo) derrière llama-swap : Qwen3.8-27B, Flash-Next, DeepSeek V4 Flash, voix, transcription, image | [README](runtime/gufo/README.md), [docs/GUFO.md](docs/GUFO.md), [docs/HISTORIQUE-GUFO.md](docs/HISTORIQUE-GUFO.md) |
+| [`gufo`](runtime/gufo/) | [gufo](https://github.com/gufo-org/gufo) derrière llama-swap : Qwen3.8-27B, Flash-Next, DeepSeek V4 Flash, Inkling 2 Mini, voix, transcription, image | [README](runtime/gufo/README.md), [docs/GUFO.md](docs/GUFO.md), [docs/HISTORIQUE-GUFO.md](docs/HISTORIQUE-GUFO.md) |
 
 Un seul runtime tient le port `:8009` à la fois (un GPU) : démarrer l'un
 arrête l'autre, et les clients ne changent pas d'adresse.
@@ -21,8 +21,7 @@ Architecture commune : [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 - Arch/CachyOS, `paru`, bash 4.3 ou plus, python3 (stdlib seule), curl.
 - **docker et son démon activé au boot** (`systemctl enable --now docker`) :
-  tout runtime est un conteneur, et c'est docker qui le relance au
-  redémarrage de la machine.
+  docker relance le conteneur au redémarrage de la machine.
 - Utilisateur dans les groupes `docker`, `render` et `video`.
 - Le reste dépend du runtime (voir son README).
 
@@ -34,7 +33,7 @@ Elles visent le **runtime actif** : celui de `runtime.conf` (fichier local,
 | Commande | Rôle |
 |---|---|
 | `--runtime` | Les runtimes présents, l'actif, celui qui tourne |
-| `--runtime <nom> [args]` | **Bascule** : `<nom>` devient l'actif et démarre, ce qui arrête celui qui tenait le port. Ses prérequis sont vérifiés avant de toucher à quoi que ce soit ; si le démarrage échoue, l'ancien runtime est remis |
+| `--runtime <nom> [args]` | **Bascule** : `<nom>` devient l'actif et démarre (arrête l'autre). Prérequis vérifiés avant ; retour à l'ancien si le démarrage échoue |
 | `--setup [args]` | Installe le runtime actif (dépendances, image, poids) |
 | `--start [args]` | Démarre (commande par défaut) : `.env` régénéré, autre runtime arrêté, conteneur recréé, attente de `/health` |
 | `--stop` | Arrête le conteneur |
@@ -42,11 +41,10 @@ Elles visent le **runtime actif** : celui de `runtime.conf` (fichier local,
 | `--status` | Runtime actif, état du conteneur, réponse de `/health` |
 | `--logs [-f] [--tail N]` | Journaux du conteneur |
 | `--en-marche` | Pour les scripts : code 0 si le conteneur du runtime actif tourne, 1 sinon, sans rien afficher |
-| `--help` | Ces commandes, puis l'aide du runtime actif |
+| `--help`, `-h` | Ces commandes, puis l'aide du runtime actif |
 
 `LLM_RUNTIME=<nom> ./setup-llm.sh <commande>` vise un runtime pour **une**
-commande, sans rien mémoriser. C'est ainsi qu'on installe un runtime avant d'y
-basculer, ou qu'on lit son aide :
+commande, sans rien mémoriser (installer avant de basculer, lire son aide) :
 
 ```bash
 ./setup-llm.sh --runtime                       # où en est-on ?
@@ -57,15 +55,15 @@ LLM_RUNTIME=gufo ./setup-llm.sh --help         # ses commandes
 ```
 
 Les **sous-commandes d'un runtime** (`--bench`, `--spec-tune`, `--preload`,
-`--image-build`… pour `llama-cpp-rocm-strix` ; `--requetes` pour `gufo`) ne
-s'exécutent que sous ce runtime : demandées sous un autre, elles sont refusées
-en le nommant.
+`--image-build`… pour `llama-cpp-rocm-strix` ; `--requetes`,
+`--routeur-build` pour `gufo`) ne s'exécutent que sous ce runtime : demandées
+sous un autre, elles sont refusées en le nommant.
 
 ## Ce qui est commun, ce qui ne l'est pas
 
 | À la racine | Rôle |
 |---|---|
-| `setup-llm.sh`, `lib/` | Point d'entrée et pilotage générique : aucun moteur n'y est nommé |
+| `setup-llm.sh`, `lib/` | Point d'entrée et pilotage générique : aucun moteur n'y est nommé (hormis `RUNTIME_DEFAUT`) |
 | `runtime/CONTRAT.md` | Ce qu'un runtime doit fournir |
 | `prompts/` | Prompts de mesure, partagés pour comparer deux runtimes à requêtes identiques |
 | `bench-agentic/` | Client pi en conteneur jetable : la boucle agentique réelle, jouée contre n'importe quel runtime |
@@ -82,12 +80,23 @@ communes** : chaque moteur expose autre chose, chacun a ses bancs.
 
 | Fichier | Rôle |
 |---|---|
-| *(retiré)* `opencode-sync-model.sh` | La synchronisation statique des modèles opencode est remplacée par le plugin opencode de dotarchy (`common-no-omarchy/config/opencode/plugins/llm-proxy.ts`) : modèles lus sur `/v1/models` du proxy à chaque démarrage, plus le serveur MCP du proxy |
-| *(retiré)* `llm-proxy.ts` | L'extension provider pi / omp du proxy (modèles de `/v1/models`, provider `albert`) vit désormais dans dotarchy, `common-no-omarchy/config/pi/llm-proxy.ts`, avec le `mcp.json` qui branche pi et omp sur le serveur MCP du proxy ; installée par `omarchy-post-install/setup.sh` de dotarchy et par `dotarchy-sync` de dev-box |
-| `gufo-media.ts` | Extension pi / omp : outils `image_generation` (Qwen-Image, PNG 512x512 par défaut dans le dossier de travail), `modifier_image` (édition d'une ou plusieurs images de référence, résultat `<image>-edit.png` à côté, rapport conservé à la surface de 512x512) et `parler` (Qwen3-TTS, lecture en flux par `pw-play`, premier son en 0,5 s ; voix intégrée, ou décrite par VoiceDesign) sur gufo via le proxy (`silentchuck/…` par défaut depuis le 09/10/2026, `bigchuck/…` par variable), et leurs commandes directes, sans passer par le modèle : `/image [LxH] <prompt>`, `/image-edit <fichier>... <consigne>` et `/parler [voix décrite] <texte>`. Une image décharge le LLM de la conversation (groupe « gros » de `runtime/gufo/gufo-llama-swap.yaml`). Variables : `LLM_PROXY_URL` (défaut `http://llmproxy`), `LLM_PROXY_KEY`, `GUFO_IMAGE_MODEL`, `GUFO_IMAGE_SIZE` (défaut `512x512`), `GUFO_TTS_MODEL`, `GUFO_TTS_DESIGN_MODEL`, `GUFO_PLAYER` (lecteur de PCM brut sur l'entrée standard). A copier dans `~/.pi/agent/extensions/` et `~/.omp/agent/extensions/`, à côté du `llm-proxy.ts` de dotarchy |
+| `gufo-media.ts` | Extension pi / omp pour gufo : outils `image_generation`, `modifier_image`, `parler` et commandes directes `/image`, `/image-edit`, `/parler` |
+| *(retiré)* `opencode-sync-model.sh` | Synchronisation statique des modèles opencode remplacée par le plugin opencode de dotarchy (`common-no-omarchy/config/opencode/plugins/llm-proxy.ts`) : modèles lus sur `/v1/models` du proxy au démarrage, plus son serveur MCP |
+| *(retiré)* `llm-proxy.ts` | Extension provider pi / omp du proxy (`/v1/models`, provider `albert`) déplacée dans dotarchy (`common-no-omarchy/config/pi/llm-proxy.ts`) avec le `mcp.json` qui branche pi et omp sur le serveur MCP du proxy ; installée par `omarchy-post-install/setup.sh` de dotarchy et `dotarchy-sync` de dev-box |
 
-`gufo-media.ts` passe par le proxy (`LLM_PROXY_URL`, défaut `http://llmproxy`). Les commandes du dépôt, elles, visent le service de la machine où elles tournent, `http://localhost:8009` (`SERVER_PORT` de `lib/common.sh`) : `silentchuck:8009` depuis le 09/10/2026 (`bigchuck` avant) pour qui l'appelle d'ailleurs.
-Les outils propres à un moteur sont dans son runtime
+`tools/gufo-media.ts` passe par le proxy (`LLM_PROXY_URL`, défaut
+`http://llmproxy`, préfixe `silentchuck/` depuis le 09/10/2026, `bigchuck/`
+par variable) ; une image décharge le LLM de la conversation (groupe « gros »
+de `runtime/gufo/gufo-llama-swap.yaml`). À copier dans
+`~/.pi/agent/extensions/` et `~/.omp/agent/extensions/`, à côté du
+`llm-proxy.ts` de dotarchy. Détail des outils, commandes directes et
+variables (`LLM_PROXY_KEY`, `GUFO_*`) en tête de
+[`tools/gufo-media.ts`](tools/gufo-media.ts).
+
+Les commandes du dépôt, elles, visent le service local sur
+`http://localhost:8009` (`SERVER_PORT` de `lib/common.sh`) :
+`silentchuck:8009` depuis le 09/10/2026 (`bigchuck` avant) pour qui
+l'appelle d'ailleurs. Les outils propres à un moteur sont dans son runtime
 (`runtime/llama-cpp-rocm-strix/tools/`, `runtime/gufo/tools/`).
 
 ## Tests
