@@ -15,10 +15,14 @@
 #   runtime/gufo/download.sh 27b         qwen27-q4 : Qwen3.8-27B UD-Q4_K_XL unsloth,
 #                                        drafter DFlash 2 Q4_K_M z-lab, mmproj BF16 (19,7 Go)
 #   runtime/gufo/download.sh flashnext   flash-next-q4 : Flash-Next UD-Q4_K_XL unsloth,
-#                                        4 shards, tête MTP shared Q8_0, mmproj BF16 (115 Go)
+#                                        4 shards, drafter DFlash2 Q4_K_M d'incoai, mmproj BF16,
+#                                        tête MTP shared Q8_0 (115 Go ; gufo 0.40.0)
 #   runtime/gufo/download.sh deepseek    deepseek4 : DeepSeek V4 Flash IQ2XXS antirez + DSpark (92,7 Go)
 #   runtime/gufo/download.sh inkling     inkling-2-mini : Inkling 2 Mini UD-Q4_K_XL unsloth,
 #                                        drafter DFlash2 Q4_K_M, mmproj BF16 (18,6 Go ; gufo 0.39.0)
+#   runtime/gufo/download.sh qwen4       qwen4-35b-a3b-q4 : Qwen4-35B-A3B UD-Q4_K_XL unsloth,
+#                                        2 shards (tête MTP incluse), mmproj BF16 (37,1 Go ;
+#                                        gufo 0.40.0)
 #   runtime/gufo/download.sh tts         Qwen3-TTS 12Hz 1.7B, trois variantes BF16 (≈ 13,5 Go ;
 #                                        hf download, gufo ne les propose pas)
 #   runtime/gufo/download.sh asr         qwen3-asr : Qwen3-ASR 1.7B BF16 (4,7 Go)
@@ -61,15 +65,18 @@ DL="$PARC/gufo"
 
 GM="$DL/models"
 
-# gufo_model <id> [fichier ou dossier déjà présent]... - installe un modèle
-# proposé par gufo dans GM. S'il ne l'est pas encore, les fichiers désignés
+# gufo_model <id> [--component <rôle>]... [fichier ou dossier déjà présent]...
+# - installe un modèle proposé par gufo dans GM, avec ses composants par
+# défaut et les composants optionnels nommés (« --component », qui s'ajoute
+# aux défauts). S'il ne l'est pas encore, les fichiers désignés
 # (récursivement) sont d'abord liés en dur dans GM/blobs sous leur SHA-256 :
 # gufo les reconnaît et ne télécharge que le reste. Un chemin absent est
 # ignoré ; un lien impossible (autre système de fichiers) aussi, le fichier
 # est alors téléchargé. HF_TOKEN est transmis s'il est posé.
 gufo_model() {
-  local id="$1" f s
+  local id="$1" f s comp=()
   shift
+  while [[ "${1:-}" == --component ]]; do comp+=("$1" "$2"); shift 2; done
   mkdir -p "$GM/blobs"
   if ! grep -qs "\"id\": *\"$id\"" "$GM/installed.json"; then
     while IFS= read -r -d '' f; do
@@ -78,7 +85,7 @@ gufo_model() {
     done < <(for f in "$@"; do [[ -e "$f" ]] && find "$f" -type f -print0; done)
   fi
   docker run --rm --entrypoint gufo -e GUFO_MODELS_DIR="$GM" \
-    ${HF_TOKEN:+-e HF_TOKEN} -v "$GM:$GM" "$IMG" model install "$id"
+    ${HF_TOKEN:+-e HF_TOKEN} -v "$GM:$GM" "$IMG" model install "$id" ${comp[@]+"${comp[@]}"}
 }
 
 # vers_parc <id> <chemin dans le modèle> <dossier sous MODELS_BASE> - lie en
@@ -147,8 +154,14 @@ telecharge() {
       # inchangée selon gufo. 4 shards propres à gufo, tête MTP et mmproj
       # partagés avec l'autre runtime. Repris : MTP et mmproj du parc, et
       # l'ancien dossier MODELS_BASE/gufo/qwen3.8-flash-next (avant le
-      # 17/11/2026).
-      gufo_model flash-next-q4 "$PARC/qwen3.8-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf" \
+      # 17/11/2026). Depuis gufo 0.40.0 (#1550), le drafter DFlash2 Q4_K_M
+      # d'incoai (incoai/Qwen3.8-Flash-Next-DFlash2-GGUF, 4f5a39be) est un
+      # composant par défaut, ajouté à une installation existante, et la tête
+      # MTP un composant optionnel : --component mtp la garde, gufo ne la sert
+      # plus mais le runtime llama-cpp-rocm-strix la lit (vers_parc) et elle
+      # permet de revenir au MTP sans téléchargement.
+      gufo_model flash-next-q4 --component mtp \
+        "$PARC/qwen3.8-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf" \
         "$PARC/qwen3.8-flash-next/mmproj-BF16.gguf" "$DL/qwen3.8-flash-next/UD-Q4_K_XL"
       vers_parc flash-next-q4 MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf qwen3.8-flash-next
       vers_parc flash-next-q4 mmproj-BF16.gguf qwen3.8-flash-next ;;
@@ -164,10 +177,18 @@ telecharge() {
       # seule disposition que gufo accepte. Drafter : DFlash2 Q4_K_M d'incoai
       # (gufo-org/Inkling-2-Mini-DFlash2-GGUF, 300 Mo), installé par défaut
       # depuis gufo 0.39.0 (#1527) et ajouté à une installation existante ;
-      # le DSpark Q8_0 servi jusqu'au 02/12/2026 demande --component dspark
-      # (retiré de gufo après la 0.39.0, f7bd605). Rien à reprendre : le
+      # le DSpark Q8_0 servi jusqu'au 02/12/2026 demandait --component dspark
+      # (composant retiré en 0.40.0, f7bd605). Rien à reprendre : le
       # runtime llama-cpp-rocm-strix ne sert pas ce modèle.
       gufo_model inkling-2-mini ;;
+    qwen4)
+      # qwen4-35b-a3b-q4 (extension qwen4_35b_a3b, gufo 0.40.0, #1614) :
+      # Unsloth 85a51187, cible UD-Q4_K_XL en 2 shards (35,2 Go, tête MTP
+      # Q5_K incluse, celle que gufo conseille) et mmproj BF16 (0,9 Go). La
+      # tête MTP séparée (--component mtp, 2,0 Go) n'est pas prise : moins
+      # bonne selon gufo (75,9 t/s contre 82,1). Rien à reprendre : le
+      # runtime llama-cpp-rocm-strix ne sert pas ce modèle.
+      gufo_model qwen4-35b-a3b-q4 ;;
     tts)
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
         --revision 0c0e3051f131929182e2c023b9537f8b1c68adfe \
@@ -204,7 +225,7 @@ telecharge() {
 
 mkdir -p "$DL"
 if [[ "${1:-}" == all ]]; then
-  for quoi in image 27b flashnext deepseek inkling tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic; do telecharge "$quoi"; done
+  for quoi in image 27b flashnext deepseek inkling qwen4 tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic; do telecharge "$quoi"; done
 else
   telecharge "${1:-}"
 fi

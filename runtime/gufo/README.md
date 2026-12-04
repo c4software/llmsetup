@@ -28,10 +28,11 @@ service continuant de tourner :
 ```bash
 export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup image           # l'image de gufo (8,3 Go)
-./setup-llm.sh --setup flashnext       # Flash-Next UD-Q4_K_XL, tête MTP et mmproj (115 Go)
+./setup-llm.sh --setup flashnext       # Flash-Next UD-Q4_K_XL, drafter DFlash2, mmproj et tête MTP (115 Go)
 ./setup-llm.sh --setup 27b             # Qwen3.8-27B (déjà là si le service est installé), drafter DFlash 2 Q4_K_M et mmproj
 ./setup-llm.sh --setup deepseek        # DeepSeek IQ2XXS + DSpark (93 Go), si voulu
 ./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DFlash2 et mmproj (18,6 Go), si voulu
+./setup-llm.sh --setup qwen4           # Qwen4-35B-A3B UD-Q4_K_XL (tête MTP incluse) et mmproj (37,1 Go), si voulu
 ./setup-llm.sh --setup tts             # synthèse vocale, trois variantes (13,5 Go), si voulu
 ./setup-llm.sh --setup asr             # transcription (4,7 Go), si voulu
 ./setup-llm.sh --setup qwen-image      # génération d'images (33 Go, licence non commerciale), si voulu
@@ -59,8 +60,8 @@ Le démarrage passe par le pilotage commun (`lib/svc.sh`,
 ### Modèles servis
 
 gufo démarre **toujours derrière llama-swap** (la voie que gufo recommande) :
-le client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `deepseek-v4-flash` ou
-`inkling-2-mini` par le champ `model` (noms distincts des sections du service),
+le client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `deepseek-v4-flash`,
+`inkling-2-mini` ou `qwen4-35b-a3b` (gufo 0.40.0, à l'essai) par le champ `model` (noms distincts des sections du service),
 et llama-swap arrête un gufo pour lancer l'autre. Un seul LLM est chargé à la
 fois ; l'argument de `--start` ne choisit que le modèle préchargé (Flash-Next
 par défaut). Les clients agentiques doivent faire pointer tous leurs rôles

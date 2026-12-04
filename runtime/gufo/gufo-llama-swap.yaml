@@ -246,17 +246,33 @@ models:
 
   # Qwen3.8-Flash-Next : cible UD-Q4_K_XL unsloth (--setup flashnext,
   # « gufo model install flash-next-q4 » depuis le 17/11/2026 ; gufo refuse
-  # le fine-tune Signal AP-Q4_K_XL du parc, tenseur IQ4_NL), tête MTP shared
-  # Q8_0 et mmproj BF16, les deux partagés avec le parc (liens en dur), tous
-  # dans MODELS_BASE/gufo/models/flash-next-q4.
+  # le fine-tune Signal AP-Q4_K_XL du parc, tenseur IQ4_NL), drafter et
+  # mmproj BF16, tous dans MODELS_BASE/gufo/models/flash-next-q4 ; mmproj et
+  # tête MTP partagés avec le parc (liens en dur).
+  # Drafter : DFlash2 Q4_K_M d'incoai (gufo 0.40.0, #1550 ;
+  # incoai/Qwen3.8-Flash-Next-DFlash2-GGUF, 4f5a39be) depuis le 04/12/2026
+  # (choix de l'utilisateur, bascule directe sans banc A/B), au lieu de la
+  # tête MTP shared Q8_0 servie jusque-là (toujours installée par
+  # --setup flashnext : retour arrière = --speculative mtp et
+  # --mtp-model .../MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf). Annoncé par
+  # gufo le 01/12/2026 (BENCHMARKS.md, huit prompts de chat, réflexion
+  # active, --sessions 8 --context 65536) : décode +5,4 % pour un
+  # utilisateur en glouton (66,6 contre 63,1 t/s), +11 % en échantillonné,
+  # +10 à +22 % à 4 ou 8 utilisateurs, égal à 30k de contexte (+0,4 %) ;
+  # MTP devant au 3e tour d'une conversation qui reprend ses réponses
+  # (-4 %) et sur les copies verbatim (-4,3 %) : le drafter ne voit que les
+  # 2 048 dernières positions. Sortie gloutonne identique au décodage sans
+  # drafter. +62 Mio par session, quel que soit le contexte. Le cache
+  # disque écrit en MTP n'est sans doute plus repris (fenêtre du drafter dans
+  # les points de reprise, comme pour Inkling).
   "qwen3.8-flash-next":
-    name: "Qwen3.8-Flash-Next (gufo, MTP)"
+    name: "Qwen3.8-Flash-Next (gufo, DFlash2)"
     cmd: >-
       ${gufo} --served-model-name qwen3.8-flash-next --context 262144 --sessions ${env.GUFO_SESSIONS_FLASHNEXT}
       --cache-disk ${env.GUFO_CACHE}/flash-next --cache-disk-bytes 17179869184
       --model ${env.MODELS_BASE}/gufo/models/flash-next-q4/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
-      --speculative mtp
-      --mtp-model ${env.MODELS_BASE}/gufo/models/flash-next-q4/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+      --speculative dflash2
+      --dflash-model ${env.MODELS_BASE}/gufo/models/flash-next-q4/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf
       --mmproj ${env.MODELS_BASE}/gufo/models/flash-next-q4/mmproj-BF16.gguf
       ${qwen}
     checkEndpoint: /health
@@ -390,6 +406,46 @@ models:
     metadata:
       reasoning_efforts: [none, minimal, low, medium, high, xhigh]
 
+  # Qwen4-35B-A3B (Qwen, MoE 35B, 3B actifs, 256 experts dont 8 par token ;
+  # texte et images) : dans l'image depuis gufo 0.40.0 (gufo-org/gufo#1614),
+  # ajouté à l'essai le 04/12/2026 à la demande de l'utilisateur. Seule
+  # cible acceptée par gufo : Unsloth 85a51187 UD-Q4_K_XL, 2 shards (--setup
+  # qwen4, « gufo model install qwen4-35b-a3b-q4 »,
+  # MODELS_BASE/gufo/models/qwen4-35b-a3b-q4), et mmproj BF16. Architecture
+  # qwen4exp, celle de Flash-Next en plus petit (40 couches, largeur 2048) :
+  # contexte natif 262144, repris tel quel.
+  # Drafter : la tête MTP intégrée au GGUF (blk.40, Q5_K convertie en Q8_0 au
+  # chargement), que gufo prend seule avec --speculative mtp et conseille :
+  # 82,1 t/s, 56 % de brouillons gardés, contre 75,9 et 51 % pour la tête
+  # séparée Q8_0 (non installée). Pas encore de drafter DFlash2.
+  # Réflexion : format de chat propre à Qwen4 (effort low, high par défaut,
+  # xhigh ; off pour la couper). Même macro que les Qwen3.8 (--think off,
+  # --reasoning-budget 32768) ; gufo ramène minimal et low à low, medium et
+  # high à high, au-delà à xhigh. Échantillonnage laissé à gufo.
+  # Annoncé par gufo le 04/12/2026 (Strix Halo, un utilisateur, prompts de
+  # 2 048 tokens) : prefill 3 336 t/s à vide, 3 123 à 32k ; décode AR 58,2
+  # t/s, 56,2 à 32k ; MTP 74 à 82 t/s. llama.cpp 59b71652 : 1 282 / 42,5.
+  # Qualité (QUALITY.md) : KL moyen 0,025 contre la référence F32 (llama.cpp
+  # 0,041), mais un prompt d'outil réflexion coupée reste ouvert : en
+  # dernière position gufo préfère « I » à « <tool_call> », que la référence
+  # donne en tête. À surveiller en boucle agentique (--think off).
+  "qwen4-35b-a3b":
+    name: "Qwen4-35B-A3B (gufo, MTP)"
+    cmd: >-
+      ${gufo} --served-model-name qwen4-35b-a3b --context 262144 --sessions ${env.GUFO_SESSIONS}
+      --cache-disk ${env.GUFO_CACHE}/qwen4-35b-a3b --cache-disk-bytes 17179869184
+      --model ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+      --speculative mtp
+      --mmproj ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q4/mmproj-BF16.gguf
+      ${qwen}
+    checkEndpoint: /health
+    capabilities:
+      context: 262144
+      in: [text, image]
+      out: [text]
+    metadata:
+      reasoning_efforts: [none, low, high, xhigh]
+
   # ── Audio et image : autres serveurs de gufo (voir docs/models/ de gufo) ──
   # Poids BF16 safetensors : voix dans MODELS_BASE/gufo (--setup tts),
   # transcription et Qwen-Image dans MODELS_BASE/gufo/models/<id> (--setup
@@ -517,6 +573,7 @@ routing:
             - "qwen3.8-flash-next"
             - "deepseek-v4-flash"
             - "inkling-2-mini"
+            - "qwen4-35b-a3b"
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"
         voix:
