@@ -421,8 +421,10 @@ models:
   # cible acceptée par gufo : Unsloth 85a51187 UD-Q4_K_XL, 2 shards (--setup
   # qwen4, « gufo model install qwen4-35b-a3b-q4 »,
   # MODELS_BASE/gufo/models/qwen4-35b-a3b-q4), et mmproj BF16. Architecture
-  # qwen4exp, celle de Flash-Next en plus petit (40 couches, largeur 2048) :
-  # contexte natif 262144, repris tel quel.
+  # qwen4exp, celle de Flash-Next en plus petit (40 couches, largeur 2048).
+  # Contexte : natif 1 048 576 (qwen4exp.context_length du GGUF, lu le
+  # 04/12/2026) ; posé à 262144 à l'ajout, comme les Qwen3.8, en le croyant
+  # à tort natif. gufo réserve le contexte configuré au démarrage.
   # Drafter : la tête MTP intégrée au GGUF (blk.40, Q5_K convertie en Q8_0 au
   # chargement), que gufo prend seule avec --speculative mtp et conseille :
   # 82,1 t/s, 56 % de brouillons gardés, contre 75,9 et 51 % pour la tête
