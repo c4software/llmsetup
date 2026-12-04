@@ -424,7 +424,8 @@ models:
   # qwen4exp, celle de Flash-Next en plus petit (40 couches, largeur 2048).
   # Contexte : natif 1 048 576 (qwen4exp.context_length du GGUF, lu le
   # 04/12/2026) ; posé à 262144 à l'ajout, comme les Qwen3.8, en le croyant
-  # à tort natif. gufo réserve le contexte configuré au démarrage.
+  # à tort natif, puis ramené à 524288 le même jour (choix de l'utilisateur,
+  # comme Inkling). gufo réserve le contexte configuré au démarrage.
   # Drafter : la tête MTP intégrée au GGUF (blk.40, Q5_K convertie en Q8_0 au
   # chargement), que gufo prend seule avec --speculative mtp et conseille :
   # 82,1 t/s, 56 % de brouillons gardés, contre 75,9 et 51 % pour la tête
@@ -449,7 +450,7 @@ models:
   "qwen4-35b-a3b":
     name: "Qwen4-35B-A3B (gufo, MTP)"
     cmd: >-
-      ${gufo} --served-model-name qwen4-35b-a3b --context 262144 --sessions ${env.GUFO_SESSIONS}
+      ${gufo} --served-model-name qwen4-35b-a3b --context 524288 --sessions ${env.GUFO_SESSIONS}
       --cache-disk ${env.GUFO_CACHE}/qwen4-35b-a3b --cache-disk-bytes 17179869184
       --model ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
       --speculative mtp
@@ -457,7 +458,7 @@ models:
       ${qwen}
     checkEndpoint: /health
     capabilities:
-      context: 262144
+      context: 524288
       in: [text, image]
       out: [text]
     metadata:

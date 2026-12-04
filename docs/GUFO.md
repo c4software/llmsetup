@@ -718,7 +718,7 @@ version y ajoute la sienne et met cette ligne à jour.
 
 | Paramètre | `runtime/gufo/gufo-llama-swap.yaml` | Défaut de gufo | Exemples gufo (guides) | Origine |
 |---|---|---|---|---|
-| `--context` | 262144 (Inkling : 524288 ; Qwen4 : 262144, natif 1 048 576) | contexte natif depuis d5fd781 (4096 avant) | 32768 | nous (contexte natif du service ; explicite pour `capabilities.context`) |
+| `--context` | 262144 (Inkling et Qwen4 : 524288 ; natifs 1 048 576) | contexte natif depuis d5fd781 (4096 avant) | 32768 | nous (contexte natif du service ; explicite pour `capabilities.context`) |
 | `--sessions` | 2 (Flash-Next : 3) | 1 | 2 | gufo et notre mesure (2 pour éviter l'éviction ; 3 sur Flash-Next depuis le 26/11/2026) |
 | `--max-tokens` | non posé (-1, jusqu'à EOS) | -1 depuis #276 (128 avant) | non indiqué | gufo, comme le service (32768 explicite jusqu'au 26/09/2026) |
 | échantillonnage | non posé (profil de gufo) | profil officiel depuis v0.2.0 (#282) ; glouton avant | aucun | gufo depuis v0.2.0 (surchargeable par requête) |
