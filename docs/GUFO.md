@@ -297,8 +297,8 @@ Historique complet dans le journal.
 
 Contenu, choix, mesures et lecture détaillée de chaque version dans
 `docs/HISTORIQUE-GUFO.md` (les deux tableaux de remesure y sont aussi,
-« Mesures d'une version à l'autre »). Les cinq versions sans entrée dans le
-journal (`v0.15.1`, `v0.24.0`, `v0.27.0`, `v0.38.1`, `v0.39.0`) sont
+« Mesures d'une version à l'autre »). Les six versions sans entrée dans le
+journal (`v0.15.1`, `v0.24.0`, `v0.27.0`, `v0.38.1`, `v0.39.0`, `v0.40.0`) sont
 détaillées sous le tableau.
 
 | Version | Date | Décision | À retenir |
@@ -345,6 +345,7 @@ détaillées sous le tableau.
 | v0.37.0 (`684b716`) | 25/11/2026 | montée le 26/11 | Inkling 2 Mini (#1340, **ajouté** en groupe « gros », DSpark et mmproj, `--think off`), serveur HTTP Rust (#1366), grammaire bornée (#1388, #1387), tête MTP arrondie pareil seule et en lot (#1397) ; 27B et Flash-Next 16/16 (Inkling mesuré ensuite le 26/11) |
 | v0.38.1 (`512920a`) | 30/11/2026 | montée (0.38.0 comprise) | Flash-Next décode solo (#1459, #1433, #1453 : agentique 76,9 t/s), Inkling (#1415, #1500, #1427, #1451, #1528), correctifs cache (#1444 à #1490), 27B prefill +7 % ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.39.0 (`ca42c17`) | 02/12/2026 | montée le 02/12 | Inkling 2 Mini passé au drafter DFlash2 d'incoai (#1527, +14 % prose, +11 % agentique à 87,1 t/s), correctifs cache/serveur (#1549, #1551, #1472, #1486, #1465), CLI/client HTTP Rust ; sans entrée dans le journal, **détail ci-dessous** |
+| v0.40.0 (`37f2000`) | 04/12/2026 | montée le 04/12 | Flash-Next passé au drafter DFlash2 d'incoai (#1550, décode agentique 82,4 t/s contre 75,7 en MTP, temps mur +5 %), **Qwen4-35B-A3B ajouté** (#1614, agentique 90,8 t/s, 16/16), prefill d'Inkling +20 à +26 % (#1589), lignes de commande analysées par clap (#1590, options identiques) ; sans entrée dans le journal, **détail ci-dessous** |
 
 #### Versions sans entrée dans le journal
 
@@ -455,6 +456,49 @@ détaillées sous le tableau.
   `no_compatible_boundary`, reprise 93,1 %), agentique 87,1 t/s (78,5), soit
   +11 %, acceptance 76,4 % (81,2), 91,8 s (113,0) pour 6 982 tokens générés
   (7 881). Seul réglage changé : le drafter d'Inkling.
+- **v0.40.0 (`37f2000`, 04/12/2026, montée le 04/12)** : Flash-Next : drafter
+  DFlash2 d'incoai (#1550, `incoai/Qwen3.8-Flash-Next-DFlash2-GGUF`
+  `4f5a39be`, 362 Mo), **adopté** à la place de la tête MTP sans banc A/B
+  (choix de l'utilisateur), annoncé +5 à +22 % de décode ; copie gloutonne
+  prolongée au-delà de l'historique (#1601), correctifs de l'executor (#1596,
+  #1607). L'image n'installe PAS ce drafter par défaut, contrairement à sa
+  doc : `--component dflash` dans `download.sh`. **Qwen4-35B-A3B ajouté** à
+  l'essai (#1614, choix de l'utilisateur ; `qwen4-35b-a3b`, `--setup qwen4`,
+  MTP intégré au GGUF, 37,1 Go). Inkling : prefill en tuiles de 256 tokens
+  (#1589), DSpark retiré (#1573). Cache : point de reprise le plus récent
+  d'une conversation reprise gardé (#1605), éviction et DiskStore plus
+  rapides (#1576, #1593). Rupture : lignes de commande analysées par clap
+  (#1590) ; `--help` de `serve llm`, `tts`, `asr` et `image` comparés, mêmes
+  options. Flash-Next, Inkling et Qwen4 mesurés sur silentchuck
+  (`remesure.sh flashnext inkling qwen4`, 21:06 à 21:24, journaux dans
+  `resultats/agentic/2026-12-04-2106-0.40.0/`), une série, 16/16 partout, pas
+  de boucle, sanity OK, aucun `event=capture_refused`, valeurs moteur, contre
+  Flash-Next en 0.38.1 (MTP) et Inkling en 0.39.0. Flash-Next : prefill à 52k
+  1 866 t/s (1 816), court 1 663 à 1 672 (1 625 à 1 640), décode en code 103,0
+  à 111,0 (101,4 à 104,1), soit +5 %, réponses de 8 tokens après 6,5k et 52k
+  45,8 à 48,8 (93,5 à 96,6) : le drafter ne voit que les 2 048 dernières
+  positions et une copie lointaine attend le prompt lookup (BENCHMARKS.md
+  amont), 0,1 s perdu par réponse ; mémoire 109 683 Mio (110 755), chargement
+  85,9 s (103,4), cache disque froid (3 ratés, reprise 93,3 %), agentique
+  82,4 t/s (75,7), soit +9 %, acceptance 84,9 % (95,2 en MTP, non
+  comparable), 66,6 s (63,1) pour 4 293 tokens générés (3 870). Inkling :
+  prefill à 39k 2 518 t/s (2 068), à 4,9k 2 828 à 2 842 (2 238 à 2 244), court
+  2 515 à 2 646 (2 098 à 2 204), soit +20 à +26 %, décode en prose 80,4 à 82,7
+  (80,6 à 83,6), en code 103 à 133 (106 à 131), en contexte long 58,6 (55,7) ;
+  mémoire 51 553 Mio (49 490), chargement 20,8 s (26,3), cache disque froid,
+  agentique 82,9 t/s (87,1), acceptance 75,0 % (76,4), 137,4 s (91,8) pour
+  10 099 tokens générés (6 982), dont 43,8 s sur un seul `edit` de la passe 2
+  où le modèle a contourné l'outil par `sed` (comportement, pas moteur). Ses
+  aiguilles et `cache_t2` sont KO « dans la réflexion seule » : 60 tokens ne
+  suffisent pas à sa réflexion du niveau 0, comme en 0.39.0 (mêmes
+  réflexions dans `reponses/`), jugée OK alors parce que la règle « réponse
+  seule » de `mesure.py` est venue après cette mesure ; pas une régression.
+  Qwen4 : sanity OK, aiguilles à 6,5k et 52k justes, cache au tour 2 100 % ;
+  prefill à 52k 2 992 t/s, à 6,5k 3 001 à 3 011, court 2 643 à 3 009 ; décode
+  en code 132,6 à 136,7, en prose 94,9 à 96,8 ; mémoire 51 906 Mio, chargement
+  32,9 s ; agentique 16/16, 90,8 t/s, acceptance 59,7 %, 68,3 s, reprise
+  93,0 % (cache froid), le plus rapide en décode agentique des quatre LLM.
+  Réglages changés : drafter de Flash-Next, Qwen4 ajouté.
 
 ## Table n-gram de Flash-Next (06/11/2026)
 

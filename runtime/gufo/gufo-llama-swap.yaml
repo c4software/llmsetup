@@ -265,6 +265,12 @@ models:
   # drafter. +62 Mio par session, quel que soit le contexte. Le cache
   # disque écrit en MTP n'est sans doute plus repris (fenêtre du drafter dans
   # les points de reprise, comme pour Inkling).
+  # Mesuré le 04/12/2026 (silentchuck, 0.40.0, contre MTP en 0.38.1 ; valeurs
+  # moteur) : justesse OK ; prefill 1 866 t/s à 52k (1 816) ; décode en code
+  # 103 à 111 t/s (101 à 104, +5 %) ; réponses de 8 tokens à 6,5k et 52k
+  # 46 à 49 t/s (94 à 97 : copie lointaine hors de la fenêtre du drafter,
+  # 0,1 s par réponse) ; 109 683 Mio ; chargement 85,9 s. Agentique : 16/16,
+  # 82,4 t/s (75,7, +9 %), acceptance 84,9 %, 66,6 s (63,1), cache froid.
   "qwen3.8-flash-next":
     name: "Qwen3.8-Flash-Next (gufo, DFlash2)"
     cmd: >-
@@ -386,6 +392,9 @@ models:
   # 118), en contexte long 55,7 (60,0, -7 %) ; 49 490 Mio ; chargement
   # 26,3 s. Agentique : 16/16, 87,1 t/s (78,5, +11 %), acceptance 76,4 %
   # (81,2), 91,8 s (113,0).
+  # En 0.40.0 (04/12/2026, tuiles de 256 tokens, #1589) : prefill 2 518 t/s
+  # à 39k (2 068), +20 à +26 % ; décode inchangé ; 51 553 Mio ; agentique
+  # 16/16, 82,9 t/s, acceptance 75,0 %.
   # Fiche du modèle : rappel factuel plus faible que Qwen3.8-27B, peut
   # supprimer ou écraser des fichiers sans confirmation (bac à sable).
   "inkling-2-mini":
@@ -429,6 +438,12 @@ models:
   # 0,041), mais un prompt d'outil réflexion coupée reste ouvert : en
   # dernière position gufo préfère « I » à « <tool_call> », que la référence
   # donne en tête. À surveiller en boucle agentique (--think off).
+  # Mesuré le 04/12/2026 (silentchuck, 0.40.0, remesure.sh qwen4 ; valeurs
+  # moteur) : justesse OK (sanity, aiguilles à 6,5k et 52k, cache au tour
+  # 2) ; prefill 2 992 t/s à 52k, 3 001 à 6,5k ; décode en code 133 à 137
+  # t/s, en prose 95 à 97 ; 51 906 Mio ; chargement 32,9 s. Agentique :
+  # 16/16 (appels d'outils corrects malgré la note de QUALITY.md), 90,8 t/s,
+  # acceptance 59,7 %, 68,3 s (Flash-Next 66,6), cache froid.
   "qwen4-35b-a3b":
     name: "Qwen4-35B-A3B (gufo, MTP)"
     cmd: >-
