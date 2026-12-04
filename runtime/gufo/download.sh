@@ -154,13 +154,15 @@ telecharge() {
       # inchangée selon gufo. 4 shards propres à gufo, tête MTP et mmproj
       # partagés avec l'autre runtime. Repris : MTP et mmproj du parc, et
       # l'ancien dossier MODELS_BASE/gufo/qwen3.8-flash-next (avant le
-      # 17/11/2026). Depuis gufo 0.40.0 (#1550), le drafter DFlash2 Q4_K_M
-      # d'incoai (incoai/Qwen3.8-Flash-Next-DFlash2-GGUF, 4f5a39be) est un
-      # composant par défaut, ajouté à une installation existante, et la tête
-      # MTP un composant optionnel : --component mtp la garde, gufo ne la sert
-      # plus mais le runtime llama-cpp-rocm-strix la lit (vers_parc) et elle
-      # permet de revenir au MTP sans téléchargement.
-      gufo_model flash-next-q4 --component mtp \
+      # 17/11/2026). Drafter DFlash2 Q4_K_M d'incoai depuis gufo 0.40.0
+      # (#1550 ; incoai/Qwen3.8-Flash-Next-DFlash2-GGUF, 4f5a39be, 362 Mo) :
+      # composant « dflash », que l'image 0.40.0 n'installe PAS par défaut
+      # malgré docs/models/qwen3.8-flash-next.md (constaté le 04/12/2026 sur
+      # silentchuck : « weights, mtp, mmproj », installation dite complète),
+      # d'où --component dflash. La tête MTP (« mtp ») est gardée : gufo ne la
+      # sert plus mais le runtime llama-cpp-rocm-strix la lit (vers_parc) et
+      # elle permet de revenir au MTP sans téléchargement.
+      gufo_model flash-next-q4 --component dflash --component mtp \
         "$PARC/qwen3.8-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf" \
         "$PARC/qwen3.8-flash-next/mmproj-BF16.gguf" "$DL/qwen3.8-flash-next/UD-Q4_K_XL"
       vers_parc flash-next-q4 MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf qwen3.8-flash-next
