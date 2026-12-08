@@ -46,7 +46,11 @@ SHA-256, la greffe `graft_mtp.py` d'Unsloth et l'image `edge` ont été
   (`deepseek`), des noms de `--start` et des cas gufo des bancs ; les cas
   `deepseek` du service restent. Fichiers laissés sur silentchuck
   (`~/models/gufo/models/deepseek4`, 92,7 Go, et
-  `GUFO_CACHE/deepseek-v4-flash`) jusqu'à un nettoyage.
+  `GUFO_CACHE/deepseek-v4-flash`) jusqu'à un nettoyage, fait le soir même
+  sur accord de l'utilisateur : `gufo model remove deepseek4` (accepté
+  par la 0.41.0 bien qu'aucune extension ne le propose plus ; blobs de
+  330 à 244 Go, avec l'ancien shard 1 de Qwen4 libéré par
+  `model update`), dossier de cache (13 Go) et verrous HF supprimés.
 - Options : `--cache-ram-reserve-bytes` (#1736, défaut 4 Gio inchangé, non
   posé) ; `--expert-cache-bytes` et `--stream-experts` (DeepSeek V4.1 seul).
   Aucun autre défaut changé (`--help` des deux images comparés).
