@@ -186,7 +186,10 @@ telecharge() {
       # Depuis gufo 0.41.0 (#1755) : Unsloth 400b9113 (nouvelle tête MTP de
       # Qwen, shard 1 changé) et drafter DFlash2 Q4_K_M de gufo-org (240 Mo),
       # installé par défaut. Une installation 0.40.0 ne bouge pas seule :
-      # « gufo model update qwen4-35b-a3b-q4 » (en-tête de ce script).
+      # « gufo model update qwen4-35b-a3b-q4 » (en-tête de ce script) met
+      # le shard 1 à jour mais n'ajoute pas le drafter, composant par défaut
+      # apparu depuis : « gufo model install qwen4-35b-a3b-q4 --component
+      # dflash2 » l'a ajouté (240 Mo, constaté le 08/12/2026 sur silentchuck).
       gufo_model qwen4-35b-a3b-q4 ;;
     tts)
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
