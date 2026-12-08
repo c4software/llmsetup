@@ -170,7 +170,7 @@ else
   echo "[OK]   gufo : aucune version d'image en dur hors de IMAGE"
 fi
 # Noms acceptés par --start : courts et complets, tout le reste refusé.
-if [[ "$(_run_svc '_gufo_nom 27b; _gufo_nom deepseek-v4-flash')" == $'qwen3.8-27b\ndeepseek-v4-flash' ]] \
+if [[ "$(_run_svc '_gufo_nom 27b; _gufo_nom qwen4-35b-a3b')" == $'qwen3.8-27b\nqwen4-35b-a3b' ]] \
    && ! _run_svc '_gufo_nom routeur' >/dev/null && ! _run_svc '_gufo_nom ""' >/dev/null; then
   echo "[OK]   gufo : noms de modèle courts et complets reconnus, inconnus refusés"
 else
@@ -478,7 +478,7 @@ fi
 : > "$SVC/etat/docker.log"
 if out="$(env -i HOME="$SVC/home" PATH="$SVC/bin:/usr/bin:/bin" MODELS_BASE="$DLP" bash "$RT_DIR/download.sh" all 2>&1 </dev/null)"; then
   ordre="$(sed -nE 's/^pull .*/image/p; s/^run .* model install (.*)/\1/p; s/^hf download ([^ ]+).*/\1/p' "$SVC/etat/docker.log" | tr '\n' ' ')"
-  attendu="image qwen27-q4 flash-next-q4 --component dflash --component mtp deepseek4 inkling-2-mini qwen4-35b-a3b-q4 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic "
+  attendu="image qwen27-q4 flash-next-q4 --component dflash --component mtp inkling-2-mini qwen4-35b-a3b-q4 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic "
   if [[ "$ordre" == "$attendu" ]] && grep -qx "pull $(<"$RT_DIR/IMAGE")" "$SVC/etat/docker.log" \
      && ! grep '^hf download' "$SVC/etat/docker.log" | grep -qvE -- '--revision [0-9a-f]{40}' \
      && grep -q '"a.weight"' "$DLP/gufo/Qwen-Image-2.1-heretic/text_encoder/model.safetensors.index.json" \

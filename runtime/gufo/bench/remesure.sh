@@ -24,8 +24,9 @@
 # apparue qu'une fois sur plusieurs séries, et la rejouer pour en avoir le
 # transcript coûtait une seconde série (et ne la reproduit pas forcément).
 #
-# Cas : ceux de run.sh et agentic.sh (27b, flashnext, deepseek, inkling, qwen4). DeepSeek
-# n'est plus remesuré depuis le 28/09/2026 sauf demande.
+# Cas : ceux de run.sh et agentic.sh (27b, flashnext, inkling, qwen4). DeepSeek,
+# plus remesuré depuis le 28/09/2026 sauf demande, est retiré de gufo le
+# 08/12/2026 (0.41.0).
 #
 # agentic.sh écrase GUFO_DATA/resultats/agentic/gufo-<cas>.* à chaque
 # passage : ce script les copie avant (avant/) et après chaque série

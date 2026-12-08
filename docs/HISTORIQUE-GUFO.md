@@ -20,6 +20,93 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Release v0.41.0 (08/12/2026) : Qwen4 en DFlash2 avec la nouvelle tête MTP, DeepSeek V4 Flash retiré
+
+Montée décidée le 08/12/2026 (choix de l'utilisateur ; attendue depuis le
+07/12, quand Qwen a publié une nouvelle tête MTP de Qwen4-35B-A3B qu'aucune
+version de gufo n'acceptait encore : la 0.40.0 épinglait Unsloth 85a51187 par
+SHA-256, la greffe `graft_mtp.py` d'Unsloth et l'image `edge` ont été
+écartées).
+
+- **Qwen4-35B-A3B** : Unsloth 400b9113 (shard 1 changé, `df7f699d…` ; shard 2
+  et mmproj inchangés), annoncé par Unsloth à 3,07 tokens acceptés par
+  brouillon contre 2,51. Drafter **DFlash2** de RadixArk converti par gufo
+  (`gufo-org/Qwen4-35B-A3B-DFlash2-GGUF` 66d7eb47, Q4_K_M, 240 Mo, #1660,
+  #1755), choisi sans A/B par l'utilisateur sur les chiffres de gufo (135
+  contre 125 t/s pour un utilisateur avec la nouvelle tête, MTP devant sur
+  les longs documents à résumer). Plus #1712, #1754, #1631 (décode et
+  prefill +2 % selon gufo), #1770 (écrasement mémoire qui cassait le MTP
+  vers 125k tokens), #1763 (RoPE au-delà de la position 131 072).
+- **DeepSeek V4 Flash retiré** (#1715, cassant). gufo propose à la place
+  DeepSeek V4.1 Flash (`deepseek41` : UD-IQ2_XXS d'Unsloth dfcee0ec, 285 Go
+  dont 126 Go de table Engram, experts lus sur le SSD faute de tenir en
+  128 Gio, DSpark de Lucebox ; annoncé 1 072 t/s de prefill, 26 t/s de
+  décode en DSpark) : non repris, choix de l'utilisateur. Le modèle
+  `deepseek-v4-flash` sort de la configuration llama-swap, du `--setup`
+  (`deepseek`), des noms de `--start` et des cas gufo des bancs ; les cas
+  `deepseek` du service restent. Fichiers laissés sur silentchuck
+  (`~/models/gufo/models/deepseek4`, 92,7 Go, et
+  `GUFO_CACHE/deepseek-v4-flash`) jusqu'à un nettoyage.
+- Options : `--cache-ram-reserve-bytes` (#1736, défaut 4 Gio inchangé, non
+  posé) ; `--expert-cache-bytes` et `--stream-experts` (DeepSeek V4.1 seul).
+  Aucun autre défaut changé (`--help` des deux images comparés).
+
+Bloc retiré de `runtime/gufo/gufo-llama-swap.yaml`, verbatim, à recopier
+pour remettre la section (avec ses chiffres d'alors : la 0.41.0 n'accepte
+plus ces fichiers) :
+
+```yaml
+  # DeepSeek V4 Flash : seule quant acceptée par gufo, IQ2XXS d'antirez +
+  # support DSpark (--setup deepseek, « gufo model install deepseek4 »
+  # depuis le 17/11/2026, MODELS_BASE/gufo/models/deepseek4 ; l'UD-IQ3_XXS du parc est
+  # refusé). Plus légère que celle du service : un comptage raté à 26k tokens
+  # le 24/09/2026, justesse à surveiller. 16/16 en boucle agentique pi.
+  # --think off : la 0.2.0 le fait raisonner par défaut (effort high, sans
+  # budget, là où la section du service plafonne à 6 144 tokens). Mesuré le
+  # 29/09/2026 en boucle agentique pi : 128,7 s par passe contre 90 s sans
+  # raisonnement le 24/09 (et 116 s pour le service), 61 % de tokens générés
+  # en plus ; retour au comportement d'avant la 0.2.0 (docs/HISTORIQUE-GUFO.md,
+  # release v0.2.0). Un client peut réactiver le raisonnement par requête.
+  "deepseek-v4-flash":
+    name: "DeepSeek V4 Flash (gufo, IQ2XXS antirez, DSpark)"
+    cmd: >-
+      ${gufo} --served-model-name deepseek-v4-flash --context 262144 --sessions ${env.GUFO_SESSIONS}
+      --cache-disk ${env.GUFO_CACHE}/deepseek-v4-flash --cache-disk-bytes 17179869184
+      --model ${env.MODELS_BASE}/gufo/models/deepseek4/DeepSeek-V4-Flash-IQ2XXS-w2Q2K-AProjQ8-SExpQ8-OutQ8-chat-v2-imatrix-0731.gguf
+      --speculative dspark
+      --dspark-model ${env.MODELS_BASE}/gufo/models/deepseek4/DeepSeek-V4-Flash-DSpark-support-0731.gguf
+      --think off
+    checkEndpoint: /health
+    capabilities:
+      context: 262144
+      in: [text]
+      out: [text]
+    metadata:
+      reasoning_efforts: [none, low, high, max]
+```
+
+Commentaire de la macro, retiré du même fichier :
+
+```yaml
+  # DeepSeek : aucune macro depuis la 0.2.0 (gufo-org/gufo#282). Profil agentic
+  # officiel 0731 de gufo (temp 1,0, top-p 0,95, top-k 0). Avant : temp 1,0,
+  # top-k 40, top-p 0,95, min-p 0 (la section du service). --think off posé
+  # dans sa ligne de commande (voir le modèle plus bas).
+```
+
+Cible retirée de `runtime/gufo/download.sh` :
+
+```bash
+    deepseek)
+      # deepseek4 (extension deepseek_v4_flash) : IQ2XXS antirez 1cd7b564,
+      # DSpark e7f04037. Repris : les anciens fichiers à la racine de
+      # MODELS_BASE/gufo (avant le 17/11/2026).
+      gufo_model deepseek4 "$DL/DeepSeek-V4-Flash-IQ2XXS-w2Q2K-AProjQ8-SExpQ8-OutQ8-chat-v2-imatrix-0731.gguf" \
+        "$DL/DeepSeek-V4-Flash-DSpark-support-0731.gguf" ;;
+```
+
+Remesure (Flash-Next, Inkling, Qwen4) : à venir.
+
 ## Flash-Next seul à 3 sessions, le 27B, DeepSeek et Inkling à 2 ; omp et ses sous-agents restent sur Flash-Next (26/11/2026)
 
 Test demandé par l'utilisateur, sur le modèle de celui de Flash-Next de la

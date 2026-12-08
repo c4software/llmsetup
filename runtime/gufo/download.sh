@@ -17,12 +17,11 @@
 #   runtime/gufo/download.sh flashnext   flash-next-q4 : Flash-Next UD-Q4_K_XL unsloth,
 #                                        4 shards, drafter DFlash2 Q4_K_M d'incoai, mmproj BF16,
 #                                        tête MTP shared Q8_0 (115 Go ; gufo 0.40.0)
-#   runtime/gufo/download.sh deepseek    deepseek4 : DeepSeek V4 Flash IQ2XXS antirez + DSpark (92,7 Go)
 #   runtime/gufo/download.sh inkling     inkling-2-mini : Inkling 2 Mini UD-Q4_K_XL unsloth,
 #                                        drafter DFlash2 Q4_K_M, mmproj BF16 (18,6 Go ; gufo 0.39.0)
 #   runtime/gufo/download.sh qwen4       qwen4-35b-a3b-q4 : Qwen4-35B-A3B UD-Q4_K_XL unsloth,
-#                                        2 shards (tête MTP incluse), mmproj BF16 (37,1 Go ;
-#                                        gufo 0.40.0)
+#                                        2 shards (tête MTP incluse), drafter DFlash2 Q4_K_M,
+#                                        mmproj BF16 (37,4 Go ; gufo 0.41.0)
 #   runtime/gufo/download.sh tts         Qwen3-TTS 12Hz 1.7B, trois variantes BF16 (≈ 13,5 Go ;
 #                                        hf download, gufo ne les propose pas)
 #   runtime/gufo/download.sh asr         qwen3-asr : Qwen3-ASR 1.7B BF16 (4,7 Go)
@@ -167,12 +166,6 @@ telecharge() {
         "$PARC/qwen3.8-flash-next/mmproj-BF16.gguf" "$DL/qwen3.8-flash-next/UD-Q4_K_XL"
       vers_parc flash-next-q4 MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf qwen3.8-flash-next
       vers_parc flash-next-q4 mmproj-BF16.gguf qwen3.8-flash-next ;;
-    deepseek)
-      # deepseek4 (extension deepseek_v4_flash) : IQ2XXS antirez 1cd7b564,
-      # DSpark e7f04037. Repris : les anciens fichiers à la racine de
-      # MODELS_BASE/gufo (avant le 17/11/2026).
-      gufo_model deepseek4 "$DL/DeepSeek-V4-Flash-IQ2XXS-w2Q2K-AProjQ8-SExpQ8-OutQ8-chat-v2-imatrix-0731.gguf" \
-        "$DL/DeepSeek-V4-Flash-DSpark-support-0731.gguf" ;;
     inkling)
       # inkling-2-mini (extension inkling2, gufo 0.37.0, gufo-org/gufo#1340) :
       # Unsloth 8078d149, cible UD-Q4_K_XL (sha256 e6427665…), mmproj BF16,
@@ -190,6 +183,10 @@ telecharge() {
       # tête MTP séparée (--component mtp, 2,0 Go) n'est pas prise : moins
       # bonne selon gufo (75,9 t/s contre 82,1). Rien à reprendre : le
       # runtime llama-cpp-rocm-strix ne sert pas ce modèle.
+      # Depuis gufo 0.41.0 (#1755) : Unsloth 400b9113 (nouvelle tête MTP de
+      # Qwen, shard 1 changé) et drafter DFlash2 Q4_K_M de gufo-org (240 Mo),
+      # installé par défaut. Une installation 0.40.0 ne bouge pas seule :
+      # « gufo model update qwen4-35b-a3b-q4 » (en-tête de ce script).
       gufo_model qwen4-35b-a3b-q4 ;;
     tts)
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
@@ -227,7 +224,7 @@ telecharge() {
 
 mkdir -p "$DL"
 if [[ "${1:-}" == all ]]; then
-  for quoi in image 27b flashnext deepseek inkling qwen4 tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic; do telecharge "$quoi"; done
+  for quoi in image 27b flashnext inkling qwen4 tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic; do telecharge "$quoi"; done
 else
   telecharge "${1:-}"
 fi

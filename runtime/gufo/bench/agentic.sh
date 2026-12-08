@@ -42,7 +42,7 @@
 #                                                  « chaud ») ; sinon il est vidé
 #                                                  avant chaque cas
 #
-# Cas gufo : 27b, flashnext, deepseek, inkling, qwen4 (modèles de runtime/gufo/gufo-llama-swap.yaml,
+# Cas gufo : 27b, flashnext, inkling, qwen4 (modèles de runtime/gufo/gufo-llama-swap.yaml,
 # gufo lancé derrière llama-swap, le modèle du cas préchargé)
 # Cas llama : 27b, flashnext, flashnext-large-ub, deepseek
 #
@@ -145,7 +145,6 @@ modele_gufo() {  # cas -> modèle de gufo-llama-swap.yaml
   case "$1" in
     27b) echo qwen3.8-27b ;;
     flashnext) echo qwen3.8-flash-next ;;
-    deepseek) echo deepseek-v4-flash ;;
     inkling) echo inkling-2-mini ;;
     qwen4) echo qwen4-35b-a3b ;;
     *) echo "cas inconnu : $1" >&2; return 2 ;;

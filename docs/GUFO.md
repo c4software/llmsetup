@@ -42,7 +42,8 @@ la synthèse et ce qui sert au travail courant.
   en partie adaptés de llama.cpp / ggml (MIT, cf. leur
   `THIRD_PARTY_NOTICES.md`) et de ds4 (antirez) pour DeepSeek.
 - Modèles de texte servis ici : Qwen3.8-27B, Qwen3.8-Flash-Next, DeepSeek V4
-  Flash (trois à l'évaluation), Inkling 2 Mini depuis la 0.37.0, Qwen4-35B-A3B
+  Flash (trois à l'évaluation ; DeepSeek retiré le 08/12/2026, gufo 0.41.0
+  ne le proposant plus), Inkling 2 Mini depuis la 0.37.0, Qwen4-35B-A3B
   à l'essai depuis la 0.40.0 (plus de l'audio, de l'image et de la vidéo).
 - Un modèle par processus, pas de routeur, pas de n-gram ; budget de
   raisonnement depuis la 0.18.0 (#524), absent à l'évaluation ; API OpenAI compatible (`timings` au format llama.cpp dans le
@@ -130,9 +131,9 @@ processus sous une même URL. Le runtime gufo le fait toujours :
 llama-swap (v257, épinglé par SHA-256, dans une image dérivée de celle de gufo,
 sans socket docker) écoute sur `:8009` et lance `gufo serve llm` pour le modèle
 demandé (lignes de commande dans `runtime/gufo/gufo-llama-swap.yaml`). Le
-client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `deepseek-v4-flash`
-(IQ2XXS d'antirez, justesse à surveiller), `inkling-2-mini` ou `qwen4-35b-a3b`
-(à l'essai depuis la 0.40.0) par le champ `model`,
+client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `inkling-2-mini` ou
+`qwen4-35b-a3b` (à l'essai depuis la 0.40.0) par le champ `model`
+(`deepseek-v4-flash`, IQ2XXS d'antirez, jusqu'au 08/12/2026),
 comme avec le routeur llama-server du service.
 
 Mesures du 25/09/2026 (relais sans coût, bascules de 31,4 à 70,4 s, premier
@@ -628,7 +629,7 @@ données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
 (défaut `~/llm/gufo-test`, sur silentchuck depuis le 09/10/2026, bigchuck avant), sauf les poids propres
 à gufo, rangés avec le parc dans `~/models/gufo` depuis le 09/10/2026 :
 
-- `./setup-llm.sh --runtime gufo [flashnext|27b|deepseek|inkling|qwen4]` (bascule
+- `./setup-llm.sh --runtime gufo [flashnext|27b|inkling|qwen4]` (bascule
   mémorisée ; `LLM_RUNTIME=gufo ./setup-llm.sh --start [modèle]` pour un essai
   sans rien mémoriser ; `--gufo [modèle]` jusqu'au 09/10/2026) : lance gufo
   derrière llama-swap sur `:8009` à la place du service (modèle préchargé au
@@ -638,7 +639,7 @@ données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
   reprise du modèle préchargé : `--restart [modèle]`, suivi des requêtes :
   `--requetes` (`--gufo-logs`), build seul du routeur : `--routeur-build`.
   Détail du pilotage et des variables dans `runtime/gufo/README.md`.
-- `LLM_RUNTIME=gufo ./setup-llm.sh --setup image|27b|flashnext|deepseek|inkling|qwen4|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all`
+- `LLM_RUNTIME=gufo ./setup-llm.sh --setup image|27b|flashnext|inkling|qwen4|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all`
   (`--gufo-download` jusqu'au 09/10/2026 ; `runtime/gufo/download.sh`) : depuis
   le 17/11/2026, tout ce que gufo propose passe par `gufo model install`, dans
   `~/models/gufo/models/<id>` (révisions de l'extension de l'image épinglée,
@@ -655,7 +656,7 @@ données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
   `~/models/gufo/qwen3.8-27b`). Présents sur bigchuck (191 Go dans
   `~/models/gufo`, `GUFO_DATA/models` avant le 09/10/2026).
 - `runtime/gufo/bench/run.sh gufo|llama <cas>...` : banc HTTP
-  (`bench/mesure.py`). Cas gufo : `27b`, `flashnext`, `deepseek`, `inkling`, `qwen4` ; cas service : `27b`, `flashnext`, `flashnext-large-ub`,
+  (`bench/mesure.py`). Cas gufo : `27b`, `flashnext`, `inkling`, `qwen4` (`deepseek` jusqu'au 08/12/2026) ; cas service : `27b`, `flashnext`, `flashnext-large-ub`,
   `deepseek`.
 - `runtime/gufo/bench/agentic.sh gufo|llama <cas>...` : boucle pi de
   `bench-agentic/`, `PASSES=3`, garde-temps d'une heure.
@@ -702,9 +703,20 @@ depuis d5fd781 et #276, contexte et longueur de génération suivent llama.cpp
 l'échantillonnage suit les profils officiels des modèles (glouton avant), ses
 propres bancs restant en glouton. Les valeurs du tableau visent un usage
 agentique comparable au service ; aucune n'est un réglage interne du moteur.
-Dernière confrontation à la documentation amont : **04/12/2026, v0.40.0**
-(diff de documentation depuis la v0.39.0 et `--help` des deux images comparés
-sur silentchuck) : analyse des lignes de commande réécrite en Rust (clap,
+Dernière confrontation à la documentation amont : **08/12/2026, v0.41.0**
+(diff de documentation depuis la v0.40.0, tronqué à 300 fichiers, complété
+par le CHANGELOG ; poids comparés par les arbres git ; `--help` des deux
+images comparé sur silentchuck) : DeepSeek V4 Flash retiré (#1715, cassant),
+remplacé par DeepSeek V4.1 Flash (`deepseek41`, UD-IQ2_XXS d'Unsloth, 285 Go,
+experts lus sur le SSD ; non repris, choix de l'utilisateur) ; Qwen4 :
+nouvelle tête MTP de Qwen (Unsloth 400b9113, shard 1 changé) et drafter
+DFlash2 installé par défaut et conseillé (#1660, #1755), variante Q8 ajoutée
+(#1679, non prise) ; options de `serve llm` : `--cache-ram-reserve-bytes`
+(#1736, défaut 4 Gio inchangé, non posé), `--expert-cache-bytes` et
+`--stream-experts` (DeepSeek V4.1 seul) ; `--mtp-model` de Qwen4 : le GGUF
+du modèle lui-même s'il porte la tête. Aucun autre défaut changé.
+Précédente, 04/12/2026, v0.40.0 (diff de documentation depuis la v0.39.0 et
+`--help` des deux images comparés sur silentchuck) : analyse des lignes de commande réécrite en Rust (clap,
 #1590, cassant) mais options de `serve llm`, `tts`, `asr` et `image`
 identiques, seule la mise en forme de l'aide change ; Flash-Next : drafter
 DFlash2 d'incoai installé par défaut et conseillé (`--speculative dflash2`),
@@ -723,12 +735,12 @@ version y ajoute la sienne et met cette ligne à jour.
 | `--max-tokens` | non posé (-1, jusqu'à EOS) | -1 depuis #276 (128 avant) | non indiqué | gufo, comme le service (32768 explicite jusqu'au 26/09/2026) |
 | échantillonnage | non posé (profil de gufo) | profil officiel depuis v0.2.0 (#282) ; glouton avant | aucun | gufo depuis v0.2.0 (surchargeable par requête) |
 | `--think` | off | Qwen xhigh, DeepSeek high depuis v0.2.0 (sans avant) | non indiqué | nous (équivalent nothink ; activable par requête côté client) |
-| `--reasoning-budget` | Qwen : 32768, Inkling : 512 (DeepSeek : non posé) | -1 (illimité, depuis v0.18.0 #524) | non indiqué | nous, depuis le 26/11/2026 (surchargeable par `reasoning_budget_tokens`) |
+| `--reasoning-budget` | Qwen : 32768, Inkling : 512 (DeepSeek, retiré le 08/12/2026 : non posé) | -1 (illimité, depuis v0.18.0 #524) | non indiqué | nous, depuis le 26/11/2026 (surchargeable par `reasoning_budget_tokens`) |
 | `--cache-disk` | activé, 16 Gio par modèle (dossier dédié) | désactivé (8 Gio si activé depuis #279) | non utilisé | nous (survit aux bascules et redémarrages ; dossiers dédiés depuis 0.14/0.20/0.30/0.37) |
 | `--cache-disk-staging-bytes` | non posé depuis le 06/11/2026 (8 Gio avant) | ignoré par tout serveur depuis 0.30.0 (#1003) | non utilisé | contournement #259/#279 clos (retiré en 0.14/0.20/0.30) |
 | spéculatif et `--prefill-chunk` | défauts gufo (non posés) | adaptatif (7 tokens max) ; `--prefill-chunk` déprécié et ignoré depuis 0.32.0 (#1095) | défauts gufo | gufo (`--draft-*` dépréciées en 0.34.0, #1124) |
 | `--max-pending-per-client` | non posé (16 depuis 0.9.0, 4 avant) | `--max-pending` (16) depuis v0.9.0 (#467), 4 avant | non indiqué | gufo (derrière llama-swap, toutes les requêtes viennent de 127.0.0.1) |
-| fichiers | 27B UD-Q4_K_XL + DFlash 2 Q4_K_M + mmproj BF16 ; Flash-Next UD-Q4_K_XL + DFlash2 Q4_K_M d'incoai + mmproj BF16 ; DeepSeek IQ2XXS + DSpark ; Inkling UD-Q4_K_XL + DFlash2 Q4_K_M + mmproj BF16 ; Qwen4 UD-Q4_K_XL (tête MTP intégrée) + mmproj BF16 | | poids épinglés de chaque guide | gufo (drafter Q8_0 du parc sur le 27B et sans vision jusqu'au 24/10/2026 ; DSpark sur Inkling jusqu'au 02/12/2026 ; MTP shared Q8_0 sur Flash-Next jusqu'au 04/12/2026) |
+| fichiers | 27B UD-Q4_K_XL + DFlash 2 Q4_K_M + mmproj BF16 ; Flash-Next UD-Q4_K_XL + DFlash2 Q4_K_M d'incoai + mmproj BF16 ; Inkling UD-Q4_K_XL + DFlash2 Q4_K_M + mmproj BF16 ; Qwen4 UD-Q4_K_XL (tête MTP de Qwen du 07/12/2026 intégrée, Unsloth 400b9113) + DFlash2 Q4_K_M de gufo-org + mmproj BF16 | | poids épinglés de chaque guide | gufo (drafter Q8_0 du parc sur le 27B et sans vision jusqu'au 24/10/2026 ; DSpark sur Inkling jusqu'au 02/12/2026 ; MTP shared Q8_0 sur Flash-Next jusqu'au 04/12/2026 ; MTP intégré sur Qwen4 jusqu'au 08/12/2026 ; DeepSeek IQ2XXS + DSpark jusqu'au 08/12/2026) |
 
 Détail des paramètres (l'historique complet de chaque option dans le yaml est
 commenté dans `runtime/gufo/gufo-llama-swap.yaml`) :
@@ -769,7 +781,8 @@ commenté dans `runtime/gufo/gufo-llama-swap.yaml`) :
   un point Flash-Next pèse 1,5 Go (8 Gio n'en garde qu'environ 5 ; passé à
   8 Gio le matin du 26/09/2026, remis à 16 Gio le jour même). Dossiers dédiés
   au passage au cache par composants : `flash-next` (0.14.0, #573),
-  `qwen3.8-27b` (0.20.0, #540), `deepseek-v4-flash` (0.30.0, #1003),
+  `qwen3.8-27b` (0.20.0, #540), `deepseek-v4-flash` (0.30.0, #1003, plus créé
+  depuis le retrait de DeepSeek le 08/12/2026),
   `inkling-2-mini` (0.37.0), `qwen4-35b-a3b` (0.40.0). Depuis la 0.35.0 (#1183) : fins de réponse écrites
   (52 écritures sur une série du 27B, 0 avant ; règle des 2048 tokens pour le
   prompt seul), éviction par lignée, historique `v2/uses` compté dans les
@@ -836,11 +849,12 @@ la série qui l'a vu. `remesure.sh` le fait par défaut ; un appel direct à
 3. **Contournements encore utiles ?** (lecture) : `ttl: 60` sur la
    transcription (#272, pour Qwen-Image au défaut du runtime depuis v0.2.0 ;
    retiré des voix le 25/10/2026), `capabilities.context` de llama-swap, GGUF
-   refusés (Flash-Next Signal en `IQ4_NL`, DeepSeek UD-IQ3_XXS). (Le staging
-   8 Gio de DeepSeek a été retiré avec la 0.30.0.)
+   refusés (Flash-Next Signal en `IQ4_NL` ; DeepSeek UD-IQ3_XXS jusqu'au
+   retrait de DeepSeek le 08/12/2026). (Le staging 8 Gio de DeepSeek a été
+   retiré avec la 0.30.0.)
 4. **Questions à l'utilisateur**, avant tout changement : monter de version
-   ou non ; quels modèles remesurer (DeepSeek n'est plus remesuré par défaut
-   depuis le 28/09/2026, seulement sur demande) ; chaque réglage ou
+   ou non ; quels modèles remesurer (DeepSeek n'était plus remesuré par
+   défaut depuis le 28/09/2026, et n'est plus servi depuis le 08/12/2026) ; chaque réglage ou
    contournement que les étapes 2 et 3 proposent de changer ; la machine
    est-elle libre (les bancs coupent le service et gufo d'usage réel).
 5. **Appliquer ce qui a été accepté** : la ligne de `runtime/gufo/IMAGE`
