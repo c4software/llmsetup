@@ -347,6 +347,7 @@ détaillées sous le tableau.
 | v0.38.1 (`512920a`) | 30/11/2026 | montée (0.38.0 comprise) | Flash-Next décode solo (#1459, #1433, #1453 : agentique 76,9 t/s), Inkling (#1415, #1500, #1427, #1451, #1528), correctifs cache (#1444 à #1490), 27B prefill +7 % ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.39.0 (`ca42c17`) | 02/12/2026 | montée le 02/12 | Inkling 2 Mini passé au drafter DFlash2 d'incoai (#1527, +14 % prose, +11 % agentique à 87,1 t/s), correctifs cache/serveur (#1549, #1551, #1472, #1486, #1465), CLI/client HTTP Rust ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.40.0 (`37f2000`) | 04/12/2026 | montée le 04/12 | Flash-Next passé au drafter DFlash2 d'incoai (#1550, décode agentique 82,4 t/s contre 75,7 en MTP, temps mur +5 %), **Qwen4-35B-A3B ajouté** (#1614, agentique 90,8 t/s, 16/16), prefill d'Inkling +20 à +26 % (#1589), lignes de commande analysées par clap (#1590, options identiques) ; sans entrée dans le journal, **détail ci-dessous** |
+| v0.41.0 (`06aea4c`) | 08/12/2026 | montée le 08/12 | Qwen4-35B-A3B en DFlash2 avec la nouvelle tête MTP de Qwen (#1660, #1755 ; agentique 126,2 t/s contre 90,8, soit +39 %, 16/16), **DeepSeek V4 Flash retiré** (#1715, V4.1 Flash non repris), `--cache-ram-reserve-bytes` (#1736, non posée) ; Flash-Next et Inkling 16/16, sans régression ; **détail ci-dessous** |
 
 #### Versions sans entrée dans le journal
 
@@ -500,6 +501,17 @@ détaillées sous le tableau.
   32,9 s ; agentique 16/16, 90,8 t/s, acceptance 59,7 %, 68,3 s, reprise
   93,0 % (cache froid), le plus rapide en décode agentique des quatre LLM.
   Réglages changés : drafter de Flash-Next, Qwen4 ajouté.
+- **v0.41.0 (`06aea4c`, 08/12/2026, montée le 08/12)** : Qwen4-35B-A3B :
+  nouvelle tête MTP de Qwen (Unsloth 400b9113) et drafter DFlash2 de
+  gufo-org (#1660, #1755), **adopté** sans A/B (choix de l'utilisateur) ;
+  `gufo model update` ne rajoute pas ce drafter à une installation 0.40.0,
+  `model install --component dflash2` le fait. **DeepSeek V4 Flash retiré**
+  (#1715, cassant), V4.1 Flash non repris (choix de l'utilisateur). Option
+  `--cache-ram-reserve-bytes` (#1736, non posée). Flash-Next, Inkling et
+  Qwen4 remesurés, 16/16 partout ; Qwen4 : décode agentique 126,2 t/s contre
+  90,8, soit +39 %, temps mur 46,4 s contre 68,3, prefill à 52k +11 % ;
+  Flash-Next et Inkling sans régression. Détail dans le journal
+  (« Release v0.41.0 »).
 
 ## Table n-gram de Flash-Next (06/11/2026)
 

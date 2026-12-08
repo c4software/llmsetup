@@ -105,7 +105,33 @@ Cible retirée de `runtime/gufo/download.sh` :
         "$DL/DeepSeek-V4-Flash-DSpark-support-0731.gguf" ;;
 ```
 
-Remesure (Flash-Next, Inkling, Qwen4) : à venir.
+**Remesure** (silentchuck, `remesure.sh flashnext inkling qwen4`, 18:42 à
+18:56, journaux dans `resultats/agentic/2026-12-08-1842-0.41.0/`), une
+série, 16/16 partout, pas de boucle, sanity OK, aucun `capture_refused` ni
+refus de staging, valeurs moteur, contre la 0.40.0 (entre parenthèses).
+**Qwen4** (DFlash2 et nouvelle tête, contre MTP et ancienne tête) :
+aiguilles à 6,5k et 52k justes, cache au tour 2 100 % ; prefill à 52k
+3 312 t/s (2 992), soit +11 %, à 6,5k 3 256 à 3 282 (3 001 à 3 011), court
+3 216 à 3 283 (2 643 à 3 009) ; décode en code 196,5 à 198,8 (132,6 à
+136,7), soit +45 %, en prose 150,6 à 156,1 (94,9 à 96,8), soit +59 % ;
+mémoire 53 004 Mio (51 906), chargement 24,0 s (32,9) ; agentique 126,2
+t/s (90,8), soit +39 %, acceptance 78,3 % (59,7), 46,4 s (68,3), soit
+-32 %, pour 4 721 tokens générés (5 239), reprise 93,1 %. **Flash-Next** :
+prefill à 52k 1 879 t/s (1 866), court 1 691 à 1 700 (1 663 à 1 672),
+décode en code 109,3 à 109,4 (103,0 à 111,0) ; mémoire 109 126 Mio
+(109 683) ; chargement 113,2 s (85,9), sans doute avec la construction de
+l'image du routeur, premier lancement après la montée ; agentique 76,9 t/s
+(82,4), acceptance 85,2 % (84,9), 63,3 s (66,6) pour 3 757 tokens générés
+(4 293) : temps mur meilleur, débit moindre sur des réponses plus
+courtes, pas une régression. **Inkling** : prefill à 39k 2 525 t/s
+(2 518), court 2 534 à 2 653 (2 515 à 2 646), décode en prose 79,0 à 79,8
+(80,4 à 82,7), en code 126 à 139 (103 à 133) ; mémoire 51 276 Mio
+(51 553), chargement 22,3 s (20,8) ; agentique 88,9 t/s (82,9),
+acceptance 76,1 % (75,0), 93,8 s (137,4) pour 7 397 tokens générés
+(10 099, dont le contournement par `sed` de la 0.40.0) ; aiguilles et
+`cache_t2` toujours KO « dans la réflexion seule » (budget de 60 tokens,
+comme en 0.39.0 et 0.40.0). Service relancé : Flash-Next préchargé,
+`/v1/models` sans `deepseek-v4-flash`.
 
 ## Flash-Next seul à 3 sessions, le 27B, DeepSeek et Inkling à 2 ; omp et ses sous-agents restent sur Flash-Next (26/11/2026)
 

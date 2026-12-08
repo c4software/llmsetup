@@ -435,6 +435,11 @@ models:
   # t/s, en prose 95 à 97 ; 51 906 Mio ; chargement 32,9 s. Agentique :
   # 16/16 (appels d'outils corrects malgré la note de QUALITY.md), 90,8 t/s,
   # acceptance 59,7 %, 68,3 s (Flash-Next 66,6), cache froid.
+  # Mesuré le 08/12/2026 (silentchuck, 0.41.0, DFlash2 et nouvelle tête ;
+  # valeurs moteur) : justesse OK ; prefill 3 312 t/s à 52k (+11 %), 3 256 à
+  # 3 282 à 6,5k ; décode en code 197 à 199 t/s (+45 %), en prose 151 à 156
+  # (+59 %) ; 53 004 Mio ; chargement 24,0 s. Agentique : 16/16, 126,2 t/s
+  # (+39 %), acceptance 78,3 %, 46,4 s (-32 %), cache froid.
   "qwen4-35b-a3b":
     name: "Qwen4-35B-A3B (gufo, DFlash2)"
     cmd: >-
