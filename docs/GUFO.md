@@ -219,6 +219,7 @@ Completions et Responses que rien en amont ne porte, abandonnée le
 
 | Ticket | Sujet | État (date de chaque constat dans la colonne) |
 |---|---|---|
+| #1810 | Mode spéculatif `dmtp` : la tête MTP propose le premier token, DFlash2 la suite, une seule vérification ; fork de WojciechLyskawa, Qwen4 Q4 : 98,7 → 122,0 t/s en code court, 68,4 → 87,8 à 16k (non reproduit sur main), ouvert le 08/12 | Suivi à la demande de l'utilisateur (08/12) : c'est l'acceptance qui limite Qwen4 en usage réel (3,4 à 3,8 tokens par étape, détail v0.41.0 dans « Versions : synthèse ») ; à regarder à chaque montée, remesure de Qwen4 s'il est livré |
 | #1066 | Capacités d'extension (musique, bruitage vidéo, post-traitement, **upscale Real-ESRGAN** `POST /v1/images/upscale`), par D3rPapts, ouverte le 06/11 | Suivie (08/11) ; extension `upscale` (0.1.0) au registre le 17/11 (`gufo-extension#12`), capacité `image_upscale` sans avis au 18/11 ; ni essai ni réponse (choix du 17/11, maintenu le 18/11) |
 
 Détail sur #1066 :
@@ -512,6 +513,23 @@ détaillées sous le tableau.
   90,8, soit +39 %, temps mur 46,4 s contre 68,3, prefill à 52k +11 % ;
   Flash-Next et Inkling sans régression. Détail dans le journal
   (« Release v0.41.0 »).
+  **Usage réel** (silentchuck, 08/12/2026, 234 requêtes d'une session
+  agentique sur 5 h, journal du conteneur `gufo-8009`, contexte de 6k à
+  344k) : décode **88 t/s en médiane par requête** (moyenne 94, 78 % des
+  requêtes sous 100 t/s ; c'est ce que montre l'histogramme de llama-swap),
+  101 t/s pondéré par le temps de génération. Les 126,2 t/s du banc ne valent
+  qu'à contexte court. Acceptance 77 %, comme au banc ; c'est le nombre de
+  tokens par étape qui fait l'écart : 3,4 à 3,8 contre 4,46 dans les mesures
+  de gufo (BENCHMARKS.md amont, 07/12, greedy, 134,6 t/s), parce que le
+  service échantillonne (température 0,7, presence_penalty 1,5) et que les
+  réponses agentiques ressemblent au cas « résumé » de gufo plus qu'au cas
+  « code ». Durée d'une étape : 33,6 ms sous 64k (gufo : environ 33 ms),
+  35,1 ms de 64k à 256k, 39,1 ms au-delà (+16 %, profondeur que gufo ne
+  mesure pas, il s'arrête à 56k). Requêtes de moins de 100 tokens : 81 t/s
+  en médiane. Cache : 233 requêtes sur 234 en mémoire. Rien à régler côté
+  configuration (décision du 08/12/2026) : la tête MTP intégrée ne gagne,
+  selon gufo, que sur les résumés à long contexte ; l'amélioration attendue
+  est `dmtp` (#1810, « À surveiller »).
 
 ## Table n-gram de Flash-Next (06/11/2026)
 
