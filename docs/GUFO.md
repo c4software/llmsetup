@@ -511,7 +511,12 @@ détaillées sous le tableau.
   `--cache-ram-reserve-bytes` (#1736, non posée). V4.1 Flash finalement
   ajouté le 09/12/2026 (choix de l'utilisateur : DSpark, 262144 de
   contexte, 1 session, cache d'experts plafonné pour garder voix et
-  transcription), non mesuré à l'ajout. Flash-Next, Inkling et
+  transcription). Mesuré le 09/12 : justesse OK, agentique 16/16 ; A/B du
+  plafond 90 contre 80 Gio : décode agentique 29,4 t/s contre 21,9 à 24,5,
+  61,5 s par passe contre ~82, 118 427 Mio contre ~108 900 ; 90 Gio retenu
+  (choix de l'utilisateur, cohabitation avec voix et transcription non
+  vérifiée, ~9 Gio restants). Décode limité par la latence du SSD (2,2 à
+  3,8 Go/s lus). Détail dans le commentaire du yaml. Flash-Next, Inkling et
   Qwen4 remesurés, 16/16 partout ; Qwen4 : décode agentique 126,2 t/s contre
   90,8, soit +39 %, temps mur 46,4 s contre 68,3, prefill à 52k +11 % ;
   Flash-Next et Inkling sans régression. Détail dans le journal
@@ -773,7 +778,7 @@ version y ajoute la sienne et met cette ligne à jour.
 | `--cache-disk-staging-bytes` | non posé depuis le 06/11/2026 (8 Gio avant) | ignoré par tout serveur depuis 0.30.0 (#1003) | non utilisé | contournement #259/#279 clos (retiré en 0.14/0.20/0.30) |
 | spéculatif et `--prefill-chunk` | défauts gufo (non posés) | adaptatif (7 tokens max) ; `--prefill-chunk` déprécié et ignoré depuis 0.32.0 (#1095) | défauts gufo | gufo (`--draft-*` dépréciées en 0.34.0, #1124) |
 | `--max-pending-per-client` | non posé (16 depuis 0.9.0, 4 avant) | `--max-pending` (16) depuis v0.9.0 (#467), 4 avant | non indiqué | gufo (derrière llama-swap, toutes les requêtes viennent de 127.0.0.1) |
-| fichiers | 27B UD-Q4_K_XL + DFlash 2 Q4_K_M + mmproj BF16 ; Flash-Next UD-Q4_K_XL + DFlash2 Q4_K_M d'incoai + mmproj BF16 ; Inkling UD-Q4_K_XL + DFlash2 Q4_K_M + mmproj BF16 ; Qwen4 UD-Q4_K_XL (tête MTP de Qwen du 07/12/2026 intégrée, Unsloth 400b9113) + DFlash2 Q4_K_M de gufo-org + mmproj BF16 ; DeepSeek V4.1 Flash UD-IQ2_XXS (Unsloth dfcee0ec, table Engram Q5_K) + DSpark Q2_K/Q4_K de Lucebox + mmproj BF16, cache d'experts plafonné à 80 Gio (`--expert-cache-bytes`, provisoire) | | poids épinglés de chaque guide | gufo (drafter Q8_0 du parc sur le 27B et sans vision jusqu'au 24/10/2026 ; DSpark sur Inkling jusqu'au 02/12/2026 ; MTP shared Q8_0 sur Flash-Next jusqu'au 04/12/2026 ; MTP intégré sur Qwen4 jusqu'au 08/12/2026 ; DeepSeek IQ2XXS + DSpark jusqu'au 08/12/2026) |
+| fichiers | 27B UD-Q4_K_XL + DFlash 2 Q4_K_M + mmproj BF16 ; Flash-Next UD-Q4_K_XL + DFlash2 Q4_K_M d'incoai + mmproj BF16 ; Inkling UD-Q4_K_XL + DFlash2 Q4_K_M + mmproj BF16 ; Qwen4 UD-Q4_K_XL (tête MTP de Qwen du 07/12/2026 intégrée, Unsloth 400b9113) + DFlash2 Q4_K_M de gufo-org + mmproj BF16 ; DeepSeek V4.1 Flash UD-IQ2_XXS (Unsloth dfcee0ec, table Engram Q5_K) + DSpark Q2_K/Q4_K de Lucebox + mmproj BF16, cache d'experts plafonné à 90 Gio (`--expert-cache-bytes`, 80 Gio le jour de l'ajout) | | poids épinglés de chaque guide | gufo (drafter Q8_0 du parc sur le 27B et sans vision jusqu'au 24/10/2026 ; DSpark sur Inkling jusqu'au 02/12/2026 ; MTP shared Q8_0 sur Flash-Next jusqu'au 04/12/2026 ; MTP intégré sur Qwen4 jusqu'au 08/12/2026 ; DeepSeek IQ2XXS + DSpark jusqu'au 08/12/2026) |
 
 Détail des paramètres (l'historique complet de chaque option dans le yaml est
 commenté dans `runtime/gufo/gufo-llama-swap.yaml`) :

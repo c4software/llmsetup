@@ -481,12 +481,21 @@ models:
   # qui, par défaut, prend toute la mémoire que les sessions laissent
   # (123 Gio au pic chez gufo, BENCHMARKS.md). --expert-cache-bytes le
   # plafonne (choix de l'utilisateur, 09/12/2026) pour laisser la voix et la
-  # transcription, groupes persistants, se charger à côté. 80 Gio
-  # (85899345920) : valeur PROVISOIRE, pour un total proche de Flash-Next
-  # (~100 Gio, qui laisse voix et transcription tenir), à ajuster sur la
-  # mémoire mesurée au premier chargement. Un cache plus petit ralentit le
-  # décode (plus de lectures SSD) ; les premières requêtes d'un serveur neuf
-  # sont plus lentes, le temps que le cache se remplisse.
+  # transcription, groupes persistants, se charger à côté. 90 Gio
+  # (96636764160) depuis le 09/12/2026 (choix de l'utilisateur, sur l'A/B
+  # ci-dessous ; 80 Gio, première valeur, avant). Il ne laisse que ~9 Gio,
+  # à peu près ce que pèsent voix et transcription : leur cohabitation avec
+  # DeepSeek n'a PAS été vérifiée (choix de l'utilisateur). Les premières
+  # requêtes d'un serveur neuf sont plus lentes, le temps que le cache se
+  # remplisse (sanity à 5 à 7 t/s juste après le chargement).
+  # Poids denses résidents : 7,04 Gio. Au chargement, gufo remplit le cache
+  # depuis son classement intégré (8 420 experts sur 8 442 classés à 80 Gio,
+  # 23 s) ; le modèle en compte davantage, le reste vient du SSD à la demande.
+  # Mesuré le 09/12/2026 (silentchuck, NVMe Kingston OM8TAP42048K1) : 97,8 à
+  # 98,5 % des experts routés trouvés en cache, 50 à 120 Mio lus par token
+  # (moitié préchargée), 27 à 43 ms d'attente disque par token à 80 Gio ;
+  # 2,2 à 3,8 Go/s lus en décode, 10 000 à 15 000 lectures/s de ~240 Ko : le
+  # décode est limité par la latence du SSD, pas par son débit.
   # Contexte 262144 et 1 session (GUFO_SESSIONS_DEEPSEEK, défaut 1 ; choix de
   # l'utilisateur, 09/12/2026) : la mémoire laissée par les sessions va au
   # cache d'experts ; une seconde session lui en prendrait. Natif : 1 048 576.
@@ -503,14 +512,30 @@ models:
   # sur du texte répétitif ; 81,8 t/s au total à 8 utilisateurs en AR ; prêt
   # en 23,5 s à froid. Seules les 140 dernières positions d'un prompt
   # passent par les couches du décodeur, comme le moteur de DeepSeek
-  # (QUALITY.md de gufo mesure l'écart). Non mesuré ici à l'ajout.
+  # (QUALITY.md de gufo mesure l'écart).
+  # Mesuré le 09/12/2026 (silentchuck, 0.41.0, remesure.sh deepseek ; valeurs
+  # moteur ; cache d'experts 80 Gio) : justesse OK (sanity, aiguilles à 5k et
+  # 42k, cache au tour 2 100 %) ; prefill 1 172 t/s à 42k ; décode --bench
+  # 26,0 à 26,6 t/s (22,0 au premier passage, cache froid), en code 33,5 à
+  # 37,0 ; 108 115 Mio ; chargement 151 s (179 s au tout premier, fichiers
+  # froids). Agentique : 16/16, 24,5 t/s, acceptance 93,6 %, ~80 s par passe
+  # (somme des médianes par scénario), 90 % du prompt repris.
+  # A/B du plafond le même jour (90 puis 80 Gio, remesure.sh complet chacun,
+  # GUFO_DATA/resultats/ab-ds41-cache-2026-12-09) : à 90 Gio, décode
+  # agentique 29,4 t/s contre 21,9 (24,5 à la série précédente), soit +20 à
+  # +34 %, 61,5 s par passe contre 84,4 (80,1) ; --bench 30,5 à 32,7 t/s
+  # contre 16,1 à 25,6, en code 44,7 à 45,0 contre 26,9 à 36,2, prefill à
+  # 42k 1 213 contre 690 (1 172) ; 80 Gio varie beaucoup d'un passage à
+  # l'autre, 90 reste au-dessus. Lecture SSD moyenne égale (2,37 contre
+  # 2,41 Go/s) : moins d'octets par token, pas un disque plus rapide.
+  # Mémoire 118 427 Mio contre 108 954. 16/16 des deux côtés.
   "deepseek-v4.1-flash":
     name: "DeepSeek V4.1 Flash (gufo, UD-IQ2_XXS, DSpark)"
     cmd: >-
       ${gufo} --served-model-name deepseek-v4.1-flash --context 262144 --sessions ${env.GUFO_SESSIONS_DEEPSEEK}
       --cache-disk ${env.GUFO_CACHE}/deepseek-v4.1-flash --cache-disk-bytes 17179869184
       --model ${env.MODELS_BASE}/gufo/models/deepseek41/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf
-      --expert-cache-bytes 85899345920
+      --expert-cache-bytes 96636764160
       --speculative dspark
       --dspark-model ${env.MODELS_BASE}/gufo/models/deepseek41/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf
       --mmproj ${env.MODELS_BASE}/gufo/models/deepseek41/mmproj-BF16.gguf
