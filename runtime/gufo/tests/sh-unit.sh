@@ -131,7 +131,7 @@ _run_svc() {  # $1 = appel bash ; $2 = env supplémentaire ; stdin fermé
 #     et ne laisse aucune variable ; gufo-llama-swap.yaml est cohérent.
 GENV="$(_run_svc 'generate_gufo_env qwen3.8-flash-next')"
 for attendu in "GUFO_PRECHARGE=qwen3.8-flash-next" "COMPOSE_PROJECT_NAME=gufo" "GUFO_CONTENEUR=gufo-8009" \
-               "GUFO_RESTART=unless-stopped" "GUFO_PORT=8009" "GUFO_SESSIONS=2" "GUFO_SESSIONS_FLASHNEXT=3" \
+               "GUFO_RESTART=unless-stopped" "GUFO_PORT=8009" "GUFO_SESSIONS=2" "GUFO_SESSIONS_FLASHNEXT=3" "GUFO_SESSIONS_DEEPSEEK=1" \
                "GUFO_CACHE=$SVC/home/.local/state/llm-setup/gufo-cache" \
                "GID_RENDER=303" "GID_VIDEO=986" "SVC_UID=$(id -u)" \
                "GUFO_SWAP_CONFIG=$SVC/repo/runtime/gufo/gufo-llama-swap.yaml"; do
@@ -200,7 +200,7 @@ fi
 # gufo-llama-swap.yaml : chaque modèle porte le même nom que son
 # --served-model-name (sinon gufo répond 404), ne retire plus stop ni
 # stop_sequences (gérés par gufo depuis #260), pose ses --sessions (GUFO_SESSIONS, Flash-Next
-# GUFO_SESSIONS_FLASHNEXT), annonce le --context de sa ligne de commande (capabilities.context, lu
+# GUFO_SESSIONS_FLASHNEXT, DeepSeek GUFO_SESSIONS_DEEPSEEK), annonce le --context de sa ligne de commande (capabilities.context, lu
 # par le proxy), ses niveaux de réflexion (metadata.reasoning_efforts, parmi ceux du
 # proxy), ne pointe que sous le parc (MODELS_BASE, dont MODELS_BASE/gufo) ; groupe exclusif ; chaque
 # nom court de runtime.sh existe ; llama-swap épinglé par somme.
@@ -218,6 +218,7 @@ for m in $GUFO_LLM; do
   bloc="$(bloc_de "$m")"
   LSY_CTX="$(grep -oE -- '--context [0-9]+' <<<"$bloc" | head -1 | cut -d' ' -f2)"
   LSY_SES='${env.GUFO_SESSIONS}'; [[ $m == qwen3.8-flash-next ]] && LSY_SES='${env.GUFO_SESSIONS_FLASHNEXT}'
+  [[ $m == deepseek-v4.1-flash ]] && LSY_SES='${env.GUFO_SESSIONS_DEEPSEEK}'
   if grep -qE -- "--served-model-name $m( |\$)" <<<"$bloc" && ! grep -q 'stripParams' <<<"$bloc" \
      && [[ -n "$LSY_CTX" ]] && grep -qE "^      context: $LSY_CTX$" <<<"$bloc" \
      && [[ $(grep -oF -- "--sessions $LSY_SES" <<<"$bloc" | wc -l) -eq 1 ]] && [[ $(grep -c -- '--sessions' <<<"$bloc") -eq 1 ]] \
@@ -478,7 +479,7 @@ fi
 : > "$SVC/etat/docker.log"
 if out="$(env -i HOME="$SVC/home" PATH="$SVC/bin:/usr/bin:/bin" MODELS_BASE="$DLP" bash "$RT_DIR/download.sh" all 2>&1 </dev/null)"; then
   ordre="$(sed -nE 's/^pull .*/image/p; s/^run .* model install (.*)/\1/p; s/^hf download ([^ ]+).*/\1/p' "$SVC/etat/docker.log" | tr '\n' ' ')"
-  attendu="image qwen27-q4 flash-next-q4 --component dflash --component mtp inkling-2-mini qwen4-35b-a3b-q4 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic "
+  attendu="image qwen27-q4 flash-next-q4 --component dflash --component mtp inkling-2-mini qwen4-35b-a3b-q4 deepseek41 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic "
   if [[ "$ordre" == "$attendu" ]] && grep -qx "pull $(<"$RT_DIR/IMAGE")" "$SVC/etat/docker.log" \
      && ! grep '^hf download' "$SVC/etat/docker.log" | grep -qvE -- '--revision [0-9a-f]{40}' \
      && grep -q '"a.weight"' "$DLP/gufo/Qwen-Image-2.1-heretic/text_encoder/model.safetensors.index.json" \

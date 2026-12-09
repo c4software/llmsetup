@@ -32,6 +32,7 @@ export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup 27b             # Qwen3.8-27B (déjà là si le service est installé), drafter DFlash 2 Q4_K_M et mmproj
 ./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DFlash2 et mmproj (18,6 Go), si voulu
 ./setup-llm.sh --setup qwen4           # Qwen4-35B-A3B UD-Q4_K_XL (tête MTP incluse), drafter DFlash2 et mmproj (37,4 Go), si voulu
+./setup-llm.sh --setup deepseek        # DeepSeek V4.1 Flash UD-IQ2_XXS (table Engram comprise), DSpark et mmproj (306,4 Go), si voulu
 ./setup-llm.sh --setup tts             # synthèse vocale, trois variantes (13,5 Go), si voulu
 ./setup-llm.sh --setup asr             # transcription (4,7 Go), si voulu
 ./setup-llm.sh --setup qwen-image      # génération d'images (33 Go, licence non commerciale), si voulu
@@ -60,7 +61,8 @@ Le démarrage passe par le pilotage commun (`lib/svc.sh`,
 
 gufo démarre **toujours derrière llama-swap** (la voie que gufo recommande) :
 le client choisit `qwen3.8-27b`, `qwen3.8-flash-next`,
-`inkling-2-mini` ou `qwen4-35b-a3b` (gufo 0.40.0, à l'essai) par le champ `model` (noms distincts des sections du service ;
+`inkling-2-mini`, `qwen4-35b-a3b` (gufo 0.40.0, à l'essai) ou `deepseek-v4.1-flash`
+(gufo 0.41.0, depuis le 09/12/2026, experts lus sur le SSD) par le champ `model` (noms distincts des sections du service ;
 `deepseek-v4-flash` retiré le 08/12/2026 avec gufo 0.41.0, qui ne le propose plus),
 et llama-swap arrête un gufo pour lancer l'autre. Un seul LLM est chargé à la
 fois ; l'argument de `--start` ne choisit que le modèle préchargé (Flash-Next
@@ -156,7 +158,8 @@ Le reste est hors du dépôt et hors de `~/models`, dans `GUFO_DATA`, par défau
 Variables : `GUFO_DATA`, `GUFO_CACHE`, `MODELS_BASE` (téléchargement seul),
 `GUFO_IMAGE`, `GUFO_SESSIONS` (27B, Inkling et Qwen4, défaut 2 ; `SESSIONS`
 pour les bancs, défaut 1), `GUFO_SESSIONS_FLASHNEXT` (défaut 3 ; `SESSIONS`
-aussi pour les bancs), `PASSES` (banc agentique). Les bancs posent eux-mêmes
+aussi pour les bancs), `GUFO_SESSIONS_DEEPSEEK` (défaut 1 ; `SESSIONS` aussi
+pour les bancs), `PASSES` (banc agentique). Les bancs posent eux-mêmes
 `GUFO_PROJET=gufo-banc`, `GUFO_CONTENEUR=gufo-banc`, `GUFO_RESTART=no` et leur
 `.env` ; `GUFO_IMAGE` et `GUFO_PRECHARGE` ne valent jamais pour le service
 relancé.

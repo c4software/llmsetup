@@ -42,7 +42,7 @@
 #                                                  « chaud ») ; sinon il est vidé
 #                                                  avant chaque cas
 #
-# Cas gufo : 27b, flashnext, inkling, qwen4 (modèles de runtime/gufo/gufo-llama-swap.yaml,
+# Cas gufo : 27b, flashnext, inkling, qwen4, deepseek (modèles de runtime/gufo/gufo-llama-swap.yaml,
 # gufo lancé derrière llama-swap, le modèle du cas préchargé)
 # Cas llama : 27b, flashnext, flashnext-large-ub, deepseek
 #
@@ -70,7 +70,7 @@ PORT=8009
 # réel (ils sont exclusifs), sans redémarrage automatique, avec projet,
 # conteneur et .env séparés de ceux de l'usage réel.
 export GUFO_DATA GUFO_PORT=$PORT GUFO_RESTART=no GUFO_SESSIONS="${SESSIONS:-1}" \
-  GUFO_SESSIONS_FLASHNEXT="${SESSIONS:-1}" \
+  GUFO_SESSIONS_FLASHNEXT="${SESSIONS:-1}" GUFO_SESSIONS_DEEPSEEK="${SESSIONS:-1}" \
   GUFO_PROJET=gufo-banc GUFO_CONTENEUR=gufo-banc GUFO_ENV_FILE="$GUFO_DATA/banc.env"
 # Cache disque propre au banc (02/12/2026) : le banc écrivait dans celui de
 # l'usage réel (run.sh y laissait ses prompts aléatoires juste avant la
@@ -95,7 +95,7 @@ LLAMA_LANCE=0
 #   llama  le runtime llama-cpp-rocm-strix, pour les cas « llama ».
 # GUFO_IMAGE et GUFO_PRECHARGE aussi : un banc lancé sur une image de test
 # (GUFO_IMAGE=…) relançait sinon le service d'usage réel sur elle, .env compris.
-SANS_BANC=(env -u LLM_RUNTIME -u GUFO_PORT -u GUFO_RESTART -u GUFO_SESSIONS -u GUFO_SESSIONS_FLASHNEXT
+SANS_BANC=(env -u LLM_RUNTIME -u GUFO_PORT -u GUFO_RESTART -u GUFO_SESSIONS -u GUFO_SESSIONS_FLASHNEXT -u GUFO_SESSIONS_DEEPSEEK
            -u GUFO_PROJET -u GUFO_CONTENEUR -u GUFO_ENV_FILE -u GUFO_SWAP_CONFIG
            -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_CACHE)
 banc()  { LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
@@ -147,6 +147,7 @@ modele_gufo() {  # cas -> modèle de gufo-llama-swap.yaml
     flashnext) echo qwen3.8-flash-next ;;
     inkling) echo inkling-2-mini ;;
     qwen4) echo qwen4-35b-a3b ;;
+    deepseek) echo deepseek-v4.1-flash ;;
     *) echo "cas inconnu : $1" >&2; return 2 ;;
   esac
 }

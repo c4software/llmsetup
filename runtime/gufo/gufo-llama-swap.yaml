@@ -10,6 +10,8 @@
 #     jusqu'à son retrait le 08/12/2026, 27B ~45 Gio, Qwen-Image 33 Go de
 #     poids BF16, 124 Gio en tout) ;
 #     Inkling 2 Mini (~30 Gio annoncés) y est aussi, par choix, du 26/11/2026 ;
+#     DeepSeek V4.1 Flash depuis le 09/12/2026 (cache d'experts plafonné,
+#     voir son bloc) ;
 #   - « voix » : les trois variantes de Qwen3-TTS, une à la fois, à côté du
 #     gros modèle, jamais déchargées par lui ni sur inactivité (ttl de 60 s
 #     retiré le 25/10/2026, voir Qwen3-TTS plus bas ; gufo-org/gufo#272) ;
@@ -40,7 +42,10 @@
 #                         car capabilities.context doit lui rester égal
 #   --sessions N          posé par modèle depuis le 26/11/2026 (dans la macro
 #                         avant). GUFO_SESSIONS, 2 par défaut, pour le 27B,
-#                         DeepSeek et Inkling ; GUFO_SESSIONS_FLASHNEXT, 3
+#                         DeepSeek V4 (jusqu'au 08/12/2026) et Inkling ;
+#                         GUFO_SESSIONS_DEEPSEEK, 1 par défaut, pour DeepSeek
+#                         V4.1 Flash (09/12/2026, voir son bloc) ;
+#                         GUFO_SESSIONS_FLASHNEXT, 3
 #                         par défaut, pour Flash-Next, seul modèle d'omp et de
 #                         ses sous-agents (choix de l'utilisateur, 26/11/2026 :
 #                         les autres à 3 de cette date au 25/11, voir le bloc
@@ -149,6 +154,9 @@
 #                         non repris : choix de l'utilisateur) ; son dossier
 #                         n'est plus créé, l'ancien reste sur l'hôte.
 #                         Section archivée dans docs/HISTORIQUE-GUFO.md.
+#                         DeepSeek V4.1 Flash (0.41.0, 09/12/2026) suit la
+#                         même règle : GUFO_CACHE/deepseek-v4.1-flash (créé
+#                         par runtime.sh), 16 Gio, sans staging.
 #                         Inkling 2 Mini (0.37.0) suit la même règle dès son
 #                         ajout : GUFO_CACHE/inkling-2-mini (créé par
 #                         runtime.sh), 16 Gio, sans staging.
@@ -458,6 +466,63 @@ models:
     metadata:
       reasoning_efforts: [none, low, high, xhigh]
 
+  # DeepSeek V4.1 Flash 1017 (DeepSeek, MIT ; MoE, texte et images) : dans
+  # l'image depuis gufo 0.41.0 (extension deepseek41flash 0.7.0, #1640), qui
+  # retire la V4 (#1715). Refusé le 08/12/2026, ajouté le 09/12/2026 à la
+  # demande de l'utilisateur. Seuls fichiers acceptés par gufo (--setup
+  # deepseek, « gufo model install deepseek41 »,
+  # MODELS_BASE/gufo/models/deepseek41, 306,4 Go) : Unsloth dfcee0ec
+  # UD-IQ2_XXS en 6 shards, drafter DSpark Q2_K/Q4_K de Lucebox ba58445f
+  # (4,6 Gio) et mmproj BF16. Le sixième shard est la table Engram Q5_K
+  # (126 Gio), une mémoire n-gram dont le modèle lit quelques lignes par
+  # token : gufo les lit sur le SSD, elle ne prend pas de mémoire.
+  # Mémoire : la dorsale (154 Gio) ne tient pas dans 128 Gio. gufo garde les
+  # poids denses résidents et lit les experts routés sur le SSD dans un cache
+  # qui, par défaut, prend toute la mémoire que les sessions laissent
+  # (123 Gio au pic chez gufo, BENCHMARKS.md). --expert-cache-bytes le
+  # plafonne (choix de l'utilisateur, 09/12/2026) pour laisser la voix et la
+  # transcription, groupes persistants, se charger à côté. 80 Gio
+  # (85899345920) : valeur PROVISOIRE, pour un total proche de Flash-Next
+  # (~100 Gio, qui laisse voix et transcription tenir), à ajuster sur la
+  # mémoire mesurée au premier chargement. Un cache plus petit ralentit le
+  # décode (plus de lectures SSD) ; les premières requêtes d'un serveur neuf
+  # sont plus lentes, le temps que le cache se remplisse.
+  # Contexte 262144 et 1 session (GUFO_SESSIONS_DEEPSEEK, défaut 1 ; choix de
+  # l'utilisateur, 09/12/2026) : la mémoire laissée par les sessions va au
+  # cache d'experts ; une seconde session lui en prendrait. Natif : 1 048 576.
+  # Drafter : DSpark (choix de l'utilisateur). Réflexion : gufo l'active par
+  # défaut en high ; --think off comme les autres LLM du groupe (et la V4),
+  # un client la rallume par requête. Effort : budget de 1 à 100 dans le
+  # prompt, gufo ramène minimal et low à 50, medium, high et xhigh à 75,
+  # max à 100 (chat_template.cpp de l'extension). Échantillonnage laissé à
+  # gufo (température 1,0, top-p 1,0).
+  # Annoncé par gufo le 04/12/2026 (Strix Halo 128 Gio, ROCm 10.1 de son
+  # build d'évaluation, PAS celui de l'image publiée ; experts sur un
+  # Samsung 990 PRO ; glouton, réflexion coupée) : prefill 1 072 t/s à vide,
+  # 899 à 131k ; décode 18,5 t/s, DSpark 26,0 (28,3 à 8k, 21,5 à 64k), ~64
+  # sur du texte répétitif ; 81,8 t/s au total à 8 utilisateurs en AR ; prêt
+  # en 23,5 s à froid. Seules les 140 dernières positions d'un prompt
+  # passent par les couches du décodeur, comme le moteur de DeepSeek
+  # (QUALITY.md de gufo mesure l'écart). Non mesuré ici à l'ajout.
+  "deepseek-v4.1-flash":
+    name: "DeepSeek V4.1 Flash (gufo, UD-IQ2_XXS, DSpark)"
+    cmd: >-
+      ${gufo} --served-model-name deepseek-v4.1-flash --context 262144 --sessions ${env.GUFO_SESSIONS_DEEPSEEK}
+      --cache-disk ${env.GUFO_CACHE}/deepseek-v4.1-flash --cache-disk-bytes 17179869184
+      --model ${env.MODELS_BASE}/gufo/models/deepseek41/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf
+      --expert-cache-bytes 85899345920
+      --speculative dspark
+      --dspark-model ${env.MODELS_BASE}/gufo/models/deepseek41/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf
+      --mmproj ${env.MODELS_BASE}/gufo/models/deepseek41/mmproj-BF16.gguf
+      --think off
+    checkEndpoint: /health
+    capabilities:
+      context: 262144
+      in: [text, image]
+      out: [text]
+    metadata:
+      reasoning_efforts: [none, low, high, max]
+
   # ── Audio et image : autres serveurs de gufo (voir docs/models/ de gufo) ──
   # Poids BF16 safetensors : voix dans MODELS_BASE/gufo (--setup tts),
   # transcription et Qwen-Image dans MODELS_BASE/gufo/models/<id> (--setup
@@ -585,6 +650,7 @@ routing:
             - "qwen3.8-flash-next"
             - "inkling-2-mini"
             - "qwen4-35b-a3b"
+            - "deepseek-v4.1-flash"
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"
         voix:

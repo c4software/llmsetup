@@ -348,7 +348,7 @@ détaillées sous le tableau.
 | v0.38.1 (`512920a`) | 30/11/2026 | montée (0.38.0 comprise) | Flash-Next décode solo (#1459, #1433, #1453 : agentique 76,9 t/s), Inkling (#1415, #1500, #1427, #1451, #1528), correctifs cache (#1444 à #1490), 27B prefill +7 % ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.39.0 (`ca42c17`) | 02/12/2026 | montée le 02/12 | Inkling 2 Mini passé au drafter DFlash2 d'incoai (#1527, +14 % prose, +11 % agentique à 87,1 t/s), correctifs cache/serveur (#1549, #1551, #1472, #1486, #1465), CLI/client HTTP Rust ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.40.0 (`37f2000`) | 04/12/2026 | montée le 04/12 | Flash-Next passé au drafter DFlash2 d'incoai (#1550, décode agentique 82,4 t/s contre 75,7 en MTP, temps mur +5 %), **Qwen4-35B-A3B ajouté** (#1614, agentique 90,8 t/s, 16/16), prefill d'Inkling +20 à +26 % (#1589), lignes de commande analysées par clap (#1590, options identiques) ; sans entrée dans le journal, **détail ci-dessous** |
-| v0.41.0 (`06aea4c`) | 08/12/2026 | montée le 08/12 | Qwen4-35B-A3B en DFlash2 avec la nouvelle tête MTP de Qwen (#1660, #1755 ; agentique 126,2 t/s contre 90,8, soit +39 %, 16/16), **DeepSeek V4 Flash retiré** (#1715, V4.1 Flash non repris), `--cache-ram-reserve-bytes` (#1736, non posée) ; Flash-Next et Inkling 16/16, sans régression ; **détail ci-dessous** |
+| v0.41.0 (`06aea4c`) | 08/12/2026 | montée le 08/12 | Qwen4-35B-A3B en DFlash2 avec la nouvelle tête MTP de Qwen (#1660, #1755 ; agentique 126,2 t/s contre 90,8, soit +39 %, 16/16), **DeepSeek V4 Flash retiré** (#1715 ; V4.1 Flash non repris, puis ajouté le 09/12), `--cache-ram-reserve-bytes` (#1736, non posée) ; Flash-Next et Inkling 16/16, sans régression ; **détail ci-dessous** |
 
 #### Versions sans entrée dans le journal
 
@@ -507,8 +507,11 @@ détaillées sous le tableau.
   gufo-org (#1660, #1755), **adopté** sans A/B (choix de l'utilisateur) ;
   `gufo model update` ne rajoute pas ce drafter à une installation 0.40.0,
   `model install --component dflash2` le fait. **DeepSeek V4 Flash retiré**
-  (#1715, cassant), V4.1 Flash non repris (choix de l'utilisateur). Option
-  `--cache-ram-reserve-bytes` (#1736, non posée). Flash-Next, Inkling et
+  (#1715, cassant), V4.1 Flash non repris (choix de l'utilisateur, revu le 09/12). Option
+  `--cache-ram-reserve-bytes` (#1736, non posée). V4.1 Flash finalement
+  ajouté le 09/12/2026 (choix de l'utilisateur : DSpark, 262144 de
+  contexte, 1 session, cache d'experts plafonné pour garder voix et
+  transcription), non mesuré à l'ajout. Flash-Next, Inkling et
   Qwen4 remesurés, 16/16 partout ; Qwen4 : décode agentique 126,2 t/s contre
   90,8, soit +39 %, temps mur 46,4 s contre 68,3, prefill à 52k +11 % ;
   Flash-Next et Inkling sans régression. Détail dans le journal
@@ -738,7 +741,7 @@ Dernière confrontation à la documentation amont : **08/12/2026, v0.41.0**
 par le CHANGELOG ; poids comparés par les arbres git ; `--help` des deux
 images comparé sur silentchuck) : DeepSeek V4 Flash retiré (#1715, cassant),
 remplacé par DeepSeek V4.1 Flash (`deepseek41`, UD-IQ2_XXS d'Unsloth, 285 Go,
-experts lus sur le SSD ; non repris, choix de l'utilisateur) ; Qwen4 :
+experts lus sur le SSD ; non repris le 08/12, ajouté le 09/12, choix de l'utilisateur) ; Qwen4 :
 nouvelle tête MTP de Qwen (Unsloth 400b9113, shard 1 changé) et drafter
 DFlash2 installé par défaut et conseillé (#1660, #1755), variante Q8 ajoutée
 (#1679, non prise) ; options de `serve llm` : `--cache-ram-reserve-bytes`
@@ -760,17 +763,17 @@ version y ajoute la sienne et met cette ligne à jour.
 
 | Paramètre | `runtime/gufo/gufo-llama-swap.yaml` | Défaut de gufo | Exemples gufo (guides) | Origine |
 |---|---|---|---|---|
-| `--context` | 262144 (Inkling et Qwen4 : 524288 ; natifs 1 048 576) | contexte natif depuis d5fd781 (4096 avant) | 32768 | nous (contexte natif du service ; explicite pour `capabilities.context`) |
-| `--sessions` | 2 (Flash-Next : 3) | 1 | 2 | gufo et notre mesure (2 pour éviter l'éviction ; 3 sur Flash-Next depuis le 26/11/2026) |
+| `--context` | 262144 (Inkling et Qwen4 : 524288 ; natifs 1 048 576 ; DeepSeek V4.1 : 262144, natif 1 048 576) | contexte natif depuis d5fd781 (4096 avant) | 32768 | nous (contexte natif du service ; explicite pour `capabilities.context`) |
+| `--sessions` | 2 (Flash-Next : 3 ; DeepSeek V4.1 : 1) | 1 | 2 | gufo et notre mesure (2 pour éviter l'éviction ; 3 sur Flash-Next depuis le 26/11/2026) |
 | `--max-tokens` | non posé (-1, jusqu'à EOS) | -1 depuis #276 (128 avant) | non indiqué | gufo, comme le service (32768 explicite jusqu'au 26/09/2026) |
 | échantillonnage | non posé (profil de gufo) | profil officiel depuis v0.2.0 (#282) ; glouton avant | aucun | gufo depuis v0.2.0 (surchargeable par requête) |
 | `--think` | off | Qwen xhigh, DeepSeek high depuis v0.2.0 (sans avant) | non indiqué | nous (équivalent nothink ; activable par requête côté client) |
-| `--reasoning-budget` | Qwen : 32768, Inkling : 512 (DeepSeek, retiré le 08/12/2026 : non posé) | -1 (illimité, depuis v0.18.0 #524) | non indiqué | nous, depuis le 26/11/2026 (surchargeable par `reasoning_budget_tokens`) |
+| `--reasoning-budget` | Qwen : 32768, Inkling : 512 (DeepSeek V4, retiré le 08/12/2026, et V4.1 : non posé) | -1 (illimité, depuis v0.18.0 #524) | non indiqué | nous, depuis le 26/11/2026 (surchargeable par `reasoning_budget_tokens`) |
 | `--cache-disk` | activé, 16 Gio par modèle (dossier dédié) | désactivé (8 Gio si activé depuis #279) | non utilisé | nous (survit aux bascules et redémarrages ; dossiers dédiés depuis 0.14/0.20/0.30/0.37) |
 | `--cache-disk-staging-bytes` | non posé depuis le 06/11/2026 (8 Gio avant) | ignoré par tout serveur depuis 0.30.0 (#1003) | non utilisé | contournement #259/#279 clos (retiré en 0.14/0.20/0.30) |
 | spéculatif et `--prefill-chunk` | défauts gufo (non posés) | adaptatif (7 tokens max) ; `--prefill-chunk` déprécié et ignoré depuis 0.32.0 (#1095) | défauts gufo | gufo (`--draft-*` dépréciées en 0.34.0, #1124) |
 | `--max-pending-per-client` | non posé (16 depuis 0.9.0, 4 avant) | `--max-pending` (16) depuis v0.9.0 (#467), 4 avant | non indiqué | gufo (derrière llama-swap, toutes les requêtes viennent de 127.0.0.1) |
-| fichiers | 27B UD-Q4_K_XL + DFlash 2 Q4_K_M + mmproj BF16 ; Flash-Next UD-Q4_K_XL + DFlash2 Q4_K_M d'incoai + mmproj BF16 ; Inkling UD-Q4_K_XL + DFlash2 Q4_K_M + mmproj BF16 ; Qwen4 UD-Q4_K_XL (tête MTP de Qwen du 07/12/2026 intégrée, Unsloth 400b9113) + DFlash2 Q4_K_M de gufo-org + mmproj BF16 | | poids épinglés de chaque guide | gufo (drafter Q8_0 du parc sur le 27B et sans vision jusqu'au 24/10/2026 ; DSpark sur Inkling jusqu'au 02/12/2026 ; MTP shared Q8_0 sur Flash-Next jusqu'au 04/12/2026 ; MTP intégré sur Qwen4 jusqu'au 08/12/2026 ; DeepSeek IQ2XXS + DSpark jusqu'au 08/12/2026) |
+| fichiers | 27B UD-Q4_K_XL + DFlash 2 Q4_K_M + mmproj BF16 ; Flash-Next UD-Q4_K_XL + DFlash2 Q4_K_M d'incoai + mmproj BF16 ; Inkling UD-Q4_K_XL + DFlash2 Q4_K_M + mmproj BF16 ; Qwen4 UD-Q4_K_XL (tête MTP de Qwen du 07/12/2026 intégrée, Unsloth 400b9113) + DFlash2 Q4_K_M de gufo-org + mmproj BF16 ; DeepSeek V4.1 Flash UD-IQ2_XXS (Unsloth dfcee0ec, table Engram Q5_K) + DSpark Q2_K/Q4_K de Lucebox + mmproj BF16, cache d'experts plafonné à 80 Gio (`--expert-cache-bytes`, provisoire) | | poids épinglés de chaque guide | gufo (drafter Q8_0 du parc sur le 27B et sans vision jusqu'au 24/10/2026 ; DSpark sur Inkling jusqu'au 02/12/2026 ; MTP shared Q8_0 sur Flash-Next jusqu'au 04/12/2026 ; MTP intégré sur Qwen4 jusqu'au 08/12/2026 ; DeepSeek IQ2XXS + DSpark jusqu'au 08/12/2026) |
 
 Détail des paramètres (l'historique complet de chaque option dans le yaml est
 commenté dans `runtime/gufo/gufo-llama-swap.yaml`) :
@@ -785,7 +788,9 @@ commenté dans `runtime/gufo/gufo-llama-swap.yaml`) :
   mémoire GPU au chargement de Flash-Next, décode presque intact à deux
   requêtes simultanées). Posé par modèle depuis le 26/11/2026 : 3 pour
   Flash-Next seul (`GUFO_SESSIONS_FLASHNEXT`), 2 pour le 27B, DeepSeek et
-  Inkling (`GUFO_SESSIONS`), choix de l'utilisateur (Inkling à 3 requêtes
+  Inkling (`GUFO_SESSIONS`), choix de l'utilisateur ; 1 pour DeepSeek V4.1
+  Flash depuis le 09/12/2026 (`GUFO_SESSIONS_DEEPSEEK` : la mémoire laissée
+  par les sessions va à son cache d'experts), choix de l'utilisateur (Inkling à 3 requêtes
   simultanées et long contexte décodait à peine plus qu'une session : 15 t/s
   par requête, ~33 au total).
 - **Échantillonnage** : profils officiels depuis v0.2.0 (#282) : Qwen sans
@@ -813,7 +818,8 @@ commenté dans `runtime/gufo/gufo-llama-swap.yaml`) :
   au passage au cache par composants : `flash-next` (0.14.0, #573),
   `qwen3.8-27b` (0.20.0, #540), `deepseek-v4-flash` (0.30.0, #1003, plus créé
   depuis le retrait de DeepSeek le 08/12/2026),
-  `inkling-2-mini` (0.37.0), `qwen4-35b-a3b` (0.40.0). Depuis la 0.35.0 (#1183) : fins de réponse écrites
+  `inkling-2-mini` (0.37.0), `qwen4-35b-a3b` (0.40.0), `deepseek-v4.1-flash`
+  (0.41.0, 09/12/2026). Depuis la 0.35.0 (#1183) : fins de réponse écrites
   (52 écritures sur une série du 27B, 0 avant ; règle des 2048 tokens pour le
   prompt seul), éviction par lignée, historique `v2/uses` compté dans les
   16 Gio. L'ancien staging (512 Mio avant #279, refus du 27B dès ~4,5k tokens

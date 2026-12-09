@@ -81,6 +81,7 @@ services:
       GUFO_CACHE: ${GUFO_CACHE:?}
       GUFO_SESSIONS: ${GUFO_SESSIONS:?}
       GUFO_SESSIONS_FLASHNEXT: ${GUFO_SESSIONS_FLASHNEXT:?}
+      GUFO_SESSIONS_DEEPSEEK: ${GUFO_SESSIONS_DEEPSEEK:?}
       GUFO_PRECHARGE: ${GUFO_PRECHARGE:?}
     # Parc au MÊME chemin et en lecture seule (les lignes de commande portent
     # des chemins absolus de l'hôte) ; les poids propres à gufo y sont depuis

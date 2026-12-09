@@ -22,6 +22,9 @@
 #   runtime/gufo/download.sh qwen4       qwen4-35b-a3b-q4 : Qwen4-35B-A3B UD-Q4_K_XL unsloth,
 #                                        2 shards (tête MTP incluse), drafter DFlash2 Q4_K_M,
 #                                        mmproj BF16 (37,4 Go ; gufo 0.41.0)
+#   runtime/gufo/download.sh deepseek    deepseek41 : DeepSeek V4.1 Flash 1017 UD-IQ2_XXS unsloth,
+#                                        6 shards (dont la table Engram Q5_K), drafter DSpark
+#                                        de Lucebox, mmproj BF16 (306,4 Go ; gufo 0.41.0)
 #   runtime/gufo/download.sh tts         Qwen3-TTS 12Hz 1.7B, trois variantes BF16 (≈ 13,5 Go ;
 #                                        hf download, gufo ne les propose pas)
 #   runtime/gufo/download.sh asr         qwen3-asr : Qwen3-ASR 1.7B BF16 (4,7 Go)
@@ -191,6 +194,18 @@ telecharge() {
       # apparu depuis : « gufo model install qwen4-35b-a3b-q4 --component
       # dflash2 » l'a ajouté (240 Mo, constaté le 08/12/2026 sur silentchuck).
       gufo_model qwen4-35b-a3b-q4 ;;
+    deepseek)
+      # deepseek41 (extension deepseek41flash 0.7.0, gufo 0.41.0, #1640) :
+      # Unsloth dfcee0ec, UD-IQ2_XXS en 6 shards (154 Gio de dorsale, et en
+      # sixième shard la table Engram Q5_K de 126 Gio, lue sur le SSD),
+      # drafter DSpark Q2_K/Q4_K de Lucebox ba58445f (4,6 Gio) et mmproj BF16
+      # (0,9 Gio), 306,4 Go en tout, composants par défaut. Remplace deepseek4
+      # (V4 Flash IQ2XXS antirez), retiré par gufo en 0.41.0 (#1715). Rien à
+      # reprendre : ni l'ancien deepseek4 (autre modèle, supprimé de
+      # silentchuck le 08/12/2026) ni le parc (le runtime llama-cpp-rocm-strix
+      # sert la V4, pas la V4.1). Téléchargé sur silentchuck le 09/12/2026
+      # (16 connexions, ~115 Mo/s, ~45 min).
+      gufo_model deepseek41 ;;
     tts)
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice \
         --revision 0c0e3051f131929182e2c023b9537f8b1c68adfe \
@@ -227,7 +242,7 @@ telecharge() {
 
 mkdir -p "$DL"
 if [[ "${1:-}" == all ]]; then
-  for quoi in image 27b flashnext inkling qwen4 tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic; do telecharge "$quoi"; done
+  for quoi in image 27b flashnext inkling qwen4 deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic; do telecharge "$quoi"; done
 else
   telecharge "${1:-}"
 fi
