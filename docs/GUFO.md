@@ -221,7 +221,7 @@ le 12/12/2026).
 
 | Ticket | Sujet | État (date de chaque constat dans la colonne) |
 |---|---|---|
-| — | Aucun ticket suivi au 12/12/2026 | |
+| #1233 | Génération de musique YuE2 3B (PR de francescobozzo, ouverte le 14/11) : premier fournisseur de `audio_generation` (`POST /v1/audio/music`, route expérimentale de la 0.42.0, #1832, livrée sans modèle) ; chanson de 72 s en 45,5 s sur Linux gfx1151, 47,0 s pour 79,8 s sous Windows après les poids 12 bits sans perte (20/11) | Suivie à la demande de l'utilisateur (12/12) : à réécrire sur `audio_generation` avant merge (ordre de fedeizzo, #1066, 09/12). Une fois livrée : `gufo model install`, et une ligne dans le groupe audio de `gufo-llama-swap.yaml`. ACE-Step 1.5 XL (extension `ace_step` 0.1.0 de D3rPapst, au registre le 11/12) écarté pour l'instant : testé sous Windows seulement, compilé dans le binaire `gufo`, pas un module |
 
 Constat du 29/09/2026 (v0.2.0), non revu depuis : rien n'est suivi en amont
 sur d'autres quants (notre `IQ4_NL`), plusieurs modèles par serveur (« HTTP
