@@ -221,7 +221,7 @@ le 12/12/2026).
 
 | Ticket | Sujet | État (date de chaque constat dans la colonne) |
 |---|---|---|
-| #1233 | Génération de musique YuE2 3B (PR de francescobozzo, ouverte le 14/11) : premier fournisseur de `audio_generation` (`POST /v1/audio/music`, route expérimentale de la 0.42.0, #1832, livrée sans modèle) ; chanson de 72 s en 45,5 s sur Linux gfx1151, 47,0 s pour 79,8 s sous Windows après les poids 12 bits sans perte (20/11) | Suivie à la demande de l'utilisateur (12/12) : à réécrire sur `audio_generation` avant merge (ordre de fedeizzo, #1066, 09/12). Une fois livrée : `gufo model install`, et une ligne dans le groupe audio de `gufo-llama-swap.yaml`. ACE-Step 1.5 XL (extension `ace_step` 0.1.0 de D3rPapst, au registre le 11/12) écarté pour l'instant : testé sous Windows seulement, compilé dans le binaire `gufo`, pas un module |
+| #1233 | Génération de musique YuE2 3B (PR de francescobozzo, ouverte le 14/11) : premier fournisseur de `audio_generation` (`POST /v1/audio/music`, route expérimentale de la 0.42.0, #1832, livrée sans modèle) ; chanson de 72 s en 45,5 s sur Linux gfx1151, 47,0 s pour 79,8 s sous Windows après les poids 12 bits sans perte (20/11) | Suivie à la demande de l'utilisateur (12/12) : à réécrire sur `audio_generation` avant merge (ordre de fedeizzo, #1066, 09/12). Une fois livrée : `gufo model install`, et une ligne dans le groupe audio de `gufo-llama-swap.yaml`. Essai de la PR le 12/12 (journal, « Release v0.42.0 ») : manifeste refusé par `gufo model install`, chansons 1,15 à 1,19× plus vite que le temps réel, jugées convaincantes ; commentaire publié. ACE-Step 1.5 XL (extension `ace_step` 0.1.0 de D3rPapst, au registre le 11/12) écarté pour l'instant : testé sous Windows seulement, compilé dans le binaire `gufo`, pas un module |
 
 Constat du 29/09/2026 (v0.2.0), non revu depuis : rien n'est suivi en amont
 sur d'autres quants (notre `IQ4_NL`), plusieurs modèles par serveur (« HTTP
@@ -368,7 +368,7 @@ détaillées sous le tableau.
 | v0.39.0 (`ca42c17`) | 02/12/2026 | montée le 02/12 | Inkling 2 Mini passé au drafter DFlash2 d'incoai (#1527, +14 % prose, +11 % agentique à 87,1 t/s), correctifs cache/serveur (#1549, #1551, #1472, #1486, #1465), CLI/client HTTP Rust ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.40.0 (`37f2000`) | 04/12/2026 | montée le 04/12 | Flash-Next passé au drafter DFlash2 d'incoai (#1550, décode agentique 82,4 t/s contre 75,7 en MTP, temps mur +5 %), **Qwen4-35B-A3B ajouté** (#1614, agentique 90,8 t/s, 16/16), prefill d'Inkling +20 à +26 % (#1589), lignes de commande analysées par clap (#1590, options identiques) ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.41.0 (`06aea4c`) | 08/12/2026 | montée le 08/12 | Qwen4-35B-A3B en DFlash2 avec la nouvelle tête MTP de Qwen (#1660, #1755 ; agentique 126,2 t/s contre 90,8, soit +39 %, 16/16), **DeepSeek V4 Flash retiré** (#1715 ; V4.1 Flash non repris, puis ajouté le 09/12), `--cache-ram-reserve-bytes` (#1736, non posée) ; Flash-Next et Inkling 16/16, sans régression ; **détail ci-dessous** |
-| v0.42.0 (`4c07096`) | 12/12/2026 | montée le 12/12 | Qwen4 : décode et prefill (#1829, #1928, #1937 : +18 % annoncés en UD-Q8_K_XL sous Windows, nous servons du Q4), prefill identique quel que soit le découpage (#1863) ; Flash-Next : prior DFlash2 au sampling par défaut (#1833, +1,7 % annoncés) ; attention qwen sur matrix cores (#1912) ; prefill du prompt le plus court d'abord (#1861) ; conversation reprise gardée en cache (#1938) ; identité du cache liée à l'architecture GPU (#1854) ; hipBLASLt concurrent (#1899, #1865) ; poids inchangés ; remesure de Qwen4 et Flash-Next à suivre |
+| v0.42.0 (`4c07096`) | 12/12/2026 | montée le 12/12 | Qwen4 : décode et prefill (#1829, #1928, #1937), prefill identique quel que soit le découpage (#1863) ; Flash-Next : prior DFlash2 (#1833) ; attention qwen sur matrix cores (#1912), prefill du prompt le plus court d'abord (#1861), conversation reprise gardée en cache (#1938) ; poids inchangés. Qwen4 Q4 agentique 134,1 t/s (+6 %), 16/16 ; **Qwen4 Q8 servi à côté** (0,74× le Q4, meilleur en revue de code réelle) ; Flash-Next 83,1 t/s (+8 %), 16/16 à la seconde série (une boucle à la première) ; transcription M4A et par lots (3,8× pour 8) ; cache containerd de silentchuck réparé ; détail dans le journal (« Release v0.42.0 ») |
 
 #### Versions sans entrée dans le journal
 
@@ -765,7 +765,8 @@ agentique comparable au service ; aucune n'est un réglage interne du moteur.
 Dernière confrontation à la documentation amont : **12/12/2026, v0.42.0**
 (diff de documentation depuis la v0.41.0, tronqué à 300 fichiers, complété
 par le CHANGELOG ; poids comparés par les arbres git : aucun changé ;
-`--help` des deux images à comparer sur silentchuck) : options nouvelles
+`--help` des deux images comparé sur silentchuck : options LoRA en plus et
+description de `--mtp-model`, aucun défaut changé) : options nouvelles
 sans effet ici, `--lora`, `--lora-scaled` et `--lora-init-without-apply`
 (adaptateurs LoRA par requête : 27B, Flash-Next, Qwen4, Inkling),
 `cache_capture` par requête (#1773), `serve image --steps-default` (#1860) ;

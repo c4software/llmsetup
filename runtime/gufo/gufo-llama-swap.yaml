@@ -35,9 +35,12 @@
 # Réglages communs (macro gufo) et leur origine, détaillés dans docs/GUFO.md
 # (« Paramètres de gufo et leur origine ») :
 #   --context N           posé par modèle depuis le 26/11/2026 (dans la macro
-#                         avant) : 262144 pour les Qwen et DeepSeek, contexte
-#                         natif, celui du service, défaut de gufo depuis
-#                         d5fd781 (4096 avant) ; 524288 pour Inkling (natif
+#                         avant) : 262144 pour les Qwen3.8 et DeepSeek,
+#                         contexte natif des Qwen3.8, celui du service, défaut
+#                         de gufo depuis d5fd781 (4096 avant) ; DeepSeek V4.1
+#                         (natif 1 048 576, revu le 12/12/2026 : le commentaire
+#                         datait de la V4) est posé à 262144 par choix de
+#                         l'utilisateur ; 524288 pour Inkling et Qwen4 (natif
 #                         1 048 576, choix de l'utilisateur). Gardé explicite
 #                         car capabilities.context doit lui rester égal
 #   --sessions N          posé par modèle depuis le 26/11/2026 (dans la macro
@@ -281,6 +284,13 @@ models:
   # 46 à 49 t/s (94 à 97 : copie lointaine hors de la fenêtre du drafter,
   # 0,1 s par réponse) ; 109 683 Mio ; chargement 85,9 s. Agentique : 16/16,
   # 82,4 t/s (75,7, +9 %), acceptance 84,9 %, 66,6 s (63,1), cache froid.
+  # Mesuré le 12/12/2026 (silentchuck, 0.42.0 ; valeurs moteur) : justesse
+  # OK ; prefill 1 902 t/s à 52k ; décode en code 107 à 110 t/s, en prose
+  # 86 à 91 ; 110 082 Mio ; chargement 109,0 s (premier après la nouvelle
+  # image). Agentique, première série : 15/16, une boucle sur `creation`
+  # (passe 3, 398 fois le même `node -e`, garde-temps de 300 s, forme de
+  # #388) ; seconde série le même jour : 16/16, 83,1 t/s (76,9 en 0.41.0,
+  # +8 %), acceptance 87,2 %, 18,9 s par passe, cache froid.
   "qwen3.8-flash-next":
     name: "Qwen3.8-Flash-Next (gufo, DFlash2)"
     cmd: >-

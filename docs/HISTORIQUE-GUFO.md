@@ -20,6 +20,113 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Release v0.42.0 (12/12/2026) : Qwen4 plus rapide, son Q8 servi à côté du Q4, essai de la musique YuE2
+
+Montée décidée le 12/12/2026 (choix de l'utilisateur). Aucun poids changé
+(arbres git) ; `serve llm --help` ne change que par les options LoRA
+(`--lora`, `--lora-scaled`, `--lora-init-without-apply`, non posées) et la
+description de `--mtp-model` (#1853). Lecture de la release dans
+`docs/GUFO.md` (« Versions : synthèse »).
+
+- **Incident du cache d'images de silentchuck** : le premier
+  `--setup image` échoue (« input/output error » sur une couche déjà en
+  cache). Le noyau signalait depuis le 08/12 18:28 (le `--setup image` de
+  la 0.41.0) des `fs-verity : FILE CORRUPTED` sur 6 fichiers, tous des blobs
+  du stockage de containerd : des blocs relus à zéro (hash `ad7facb2…` de
+  4 Kio de zéros). `btrfs scrub` propre (683,5 Gio, aucune erreur) : le
+  disque relit ce qu'il a écrit, ce sont les blobs qui ont été écrits avec
+  des trous. Réparé par `ctr -n moby content rm` des 6 blobs (sudo), puis
+  pull ; le pull en signale 3 autres, dans les anciennes images, supprimées
+  (gufo-runtime 0.28.1 à 0.40.0, choix de l'utilisateur ; 0.41.0 gardée
+  pour revenir en arrière). `docker save` de toutes les images restantes :
+  plus aucune corruption.
+- **Remesure** (`remesure.sh qwen4 flashnext`, valeurs moteur) :
+  - Qwen4 Q4 : justesse OK ; prefill 3 446 t/s à 52k (3 312, +4 %) ; décode
+    en code 198 à 200, en prose 148 à 161 ; 54 518 Mio ; chargement 28,8 s ;
+    agentique 16/16, **134,1 t/s** (126,2, +6 %), acceptance 70,6 %, 13,8 s
+    par passe.
+  - Flash-Next : justesse OK ; prefill 1 902 t/s à 52k ; décode en code 107
+    à 110, en prose 86 à 91 ; 110 082 Mio ; agentique **15/16** : une boucle
+    sur `creation` (passe 3, 398 appels identiques de
+    `node -e 'console.log((2+4)/2)'` après une erreur sur la médiane,
+    garde-temps de 300 s, forme de #388 ; 484 requêtes). Seconde série le
+    même jour (`GUFO_DATA/resultats/agentic/flashnext-serie2-2026-12-12`) :
+    **16/16**, 83,1 t/s (76,9, +8 %), acceptance 87,2 %, 18,9 s par passe :
+    incident isolé, pas une régression.
+  - Le détail par requête de `agentic.sh` (« prompt 0 tok … décode 0.0
+    t/s ») est à zéro dans les deux versions : les chiffres sont ceux de
+    `journal.py`.
+- **Qwen4 en Q8 (UD-Q8_K_XL) servi à côté du Q4** (choix de l'utilisateur,
+  `qwen4-35b-a3b-q8`, `--setup qwen4q8`, 63,4 Go en 9 min). A/B au même
+  banc (yaml copié, `GUFO_DATA/resultats/agentic/ab-qwen4-q8-2026-12-12`) :
+  justesse OK ; prefill 2 953 t/s à 52k (-14 %) ; décode en code 143 à 151
+  (-26 %), en prose 105 à 113 (-29 %) ; agentique 16/16, 99,8 t/s (-26 %),
+  20,1 s par passe (+46 %) ; 66 331 Mio ; chargement 36,9 s. Environ 0,74×
+  le Q4, loin du « deux fois moins rapide » annoncé par gufo le 07/12 (avant
+  #1937).
+- **Usage réel Q4 contre Q8** (`pi` 1.6.0 sur dev-box, configuration isolée
+  sur `silentchuck:8009`, modèle chargé avant chaque essai ; décode lu dans
+  le journal du conteneur) :
+
+  | Tâche | Q4 | Q8 |
+  |---|---|---|
+  | CLI Rust `tally` (std seule, tests unitaires et d'intégration) | 32 s, 10 requêtes, 134 t/s, `cargo test` OK | 43 s, 11 requêtes, 100 t/s, `cargo test` OK |
+  | Revue du commit 0c9c849 (DeepSeek V4.1) | 42 s, 7 requêtes, contexte jusqu'à 55k, 98 t/s | 226 s, 57 requêtes, contexte jusqu'à 102k, 68 t/s |
+
+  Revue : le Q8 a reconstruit le dépôt au commit, relancé les tests et
+  trouvé deux vrais défauts (l'entrée du 09/12 absente de ce journal, le
+  commentaire « contexte natif » de l'en-tête du yaml ; corrigés le jour
+  même) ; le Q4 a lu les fichiers actuels au lieu du commit (constat
+  principal faux). Un seul essai par tâche : un indice, pas une preuve.
+  Les deux restent servis, au choix par le champ `model`.
+- **Transcription** (Qwen3-ASR, service en marche, Flash-Next chargé) : une
+  note M4A (AAC) passe directement, même texte que le WAV ; un clip de
+  10,6 s envoyé 4 fois en même temps prend 1,16 s contre 3,42 s à la suite
+  (2,9×), 8 fois 1,80 s contre 6,82 s (3,8×) ; GTT +0,2 Gio pendant le lot,
+  revenue au repos ensuite.
+- **Musique YuE2** (#1233, PR ouverte, `feat/music-yue2` 722b3529) :
+  construite par `nix build .#default` dans un conteneur Nix jetable (chaîne
+  de gufo.cachix.org, ~20 min), sans toucher au service. `gufo model
+  install yue2-3b` refuse le manifeste (« two files at .gitattributes ») ;
+  poids pris à la main aux révisions du manifeste (sha256 vérifié), rangés
+  dans `GUFO_DATA/yue2/models` (7,3 Go, gardés ; binaire et sources
+  supprimés). Deux chansons, Flash-Next chargé à côté : l'exemple City Pop
+  du modèle, 214 s d'audio en 187 s (composition 31 s, sémantique 75 s,
+  acoustique 77 s), et des paroles françaises écrites ici, 176 s en 149 s ;
+  48 kHz stéréo. Jugées convaincantes à l'écoute par l'utilisateur, français
+  compris. Commentaire publié sur #1233 le 12/12/2026 (bug du manifeste,
+  temps, écoute ; issuecomment-7655425735).
+
+## DeepSeek V4.1 Flash ajouté et mesuré (09/12/2026), sur gufo 0.41.0
+
+Ajouté le 09/12/2026 à la demande de l'utilisateur, qui revient sur le refus
+du 08/12 (entrée suivante, « non repris ») ; entrée écrite le 12/12/2026,
+quand une revue de code l'a trouvée manquante (le journal disait encore
+« non repris »). Commits 0c9c849 (ajout) et 939d002 (mesure, plafond).
+
+- **Ajout** (`deepseek-v4.1-flash`, nom court `deepseek`) : « gufo model
+  install deepseek41 » (`--setup deepseek`, aussi dans `all`), Unsloth
+  dfcee0ec UD-IQ2_XXS en 6 shards dont la table Engram Q5_K (126 Gio, lue
+  sur le SSD), DSpark Q2_K/Q4_K de Lucebox ba58445f, mmproj BF16 ; 306,4 Go
+  téléchargés sur silentchuck. Groupe « gros », contexte 262144, une
+  session (`GUFO_SESSIONS_DEEPSEEK`, défaut 1), `--speculative dspark`,
+  `--think off`, cache disque dédié. La dorsale (154 Gio) ne tient pas en
+  128 Gio : experts routés lus sur le SSD dans un cache plafonné par
+  `--expert-cache-bytes` (80 Gio à l'ajout, provisoire) pour laisser voix
+  et transcription. Cas gufo `deepseek` des bancs = V4.1 ; le cas llama
+  `deepseek` reste la V4 du service.
+- **Mesure** (silentchuck, 80 Gio) : justesse OK (sanity, aiguilles à 5k et
+  42k, cache au tour 2 100 %) ; décode `--bench` 26,0 à 26,6 t/s, prefill
+  1 172 t/s à 42k ; agentique 16/16, 24,5 t/s, acceptance 93,6 %, ~80 s par
+  passe.
+- **A/B du plafond** (`remesure.sh` complet par variante,
+  `GUFO_DATA/resultats/ab-ds41-cache-2026-12-09`) : 90 Gio donne un décode
+  agentique de 29,4 t/s contre 21,9 à 24,5 (+20 à +34 %), 61,5 s par passe
+  contre ~82, 118 427 Mio contre ~108 900 ; lecture SSD égale (~2,4 Go/s),
+  décode limité par la latence du SSD. **90 Gio retenus** (choix de
+  l'utilisateur) ; ils ne laissent que ~9 Gio, cohabitation avec voix et
+  transcription non vérifiée.
+
 ## Release v0.41.0 (08/12/2026) : Qwen4 en DFlash2 avec la nouvelle tête MTP, DeepSeek V4 Flash retiré
 
 Montée décidée le 08/12/2026 (choix de l'utilisateur ; attendue depuis le
