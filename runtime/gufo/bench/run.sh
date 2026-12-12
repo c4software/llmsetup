@@ -11,7 +11,7 @@
 #                                              llama-cpp-rocm-strix, lancé s'il
 #                                              ne tourne pas
 #
-# Cas gufo : 27b, flashnext, inkling, qwen4, deepseek (modèles de runtime/gufo/gufo-llama-swap.yaml,
+# Cas gufo : 27b, flashnext, inkling, qwen4, qwen4q8, deepseek (modèles de runtime/gufo/gufo-llama-swap.yaml,
 # gufo lancé derrière llama-swap, le modèle du cas préchargé)
 # Cas llama : 27b, flashnext, flashnext-large-ub, deepseek
 #
@@ -127,6 +127,7 @@ modele_gufo() {  # cas -> modèle de gufo-llama-swap.yaml
     flashnext) echo qwen3.8-flash-next ;;
     inkling) echo inkling-2-mini ;;
     qwen4) echo qwen4-35b-a3b ;;
+    qwen4q8) echo qwen4-35b-a3b-q8 ;;
     deepseek) echo deepseek-v4.1-flash ;;
     *) echo "cas inconnu : $1" >&2; return 2 ;;
   esac

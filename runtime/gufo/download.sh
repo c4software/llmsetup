@@ -22,6 +22,8 @@
 #   runtime/gufo/download.sh qwen4       qwen4-35b-a3b-q4 : Qwen4-35B-A3B UD-Q4_K_XL unsloth,
 #                                        2 shards (tête MTP incluse), drafter DFlash2 Q4_K_M,
 #                                        mmproj BF16 (37,4 Go ; gufo 0.41.0)
+#   runtime/gufo/download.sh qwen4q8     qwen4-35b-a3b-q8 : le même en UD-Q8_K_XL, même drafter
+#                                        et mmproj (63,4 Go ; gufo 0.42.0, servi à côté du Q4)
 #   runtime/gufo/download.sh deepseek    deepseek41 : DeepSeek V4.1 Flash 1017 UD-IQ2_XXS unsloth,
 #                                        6 shards (dont la table Engram Q5_K), drafter DSpark
 #                                        de Lucebox, mmproj BF16 (306,4 Go ; gufo 0.41.0)
@@ -194,6 +196,14 @@ telecharge() {
       # apparu depuis : « gufo model install qwen4-35b-a3b-q4 --component
       # dflash2 » l'a ajouté (240 Mo, constaté le 08/12/2026 sur silentchuck).
       gufo_model qwen4-35b-a3b-q4 ;;
+    qwen4q8)
+      # qwen4-35b-a3b-q8 (même extension, cible UD-Q8_K_XL acceptée depuis
+      # gufo 0.41.0, #1679) : 2 shards, drafter DFlash2 et mmproj du Q4
+      # téléchargés une seconde fois dans son dossier (gufo installe chaque
+      # modèle à part). Installé le 12/12/2026 sur silentchuck (62,3 Go en
+      # 9 min). Rien à reprendre : le runtime llama-cpp-rocm-strix ne sert
+      # pas ce modèle.
+      gufo_model qwen4-35b-a3b-q8 ;;
     deepseek)
       # deepseek41 (extension deepseek41flash 0.7.0, gufo 0.41.0, #1640) :
       # Unsloth dfcee0ec, UD-IQ2_XXS en 6 shards (154 Gio de dorsale, et en
@@ -242,7 +252,7 @@ telecharge() {
 
 mkdir -p "$DL"
 if [[ "${1:-}" == all ]]; then
-  for quoi in image 27b flashnext inkling qwen4 deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic; do telecharge "$quoi"; done
+  for quoi in image 27b flashnext inkling qwen4 qwen4q8 deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic; do telecharge "$quoi"; done
 else
   telecharge "${1:-}"
 fi

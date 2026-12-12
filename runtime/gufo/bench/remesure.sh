@@ -24,7 +24,7 @@
 # apparue qu'une fois sur plusieurs séries, et la rejouer pour en avoir le
 # transcript coûtait une seconde série (et ne la reproduit pas forcément).
 #
-# Cas : ceux de run.sh et agentic.sh (27b, flashnext, inkling, qwen4,
+# Cas : ceux de run.sh et agentic.sh (27b, flashnext, inkling, qwen4, qwen4q8,
 # deepseek). DeepSeek V4, plus remesuré depuis le 28/09/2026 sauf demande, est
 # retiré de gufo le 08/12/2026 (0.41.0) ; le cas deepseek sert depuis le
 # 09/12/2026 DeepSeek V4.1 Flash (côté gufo seulement : le cas llama deepseek

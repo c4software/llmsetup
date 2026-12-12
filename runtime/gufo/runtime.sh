@@ -79,6 +79,7 @@ declare -A GUFO_MODELES=(
   [flashnext]=qwen3.8-flash-next
   [inkling]=inkling-2-mini
   [qwen4]=qwen4-35b-a3b
+  [qwen4q8]=qwen4-35b-a3b-q8
   [deepseek]=deepseek-v4.1-flash
 )
 
@@ -208,14 +209,14 @@ rt_gufo_env() {
 # avant_demarrage - dossiers de l'hôte que le compose monte : sans eux docker
 # les créerait en root. Et les sous-dossiers de cache propres à Flash-Next
 # (gufo 0.14.0), au 27B (gufo 0.20.0), à Inkling 2 Mini (gufo 0.37.0) et
-# à Qwen4-35B-A3B (gufo 0.40.0) et à DeepSeek V4.1 Flash (gufo 0.41.0,
+# à Qwen4-35B-A3B (gufo 0.40.0 ; son Q8 à part depuis le 12/12/2026) et à DeepSeek V4.1 Flash (gufo 0.41.0,
 # depuis le 09/12/2026 ; gufo-llama-swap.yaml), sous ce même montage. Celui
 # de DeepSeek V4 (deepseek-v4-flash, gufo 0.30.0) ne l'est plus depuis son
 # retrait (08/12/2026, gufo 0.41.0) ; un dossier existant reste en place.
 rt_gufo_avant_demarrage() {
   mkdir -p "$GUFO_DATA" "$GUFO_CACHE/flash-next" "$GUFO_CACHE/qwen3.8-27b" \
     "$GUFO_CACHE/inkling-2-mini" "$GUFO_CACHE/qwen4-35b-a3b" \
-    "$GUFO_CACHE/deepseek-v4.1-flash"
+    "$GUFO_CACHE/qwen4-35b-a3b-q8" "$GUFO_CACHE/deepseek-v4.1-flash"
 }
 
 # pret - /health de llama-swap a répondu (pilotage générique) ; reste le
@@ -226,10 +227,10 @@ rt_gufo_pret() {
   _gufo_wait_precharge "$m"
 }
 
-# setup <image|27b|flashnext|inkling|qwen4|deepseek|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all>
+# setup <image|27b|flashnext|inkling|qwen4|qwen4q8|deepseek|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all>
 # - image et poids de référence (download.sh), dans $MODELS_BASE.
 rt_gufo_setup() {
-  [[ -n "${1:-}" ]] || error "--setup (runtime gufo) attend : image, 27b, flashnext, inkling, qwen4, deepseek, tts, asr, qwen-image, qwen-image-heretic, qwen-image-turbo, qwen-image-turbo-heretic ou all"
+  [[ -n "${1:-}" ]] || error "--setup (runtime gufo) attend : image, 27b, flashnext, inkling, qwen4, qwen4q8, deepseek, tts, asr, qwen-image, qwen-image-heretic, qwen-image-turbo, qwen-image-turbo-heretic ou all"
   MODELS_BASE="$MODELS_BASE" GUFO_IMAGE="$GUFO_IMAGE" "$GUFO_DIR/download.sh" "$1"
 }
 
@@ -270,14 +271,16 @@ Runtime gufo : gufo derrière llama-swap (docs/GUFO.md, runtime/gufo/README.md)
 
 Commandes du runtime :
   --setup <quoi>           Image et poids de gufo (runtime/gufo/download.sh) :
-                           image, 27b, flashnext, inkling, qwen4, deepseek,
-                           tts, asr, qwen-image, qwen-image-heretic,
+                           image, 27b, flashnext, inkling, qwen4, qwen4q8,
+                           deepseek, tts, asr, qwen-image, qwen-image-heretic,
                            qwen-image-turbo, qwen-image-turbo-heretic ou all
   --start [modèle]         (commande commune) [modèle] = préchargé : flashnext,
-                           27b, inkling, qwen4, deepseek ; sans argument,
+                           27b, inkling, qwen4, qwen4q8, deepseek ; sans
+                           argument,
                            celui du .env en place, sinon flashnext. Le client
                            choisit ensuite qwen3.8-27b, qwen3.8-flash-next,
-                           inkling-2-mini, qwen4-35b-a3b, deepseek-v4.1-flash,
+                           inkling-2-mini, qwen4-35b-a3b, qwen4-35b-a3b-q8,
+                           deepseek-v4.1-flash,
                            Qwen-Image-2.1-heretic ou
                            Qwen-Image-2.1-Turbo-heretic par le champ
                            « model » (un seul chargé à la fois,

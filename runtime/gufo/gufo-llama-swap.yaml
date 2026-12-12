@@ -448,6 +448,11 @@ models:
   # 3 282 à 6,5k ; décode en code 197 à 199 t/s (+45 %), en prose 151 à 156
   # (+59 %) ; 53 004 Mio ; chargement 24,0 s. Agentique : 16/16, 126,2 t/s
   # (+39 %), acceptance 78,3 %, 46,4 s (-32 %), cache froid.
+  # Mesuré le 12/12/2026 (silentchuck, 0.42.0 ; valeurs moteur) : justesse
+  # OK ; prefill 3 446 t/s à 52k (+4 %) ; décode en code 198 à 200 t/s, en
+  # prose 148 à 161 ; 54 518 Mio ; chargement 28,8 s. Agentique : 16/16,
+  # 134,1 t/s (+6 %), acceptance 70,6 %, 13,8 s par passe (41,3 s sur les
+  # trois passes chaudes), cache froid.
   "qwen4-35b-a3b":
     name: "Qwen4-35B-A3B (gufo, DFlash2)"
     cmd: >-
@@ -457,6 +462,46 @@ models:
       --speculative dflash2
       --dflash-model ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q4/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf
       --mmproj ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q4/mmproj-BF16.gguf
+      ${qwen}
+    checkEndpoint: /health
+    capabilities:
+      context: 524288
+      in: [text, image]
+      out: [text]
+    metadata:
+      reasoning_efforts: [none, low, high, xhigh]
+
+  # Qwen4-35B-A3B en UD-Q8_K_XL (même modèle, même extension qwen4_35b_a3b) :
+  # servi à côté du Q4 depuis le 12/12/2026 (gufo 0.42.0, choix de
+  # l'utilisateur : plus fidèle, gardé si l'usage réel le permet). Cible
+  # acceptée par gufo depuis la 0.41.0 (#1679) : Unsloth, UD-Q8_K_XL en 2
+  # shards (tête MTP incluse ; projections denses BF16, chargées en F16),
+  # même drafter DFlash2 Q4_K_M et même mmproj que le Q4 (« gufo model
+  # install qwen4-35b-a3b-q8 », --setup qwen4q8,
+  # MODELS_BASE/gufo/models/qwen4-35b-a3b-q8, 63,4 Go). Même ligne de
+  # commande que le Q4, sauf --model et le dossier du cache disque (à part :
+  # les deux variantes s'évinceraient l'une l'autre dans un budget commun).
+  # Annoncé par gufo : environ deux fois moins rapide que le Q4 (07/12/2026,
+  # DFlash2, un utilisateur : 77,0 t/s contre 134,6) ; #1937 (gufo 0.42.0)
+  # donne +18 % au Q8 seul (Windows, AR 32,0 → 37,9 t/s, DFlash2 65,5 →
+  # 77,2). Qualité (QUALITY.md amont) : plus proche de la référence que le Q4.
+  # Mesuré le 12/12/2026 (silentchuck, 0.42.0, même banc que le Q4 du même
+  # jour, yaml copié ; valeurs moteur) : justesse OK (sanity, aiguilles à
+  # 6,5k et 52k, cache au tour 2) ; prefill 2 953 t/s à 52k (-14 %) ; décode
+  # en code 143 à 151 t/s (-26 %), en prose 105 à 114 (-29 %) ; 66 331 Mio
+  # (+11,8 Gio) ; chargement 36,9 s. Agentique : 16/16, 99,8 t/s (-26 %),
+  # acceptance 69,7 %, 20,1 s par passe (+46 %), cache froid. Environ 0,74×
+  # le Q4, bien mieux que le « deux fois moins rapide » annoncé. Usage réel
+  # (pi depuis dev-box, Rust et revue de code) à mesurer avant de choisir.
+  "qwen4-35b-a3b-q8":
+    name: "Qwen4-35B-A3B Q8 (gufo, DFlash2)"
+    cmd: >-
+      ${gufo} --served-model-name qwen4-35b-a3b-q8 --context 524288 --sessions ${env.GUFO_SESSIONS}
+      --cache-disk ${env.GUFO_CACHE}/qwen4-35b-a3b-q8 --cache-disk-bytes 17179869184
+      --model ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q8/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf
+      --speculative dflash2
+      --dflash-model ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q8/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf
+      --mmproj ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q8/mmproj-BF16.gguf
       ${qwen}
     checkEndpoint: /health
     capabilities:
@@ -675,6 +720,7 @@ routing:
             - "qwen3.8-flash-next"
             - "inkling-2-mini"
             - "qwen4-35b-a3b"
+            - "qwen4-35b-a3b-q8"
             - "deepseek-v4.1-flash"
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"
