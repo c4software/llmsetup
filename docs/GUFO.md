@@ -133,9 +133,10 @@ processus sous une même URL. Le runtime gufo le fait toujours :
 llama-swap (v282 depuis le 12/12/2026, v257 avant, épinglé par SHA-256, dans une image dérivée de celle de gufo,
 sans socket docker) écoute sur `:8009` et lance `gufo serve llm` pour le modèle
 demandé (lignes de commande dans `runtime/gufo/gufo-llama-swap.yaml`). Le
-client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `inkling-2-mini` ou
-`qwen4-35b-a3b` (à l'essai depuis la 0.40.0) par le champ `model`
-(`deepseek-v4-flash`, IQ2XXS d'antirez, jusqu'au 08/12/2026),
+client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `inkling-2-mini`,
+`qwen4-35b-a3b` (à l'essai depuis la 0.40.0), `qwen4-35b-a3b-q8` (depuis le
+12/12/2026) ou `deepseek-v4.1-flash` (depuis le 09/12/2026) par le champ
+`model` (`deepseek-v4-flash`, IQ2XXS d'antirez, jusqu'au 08/12/2026),
 comme avec le routeur llama-server du service.
 
 Mesures du 25/09/2026 (relais sans coût, bascules de 31,4 à 70,4 s, premier
@@ -234,7 +235,7 @@ le 12/12/2026).
 
 | Ticket | Sujet | État (date de chaque constat dans la colonne) |
 |---|---|---|
-| #1233 | Génération de musique YuE2 3B (PR de francescobozzo, ouverte le 14/11) : premier fournisseur de `audio_generation` (`POST /v1/audio/music`, route expérimentale de la 0.42.0, #1832, livrée sans modèle) ; chanson de 72 s en 45,5 s sur Linux gfx1151, 47,0 s pour 79,8 s sous Windows après les poids 12 bits sans perte (20/11) | Suivie à la demande de l'utilisateur (12/12) : à réécrire sur `audio_generation` avant merge (ordre de fedeizzo, #1066, 09/12). Une fois livrée : `gufo model install`, et une ligne dans le groupe audio de `gufo-llama-swap.yaml`. Essai de la PR le 12/12 (journal, « Release v0.42.0 ») : manifeste refusé par `gufo model install`, chansons 1,15 à 1,19× plus vite que le temps réel, jugées convaincantes ; commentaire publié. ACE-Step 1.5 XL (extension `ace_step` 0.1.0 de D3rPapst, au registre le 11/12) écarté pour l'instant : testé sous Windows seulement, compilé dans le binaire `gufo`, pas un module |
+| #1233 | Génération de musique YuE2 3B (PR de francescobozzo, ouverte le 14/11) : premier fournisseur de `audio_generation` (`POST /v1/audio/music`, route expérimentale de la 0.42.0, #1832, livrée sans modèle) ; chanson de 72 s en 45,5 s sur Linux gfx1151, 47,0 s pour 79,8 s sous Windows après les poids 12 bits sans perte (20/11) | Suivie à la demande de l'utilisateur (12/12) : à réécrire sur `audio_generation` avant merge (ordre de fedeizzo, #1066, 09/12). Une fois livrée : `gufo model install`, et son modèle dans le groupe « gros » de `gufo-llama-swap.yaml` (YuE2 résident à côté de Flash-Next et de la transcription ne tient pas, constaté le 12/12), à la place de l'intégration temporaire du 12/12 (section « Audio et image »). Essai de la PR le 12/12 (journal, « Release v0.42.0 ») : manifeste refusé par `gufo model install`, chansons 1,15 à 1,19× plus vite que le temps réel, jugées convaincantes ; commentaire publié. ACE-Step 1.5 XL (extension `ace_step` 0.1.0 de D3rPapst, au registre le 11/12) écarté pour l'instant : testé sous Windows seulement, compilé dans le binaire `gufo`, pas un module |
 
 Constat du 29/09/2026 (v0.2.0), non revu depuis : rien n'est suivi en amont
 sur d'autres quants (notre `IQ4_NL`), plusieurs modèles par serveur (« HTTP
@@ -824,7 +825,7 @@ version y ajoute la sienne et met cette ligne à jour.
 | `--cache-disk-staging-bytes` | non posé depuis le 06/11/2026 (8 Gio avant) | ignoré par tout serveur depuis 0.30.0 (#1003) | non utilisé | contournement #259/#279 clos (retiré en 0.14/0.20/0.30) |
 | spéculatif et `--prefill-chunk` | défauts gufo (non posés) | adaptatif (7 tokens max) ; `--prefill-chunk` déprécié et ignoré depuis 0.32.0 (#1095) | défauts gufo | gufo (`--draft-*` dépréciées en 0.34.0, #1124) |
 | `--max-pending-per-client` | non posé (16 depuis 0.9.0, 4 avant) | `--max-pending` (16) depuis v0.9.0 (#467), 4 avant | non indiqué | gufo (derrière llama-swap, toutes les requêtes viennent de 127.0.0.1) |
-| fichiers | 27B UD-Q4_K_XL + DFlash 2 Q4_K_M + mmproj BF16 ; Flash-Next UD-Q4_K_XL + DFlash2 Q4_K_M d'incoai + mmproj BF16 ; Inkling UD-Q4_K_XL + DFlash2 Q4_K_M + mmproj BF16 ; Qwen4 UD-Q4_K_XL (tête MTP de Qwen du 07/12/2026 intégrée, Unsloth 400b9113) + DFlash2 Q4_K_M de gufo-org + mmproj BF16 ; DeepSeek V4.1 Flash UD-IQ2_XXS (Unsloth dfcee0ec, table Engram Q5_K) + DSpark Q2_K/Q4_K de Lucebox + mmproj BF16, cache d'experts plafonné à 90 Gio (`--expert-cache-bytes`, 80 Gio le jour de l'ajout) | | poids épinglés de chaque guide | gufo (drafter Q8_0 du parc sur le 27B et sans vision jusqu'au 24/10/2026 ; DSpark sur Inkling jusqu'au 02/12/2026 ; MTP shared Q8_0 sur Flash-Next jusqu'au 04/12/2026 ; MTP intégré sur Qwen4 jusqu'au 08/12/2026 ; DeepSeek IQ2XXS + DSpark jusqu'au 08/12/2026) |
+| fichiers | 27B UD-Q4_K_XL + DFlash 2 Q4_K_M + mmproj BF16 ; Flash-Next UD-Q4_K_XL + DFlash2 Q4_K_M d'incoai + mmproj BF16 ; Inkling UD-Q4_K_XL + DFlash2 Q4_K_M + mmproj BF16 ; Qwen4 UD-Q4_K_XL, et UD-Q8_K_XL à côté depuis le 12/12/2026 (tête MTP de Qwen du 07/12/2026 intégrée, Unsloth 400b9113) + DFlash2 Q4_K_M de gufo-org + mmproj BF16 ; DeepSeek V4.1 Flash UD-IQ2_XXS (Unsloth dfcee0ec, table Engram Q5_K) + DSpark Q2_K/Q4_K de Lucebox + mmproj BF16, cache d'experts plafonné à 90 Gio (`--expert-cache-bytes`, 80 Gio le jour de l'ajout) | | poids épinglés de chaque guide | gufo (drafter Q8_0 du parc sur le 27B et sans vision jusqu'au 24/10/2026 ; DSpark sur Inkling jusqu'au 02/12/2026 ; MTP shared Q8_0 sur Flash-Next jusqu'au 04/12/2026 ; MTP intégré sur Qwen4 jusqu'au 08/12/2026 ; DeepSeek IQ2XXS + DSpark jusqu'au 08/12/2026) |
 
 Détail des paramètres (l'historique complet de chaque option dans le yaml est
 commenté dans `runtime/gufo/gufo-llama-swap.yaml`) :

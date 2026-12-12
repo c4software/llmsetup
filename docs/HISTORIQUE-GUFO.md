@@ -60,7 +60,7 @@ description de `--mtp-model` (#1853). Lecture de la release dans
   `qwen4-35b-a3b-q8`, `--setup qwen4q8`, 63,4 Go en 9 min). A/B au même
   banc (yaml copié, `GUFO_DATA/resultats/agentic/ab-qwen4-q8-2026-12-12`) :
   justesse OK ; prefill 2 953 t/s à 52k (-14 %) ; décode en code 143 à 151
-  (-26 %), en prose 105 à 113 (-29 %) ; agentique 16/16, 99,8 t/s (-26 %),
+  (-26 %), en prose 105 à 114 (-29 %) ; agentique 16/16, 99,8 t/s (-26 %),
   20,1 s par passe (+46 %) ; 66 331 Mio ; chargement 36,9 s. Environ 0,74×
   le Q4, loin du « deux fois moins rapide » annoncé par gufo le 07/12 (avant
   #1937).

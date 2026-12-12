@@ -202,8 +202,8 @@ telecharge() {
       # qwen4-35b-a3b-q8 (même extension, cible UD-Q8_K_XL acceptée depuis
       # gufo 0.41.0, #1679) : 2 shards, drafter DFlash2 et mmproj du Q4
       # téléchargés une seconde fois dans son dossier (gufo installe chaque
-      # modèle à part). Installé le 12/12/2026 sur silentchuck (62,3 Go en
-      # 9 min). Rien à reprendre : le runtime llama-cpp-rocm-strix ne sert
+      # modèle à part). Installé le 12/12/2026 sur silentchuck (63,4 Go en
+      # tout, dont 62,3 Go téléchargés en 9 min). Rien à reprendre : le runtime llama-cpp-rocm-strix ne sert
       # pas ce modèle.
       gufo_model qwen4-35b-a3b-q8 ;;
     deepseek)
