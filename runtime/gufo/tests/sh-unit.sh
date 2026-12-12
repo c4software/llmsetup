@@ -234,9 +234,7 @@ done
 avant=$rc
 for m in $(grep -oE '^  "[^"]+":' <<<"$LSY_MODELES" | tr -d ' ":'); do
   bloc="$(bloc_de "$m")"
-  # TEMPORAIRE (gufo-org/gufo#1233) : « musique » est l'adaptateur de YuE2,
-  # joint par /upstream/musique et jamais par son nom ; il ne sert pas de modèle.
-  [[ $m == musique ]] || grep -qE -- "--served-model-name $m( |\$)" <<<"$bloc" \
+  grep -qE -- "--served-model-name $m( |\$)" <<<"$bloc" \
     || { echo "[FAIL] llama-swap : $m servi sous un autre nom"; rc=1; }
   grep -qE "^            - \"$m\"$" <<<"$LSY" \
     || { echo "[FAIL] llama-swap : $m dans aucun groupe"; rc=1; }

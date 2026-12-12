@@ -213,13 +213,10 @@ rt_gufo_env() {
 # depuis le 09/12/2026 ; gufo-llama-swap.yaml), sous ce même montage. Celui
 # de DeepSeek V4 (deepseek-v4-flash, gufo 0.30.0) ne l'est plus depuis son
 # retrait (08/12/2026, gufo 0.41.0) ; un dossier existant reste en place.
-# yue2-jobs : les jobs de musique de YuE2 (--root), TEMPORAIRE jusqu'au merge
-# de gufo-org/gufo#1233.
 rt_gufo_avant_demarrage() {
   mkdir -p "$GUFO_DATA" "$GUFO_CACHE/flash-next" "$GUFO_CACHE/qwen3.8-27b" \
     "$GUFO_CACHE/inkling-2-mini" "$GUFO_CACHE/qwen4-35b-a3b" \
-    "$GUFO_CACHE/qwen4-35b-a3b-q8" "$GUFO_CACHE/deepseek-v4.1-flash" \
-    "$GUFO_CACHE/yue2-jobs"
+    "$GUFO_CACHE/qwen4-35b-a3b-q8" "$GUFO_CACHE/deepseek-v4.1-flash"
 }
 
 # pret - /health de llama-swap a répondu (pilotage générique) ; reste le
@@ -230,10 +227,10 @@ rt_gufo_pret() {
   _gufo_wait_precharge "$m"
 }
 
-# setup <image|27b|flashnext|inkling|qwen4|qwen4q8|deepseek|yue2|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all>
+# setup <image|27b|flashnext|inkling|qwen4|qwen4q8|deepseek|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all>
 # - image et poids de référence (download.sh), dans $MODELS_BASE.
 rt_gufo_setup() {
-  [[ -n "${1:-}" ]] || error "--setup (runtime gufo) attend : image, 27b, flashnext, inkling, qwen4, qwen4q8, deepseek, yue2, tts, asr, qwen-image, qwen-image-heretic, qwen-image-turbo, qwen-image-turbo-heretic ou all"
+  [[ -n "${1:-}" ]] || error "--setup (runtime gufo) attend : image, 27b, flashnext, inkling, qwen4, qwen4q8, deepseek, tts, asr, qwen-image, qwen-image-heretic, qwen-image-turbo, qwen-image-turbo-heretic ou all"
   MODELS_BASE="$MODELS_BASE" GUFO_IMAGE="$GUFO_IMAGE" "$GUFO_DIR/download.sh" "$1"
 }
 
@@ -275,7 +272,7 @@ Runtime gufo : gufo derrière llama-swap (docs/GUFO.md, runtime/gufo/README.md)
 Commandes du runtime :
   --setup <quoi>           Image et poids de gufo (runtime/gufo/download.sh) :
                            image, 27b, flashnext, inkling, qwen4, qwen4q8,
-                           deepseek, yue2 (musique, temporaire), tts, asr, qwen-image, qwen-image-heretic,
+                           deepseek, tts, asr, qwen-image, qwen-image-heretic,
                            qwen-image-turbo, qwen-image-turbo-heretic ou all
   --start [modèle]         (commande commune) [modèle] = préchargé : flashnext,
                            27b, inkling, qwen4, qwen4q8, deepseek ; sans

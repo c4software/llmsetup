@@ -29,8 +29,6 @@
 #                                        de Lucebox, mmproj BF16 (306,4 Go ; gufo 0.41.0)
 #   runtime/gufo/download.sh tts         Qwen3-TTS 12Hz 1.7B, trois variantes BF16 (≈ 13,5 Go ;
 #                                        hf download, gufo ne les propose pas)
-#   runtime/gufo/download.sh yue2        YuE2 3B et son VAE (m-a-p, ~7,8 Go), musique ; TEMPORAIRE,
-#                                        jusqu'au merge de gufo-org/gufo#1233 (pas dans all)
 #   runtime/gufo/download.sh asr         qwen3-asr : Qwen3-ASR 1.7B BF16 (4,7 Go)
 #   runtime/gufo/download.sh qwen-image  qwen-image-2.1 : Qwen-Image-2.1 BF16, pipeline complet
 #                                        (33,1 Go ; licence Qwen Research, non commerciale)
@@ -228,15 +226,6 @@ telecharge() {
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-Base \
         --revision fd4b254389122332181a7c3db7f27e918eec64e3 \
         --local-dir "$DL/Qwen3-TTS-12Hz-1.7B-Base" ;;
-    yue2)
-      # TEMPORAIRE (gufo-org/gufo#1233) : révisions du models.lock.json de la
-      # PR, que « gufo model install » ne lit pas (manifeste refusé, deux
-      # entrées .gitattributes) ; dans MODELS_BASE/gufo comme les voix, le VAE
-      # à côté du modèle, où gufo le cherche par défaut.
-      hf download m-a-p/YuE2-3B --revision 8f24312f187763b9854adeec87e437e2b03bbff1 \
-        --exclude "assets/*" --exclude "*.whl" --local-dir "$DL/YuE2-3B"
-      hf download m-a-p/YuE2-Vae --revision 152733a19ad43aa67e367f9b5503ef8075bb5126 \
-        --exclude "assets/*" --local-dir "$DL/YuE2-Vae" ;;
     asr)
       # qwen3-asr (extension qwen3_asr), révision 7278e1e7. Repris : l'ancien
       # dossier (avant le 17/11/2026).

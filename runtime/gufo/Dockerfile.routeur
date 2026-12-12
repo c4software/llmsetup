@@ -32,25 +32,8 @@ ADD --checksum=sha256:b769f8c8f81090be38ee76f37e0900e0f815803bf20d9a06397fe7c5b6
 RUN tar -xzf /tmp/llama-swap.tar.gz -C /tmp llama-swap \
  && install -m 0755 /tmp/llama-swap /llama-swap
 
-# TEMPORAIRE, jusqu'au merge de gufo-org/gufo#1233 : gufo construit au commit
-# de la PR (musique YuE2, « gufo serve music »), et un Python pour
-# yue2/adaptateur.py, ajoutés au /nix/store de l'image (modèles « yue2-3b » et
-# « musique » de gufo-llama-swap.yaml). Chaîne de l'amont (gufo.cachix.org).
-FROM nixos/nix:2.36.0 AS yue2
-ARG YUE2_COMMIT=722b3529a68de82709789548c33ad4d2a536f7b3
-RUN set -eu; f="--extra-experimental-features nix-command --extra-experimental-features flakes"; \
-    nix $f --accept-flake-config build "github:gufo-org/gufo/${YUE2_COMMIT}#default" --out-link /gufo; \
-    nix $f build --inputs-from "github:gufo-org/gufo/${YUE2_COMMIT}" nixpkgs#python3Minimal --out-link /py; \
-    mkdir -p /out/nix/store /out/opt/yue2/bin; \
-    cp -a $(nix-store -qR /gufo /py) /out/nix/store/; \
-    ln -s "$(readlink -f /gufo)/bin/gufo" /out/opt/yue2/bin/gufo; \
-    ln -s "$(readlink -f /py)/bin/python3" /out/opt/yue2/bin/python3
-
 FROM ${GUFO_IMAGE}
 ARG LLAMA_SWAP_VERSION
 COPY --from=llama-swap /llama-swap /usr/local/bin/llama-swap
-COPY --from=yue2 /out/nix/store/ /nix/store/
-COPY --from=yue2 /out/opt/yue2/ /opt/yue2/
-COPY yue2/adaptateur.py /opt/yue2/adaptateur.py
 LABEL org.opencontainers.image.title="gufo-routeur" \
       llm-setup.llama-swap.version="${LLAMA_SWAP_VERSION}"

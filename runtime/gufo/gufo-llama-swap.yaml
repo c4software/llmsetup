@@ -661,36 +661,6 @@ models:
       --served-model-name qwen3-tts-12hz-1.7b-base
     checkEndpoint: /health
 
-  # TEMPORAIRE, jusqu'au merge de gufo-org/gufo#1233 (YuE2 sur la capacité
-  # audio_generation) : musique pour l'onglet Musique de llm-proxy. llama-swap
-  # ne relaie pas /v1/audio/music selon `model` (mostlygeek/llama-swap#1458) :
-  # le proxy passe par /upstream/musique. « musique » est un adaptateur sans
-  # GPU (yue2/adaptateur.py) qui sert le catalogue et traduit le contrat de
-  # gufo 0.42.0 vers celui de la PR ; il joint « yue2-3b », le gufo de la PR
-  # (Dockerfile.routeur), chargé à la demande dans le groupe « gros » (il
-  # décharge le LLM : Flash-Next, la transcription et YuE2 ensemble ne tiennent
-  # pas, constaté le 12/12/2026) et déchargé après 120 s sans requête. Poids :
-  # --setup yue2. Mesuré le 12/12/2026 (PR 722b3529) : 214 s d'audio en 187 s,
-  # environ 10 Gio. Les deux sont hors du catalogue (unlisted).
-  "musique":
-    name: "Musique (adaptateur YuE2, temporaire)"
-    unlisted: true
-    cmd: >-
-      /opt/yue2/bin/python3 -u /opt/yue2/adaptateur.py ${PORT}
-      http://127.0.0.1:8080/upstream/yue2-3b yue2-3b
-    checkEndpoint: /health
-
-  "yue2-3b":
-    name: "YuE2 3B (gufo PR #1233, temporaire)"
-    unlisted: true
-    cmd: >-
-      /opt/yue2/bin/gufo serve music --host 127.0.0.1 --port ${PORT}
-      --model ${env.MODELS_BASE}/gufo/YuE2-3B
-      --served-model-name yue2-3b
-      --root ${env.GUFO_CACHE}/yue2-jobs --ttl 3600
-    checkEndpoint: /health
-    ttl: 120
-
   # Qwen3-ASR 1.7B : WAV jusqu'à 30 min, découpé en morceaux, décodage glouton.
   # Mesuré par gufo : 15,27 fois le temps réel. ttl : voir Qwen3-TTS.
   "qwen3-asr-1.7b":
@@ -764,7 +734,6 @@ routing:
             - "deepseek-v4.1-flash"
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"
-            - "yue2-3b"
         voix:
           # Une variante à la fois ; ne décharge pas le gros modèle
           # (exclusive: false) et n'est pas déchargée par lui (persistent).
@@ -781,12 +750,6 @@ routing:
           persistent: true
           members:
             - "qwen3-asr-1.7b"
-        musique:
-          swap: false
-          exclusive: false
-          persistent: true
-          members:
-            - "musique"
 
 hooks:
   on_startup:

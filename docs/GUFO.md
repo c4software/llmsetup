@@ -197,17 +197,6 @@ distillé, toujours 8 étapes, même encodeur Heretic, `--setup
 qwen-image-turbo` puis `qwen-image-turbo-heretic`, 32,5 Go) : 1024² en
 19,8 s chargé, 36,8 s en venant de Flash-Next (08/11/2026, silentchuck).
 
-Musique, TEMPORAIRE jusqu'au merge de gufo-org/gufo#1233 (depuis le
-12/12/2026) : YuE2 3B (`--setup yue2`) par le gufo de la PR, ajouté à l'image
-du routeur (`Dockerfile.routeur`), chargé à la demande dans le groupe « gros »
-(il décharge le LLM) et déchargé après 120 s. llama-swap ne relaie pas
-`/v1/audio/music` selon `model` (ticket mostlygeek/llama-swap#1458) : le
-client passe par `/upstream/musique/`, un adaptateur (`yue2/adaptateur.py`)
-qui parle le contrat des routes média de gufo 0.42.0 (celui de l'onglet
-Musique de llm-proxy) et traduit vers l'API plus ancienne de la PR. Au merge :
-retirer l'étape `yue2` du Dockerfile, les modèles `musique` et `yue2-3b` du
-yaml, la cible `yue2` et ce dossier `yue2/`.
-
 ## Suivi en amont
 
 Tickets et commentaires publiés sous le compte c4software. Suivi par
@@ -235,7 +224,7 @@ le 12/12/2026).
 
 | Ticket | Sujet | État (date de chaque constat dans la colonne) |
 |---|---|---|
-| #1233 | Génération de musique YuE2 3B (PR de francescobozzo, ouverte le 14/11) : premier fournisseur de `audio_generation` (`POST /v1/audio/music`, route expérimentale de la 0.42.0, #1832, livrée sans modèle) ; chanson de 72 s en 45,5 s sur Linux gfx1151, 47,0 s pour 79,8 s sous Windows après les poids 12 bits sans perte (20/11) | Suivie à la demande de l'utilisateur (12/12) : à réécrire sur `audio_generation` avant merge (ordre de fedeizzo, #1066, 09/12). Une fois livrée : `gufo model install`, et son modèle dans le groupe « gros » de `gufo-llama-swap.yaml` (YuE2 résident à côté de Flash-Next et de la transcription ne tient pas, constaté le 12/12), à la place de l'intégration temporaire du 12/12 (section « Audio et image »). Essai de la PR le 12/12 (journal, « Release v0.42.0 ») : manifeste refusé par `gufo model install`, chansons 1,15 à 1,19× plus vite que le temps réel, jugées convaincantes ; commentaire publié. ACE-Step 1.5 XL (extension `ace_step` 0.1.0 de D3rPapst, au registre le 11/12) écarté pour l'instant : testé sous Windows seulement, compilé dans le binaire `gufo`, pas un module |
+| #1233 | Génération de musique YuE2 3B (PR de francescobozzo, ouverte le 14/11) : premier fournisseur de `audio_generation` (`POST /v1/audio/music`, route expérimentale de la 0.42.0, #1832, livrée sans modèle) ; chanson de 72 s en 45,5 s sur Linux gfx1151, 47,0 s pour 79,8 s sous Windows après les poids 12 bits sans perte (20/11) | Suivie à la demande de l'utilisateur (12/12) : à réécrire sur `audio_generation` avant merge (ordre de fedeizzo, #1066, 09/12). Une fois livrée : `gufo model install`, et son modèle dans le groupe « gros » de `gufo-llama-swap.yaml` (YuE2 résident à côté de Flash-Next et de la transcription ne tient pas, constaté le 12/12). Essai de la PR le 12/12 (journal, « Release v0.42.0 ») : manifeste refusé par `gufo model install`, chansons 1,15 à 1,19× plus vite que le temps réel, jugées convaincantes ; commentaire publié. ACE-Step 1.5 XL (extension `ace_step` 0.1.0 de D3rPapst, au registre le 11/12) écarté pour l'instant : testé sous Windows seulement, compilé dans le binaire `gufo`, pas un module |
 
 Constat du 29/09/2026 (v0.2.0), non revu depuis : rien n'est suivi en amont
 sur d'autres quants (notre `IQ4_NL`), plusieurs modèles par serveur (« HTTP
