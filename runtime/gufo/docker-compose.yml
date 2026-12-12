@@ -29,7 +29,7 @@ name: gufo
 
 services:
   gufo:
-    # Image de gufo + llama-swap (v257, SHA-256), construite par compose quand
+    # Image de gufo + llama-swap (v282, SHA-256), construite par compose quand
     # elle manque ou que le Dockerfile change (pull_policy: build, couches en
     # cache).
     image: ${GUFO_ROUTEUR_IMAGE:?}

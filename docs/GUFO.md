@@ -130,7 +130,7 @@ Pistes, par ordre de faisabilité :
 gufo ne sert qu'un modèle par processus et renvoie à llama-swap
 (https://github.com/mostlygeek/llama-swap, MIT) pour exposer plusieurs
 processus sous une même URL. Le runtime gufo le fait toujours :
-llama-swap (v257, épinglé par SHA-256, dans une image dérivée de celle de gufo,
+llama-swap (v282 depuis le 12/12/2026, v257 avant, épinglé par SHA-256, dans une image dérivée de celle de gufo,
 sans socket docker) écoute sur `:8009` et lance `gufo serve llm` pour le modèle
 demandé (lignes de commande dans `runtime/gufo/gufo-llama-swap.yaml`). Le
 client choisit `qwen3.8-27b`, `qwen3.8-flash-next`, `inkling-2-mini` ou

@@ -22,11 +22,18 @@
 # =============================================================================
 
 ARG GUFO_IMAGE
-ARG LLAMA_SWAP_VERSION=257
+# v282 depuis le 12/12/2026 (v257 avant, choix de l'utilisateur) : même
+# lecture de gufo-llama-swap.yaml (12 modèles, aucun avertissement, vérifié
+# avec les deux binaires), plus l'éviction qui préfère les modèles inactifs
+# (#1419), les requêtes /upstream abandonnées quand le client raccroche
+# (#1424) et les métriques des réponses audio (#1393). Somme SHA-256 =
+# llama-swap_282_checksums.txt de la release. Les routes média de gufo 0.42.0
+# (/v1/audio/music…) n'y sont pas encore relayées selon `model`.
+ARG LLAMA_SWAP_VERSION=282
 
 FROM alpine:3.20 AS llama-swap
 ARG LLAMA_SWAP_VERSION
-ADD --checksum=sha256:939cf1ddf9bd2a9859bf67b01f63469ea2a60454e40e24f19325887ad73ffe79 \
+ADD --checksum=sha256:b769f8c8f81090be38ee76f37e0900e0f815803bf20d9a06397fe7c5b6c59916 \
     https://github.com/mostlygeek/llama-swap/releases/download/v${LLAMA_SWAP_VERSION}/llama-swap_${LLAMA_SWAP_VERSION}_linux_amd64.tar.gz \
     /tmp/llama-swap.tar.gz
 RUN tar -xzf /tmp/llama-swap.tar.gz -C /tmp llama-swap \
