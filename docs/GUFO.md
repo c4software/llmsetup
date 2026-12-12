@@ -215,33 +215,13 @@ l'extension strycast-qwen35moe, abandonnée le 09/11/2026 à la demande de
 l'utilisateur ; #861, mergée le 11/11/2026 et livrée en 0.34.0, retirée le
 12/11/2026 ; #524, suivie pour un budget de réflexion par requête sur Chat
 Completions et Responses que rien en amont ne porte, abandonnée le
-18/11/2026 à la demande de l'utilisateur).
+18/11/2026 à la demande de l'utilisateur ; #1810, fermé sans suite le
+11/12/2026, et #1066, fermé le 11/12/2026 une fois livré en 0.42.0, retirés
+le 12/12/2026).
 
 | Ticket | Sujet | État (date de chaque constat dans la colonne) |
 |---|---|---|
-| #1810 | Mode spéculatif `dmtp` : la tête MTP propose le premier token, DFlash2 la suite, une seule vérification ; fork de WojciechLyskawa, Qwen4 Q4 : 98,7 → 122,0 t/s en code court, 68,4 → 87,8 à 16k (non reproduit sur main), ouvert le 08/12 | Suivi à la demande de l'utilisateur (08/12) : c'est l'acceptance qui limite Qwen4 en usage réel (3,4 à 3,8 tokens par étape, détail v0.41.0 dans « Versions : synthèse ») ; à regarder à chaque montée, remesure de Qwen4 s'il est livré |
-| #1066 | Capacités d'extension (musique, bruitage vidéo, post-traitement, **upscale Real-ESRGAN** `POST /v1/images/upscale`), par D3rPapts, ouverte le 06/11 | Suivie (08/11) ; extension `upscale` (0.1.0) au registre le 17/11 (`gufo-extension#12`), capacité `image_upscale` sans avis au 18/11 ; ni essai ni réponse (choix du 17/11, maintenu le 18/11) |
-
-Détail sur #1066 :
-
-- **Suivie à la demande de l'utilisateur** (08/11) : proposition d'extension
-  pour la musique, le bruitage depuis une vidéo et le post-traitement image et
-  vidéo (interpolation, upscale Real-ESRGAN ×4 en 62 ms par image en
-  `realesr-general-x4v3`, déjà utilisé sur son fork). Gufo n'a aucun upscale ;
-  en attendant, le chat de llm-proxy agrandit par une retouche de
-  Qwen-Image-2.1-Turbo (`upscale_model`, 1024² vers 2048² en 182 s le 08/11,
-  l'image est redessinée). Une fois livrée : un vrai super-résolveur dans le
-  groupe d'images de `gufo-llama-swap.yaml` (poids à convertir, pas fournis
-  par gufo), et le bouton *Agrandir* du proxy à rebrancher dessus.
-- **Évolution** : pas de réponse de mainteneur au 08/11 ; le 14/11, D3rPapst
-  répond avec `upscale-gufo-extension` (Real-ESRGAN natif HIP, proposée au
-  registre par `gufo-org/gufo-extension#12`, appelée par `/v1/images/edits`
-  faute de capacité dédiée, côtés multiples de 32, 4 MP au plus).
-  `gufo-org/gufo-extension#12` mergée le 17/11 par fedeizzo : extension au
-  registre (`gufo extension install upscale`, 0.1.0) ; capacité
-  `image_upscale` toujours sans avis de mainteneur au 18/11 (aucun sur #1066
-  ni sur #12). Choix de l'utilisateur le 17/11, maintenu le 18/11 : ni essai
-  ni réponse pour l'instant.
+| — | Aucun ticket suivi au 12/12/2026 | |
 
 Constat du 29/09/2026 (v0.2.0), non revu depuis : rien n'est suivi en amont
 sur d'autres quants (notre `IQ4_NL`), plusieurs modèles par serveur (« HTTP
@@ -293,6 +273,45 @@ Historique complet dans le journal.
   dans « À surveiller » du 08/11 au 09/11/2026, puis abandonnée à la demande
   de l'utilisateur (entrée au registre officiel le 09/11, non intégrée).
   Chiffres annoncés dans le journal.
+- **#1810, mode spéculatif `dmtp`** : fork de WojciechLyskawa (Qwen4 Q4 :
+  98,7 → 122,0 t/s en code court, 68,4 → 87,8 à 16k), suivi du 08/12 au
+  12/12/2026 à la demande de l'utilisateur, l'acceptance limitant Qwen4 en
+  usage réel. Fermé sans suite le 11/12/2026 par francescobozzo, non mergé :
+  réimplémenté sur main, `dmtp` reste derrière DFlash2 à tout nombre
+  d'utilisateurs (Qwen4 UD-Q4_K_XL, sampling par défaut : 124,6 contre
+  134,3 t/s à 1, 217,3 contre 228,2 à 8, -5 à -10 %). Le drafter DMTP ne
+  devine pas mieux (3,87 tokens acceptés par cycle contre 3,95 : premier
+  token meilleur, 79 % contre 75 %, suite moins bonne) et coûte 1,7 ms de
+  plus par cycle ; le gain du fork venait d'un DFlash2 plus faible que celui
+  de main. À revoir seulement si un drafter DMTP mieux entraîné paraît.
+- **#1066, capacités d'extension (upscale Real-ESRGAN)** : fermé le
+  11/12/2026, livré en 0.42.0 (#1832) sous forme de modalités
+  expérimentales `frame-postprocess` (`/v1/images/upscale`,
+  `/v1/videos/upscale`, `/v1/videos/interpolate`), `audio-generation`
+  (`/v1/audio/music`, `/v1/audio/sound-effects`) et `object-generation`
+  (`/v1/3d/generations`). D3rPapst publie le 11/12 `upscale-gufo-extension`
+  0.2.0 sur ce contrat (`gufo serve frame-postprocess`, 1920×1088 en 92 ms
+  sur gfx1151, facteurs entiers seulement, un poids par processus). Noté
+  sans essai (choix de l'utilisateur du 12/12/2026, après ceux des 17 et
+  18/11). Suivi tel qu'il était tenu dans « À surveiller » :
+  - **Suivie à la demande de l'utilisateur** (08/11) : proposition d'extension
+    pour la musique, le bruitage depuis une vidéo et le post-traitement image et
+    vidéo (interpolation, upscale Real-ESRGAN ×4 en 62 ms par image en
+    `realesr-general-x4v3`, déjà utilisé sur son fork). Gufo n'a aucun upscale ;
+    en attendant, le chat de llm-proxy agrandit par une retouche de
+    Qwen-Image-2.1-Turbo (`upscale_model`, 1024² vers 2048² en 182 s le 08/11,
+    l'image est redessinée). Une fois livrée : un vrai super-résolveur dans le
+    groupe d'images de `gufo-llama-swap.yaml` (poids à convertir, pas fournis
+    par gufo), et le bouton *Agrandir* du proxy à rebrancher dessus.
+  - **Évolution** : pas de réponse de mainteneur au 08/11 ; le 14/11, D3rPapst
+    répond avec `upscale-gufo-extension` (Real-ESRGAN natif HIP, proposée au
+    registre par `gufo-org/gufo-extension#12`, appelée par `/v1/images/edits`
+    faute de capacité dédiée, côtés multiples de 32, 4 MP au plus).
+    `gufo-org/gufo-extension#12` mergée le 17/11 par fedeizzo : extension au
+    registre (`gufo extension install upscale`, 0.1.0) ; capacité
+    `image_upscale` toujours sans avis de mainteneur au 18/11 (aucun sur #1066
+    ni sur #12). Choix de l'utilisateur le 17/11, maintenu le 18/11 : ni essai
+    ni réponse pour l'instant.
 - **#388** : section « Ticket #388 » plus bas.
 
 ### Versions : synthèse
@@ -349,6 +368,7 @@ détaillées sous le tableau.
 | v0.39.0 (`ca42c17`) | 02/12/2026 | montée le 02/12 | Inkling 2 Mini passé au drafter DFlash2 d'incoai (#1527, +14 % prose, +11 % agentique à 87,1 t/s), correctifs cache/serveur (#1549, #1551, #1472, #1486, #1465), CLI/client HTTP Rust ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.40.0 (`37f2000`) | 04/12/2026 | montée le 04/12 | Flash-Next passé au drafter DFlash2 d'incoai (#1550, décode agentique 82,4 t/s contre 75,7 en MTP, temps mur +5 %), **Qwen4-35B-A3B ajouté** (#1614, agentique 90,8 t/s, 16/16), prefill d'Inkling +20 à +26 % (#1589), lignes de commande analysées par clap (#1590, options identiques) ; sans entrée dans le journal, **détail ci-dessous** |
 | v0.41.0 (`06aea4c`) | 08/12/2026 | montée le 08/12 | Qwen4-35B-A3B en DFlash2 avec la nouvelle tête MTP de Qwen (#1660, #1755 ; agentique 126,2 t/s contre 90,8, soit +39 %, 16/16), **DeepSeek V4 Flash retiré** (#1715 ; V4.1 Flash non repris, puis ajouté le 09/12), `--cache-ram-reserve-bytes` (#1736, non posée) ; Flash-Next et Inkling 16/16, sans régression ; **détail ci-dessous** |
+| v0.42.0 (`4c07096`) | 12/12/2026 | montée le 12/12 | Qwen4 : décode et prefill (#1829, #1928, #1937 : +18 % annoncés en UD-Q8_K_XL sous Windows, nous servons du Q4), prefill identique quel que soit le découpage (#1863) ; Flash-Next : prior DFlash2 au sampling par défaut (#1833, +1,7 % annoncés) ; attention qwen sur matrix cores (#1912) ; prefill du prompt le plus court d'abord (#1861) ; conversation reprise gardée en cache (#1938) ; identité du cache liée à l'architecture GPU (#1854) ; hipBLASLt concurrent (#1899, #1865) ; poids inchangés ; remesure de Qwen4 et Flash-Next à suivre |
 
 #### Versions sans entrée dans le journal
 
@@ -537,7 +557,8 @@ détaillées sous le tableau.
   en médiane. Cache : 233 requêtes sur 234 en mémoire. Rien à régler côté
   configuration (décision du 08/12/2026) : la tête MTP intégrée ne gagne,
   selon gufo, que sur les résumés à long contexte ; l'amélioration attendue
-  est `dmtp` (#1810, « À surveiller »).
+  est `dmtp` (#1810 ; fermé sans suite le 11/12/2026, en retard sur
+  DFlash2, voir « Tickets : synthèse »).
 
 ## Table n-gram de Flash-Next (06/11/2026)
 
@@ -741,7 +762,18 @@ depuis d5fd781 et #276, contexte et longueur de génération suivent llama.cpp
 l'échantillonnage suit les profils officiels des modèles (glouton avant), ses
 propres bancs restant en glouton. Les valeurs du tableau visent un usage
 agentique comparable au service ; aucune n'est un réglage interne du moteur.
-Dernière confrontation à la documentation amont : **08/12/2026, v0.41.0**
+Dernière confrontation à la documentation amont : **12/12/2026, v0.42.0**
+(diff de documentation depuis la v0.41.0, tronqué à 300 fichiers, complété
+par le CHANGELOG ; poids comparés par les arbres git : aucun changé ;
+`--help` des deux images à comparer sur silentchuck) : options nouvelles
+sans effet ici, `--lora`, `--lora-scaled` et `--lora-init-without-apply`
+(adaptateurs LoRA par requête : 27B, Flash-Next, Qwen4, Inkling),
+`cache_capture` par requête (#1773), `serve image --steps-default` (#1860) ;
+modalités expérimentales `audio-generation`, `frame-postprocess` et
+`object-generation` (#1832) ; transcription : M4A/AAC lus, jusqu'à 8
+morceaux décodés ensemble (224 Mio de plus par morceau au `--context` par
+défaut). Aucun défaut d'une option posée ici ne change d'après la doc.
+Précédente, 08/12/2026, v0.41.0
 (diff de documentation depuis la v0.40.0, tronqué à 300 fichiers, complété
 par le CHANGELOG ; poids comparés par les arbres git ; `--help` des deux
 images comparé sur silentchuck) : DeepSeek V4 Flash retiré (#1715, cassant),
