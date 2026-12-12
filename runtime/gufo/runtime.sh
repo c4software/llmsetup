@@ -1,68 +1,11 @@
-# runtime/gufo/runtime.sh - sourcé par setup-llm.sh (ne pas exécuter
-# directement). Point d'entrée du runtime (runtime/CONTRAT.md).
-
-# =============================================================================
-# gufo : moteur HIP spécialisé Strix Halo, derrière llama-swap
+# runtime/gufo/runtime.sh - sourcé par setup-llm.sh (runtime/CONTRAT.md).
+# gufo (docs/GUFO.md) tourne toujours derrière llama-swap (gufo-llama-swap.yaml),
+# avec un .env généré dans GUFO_DATA.
 #
-# gufo (docs/GUFO.md) ne sert qu'un modèle par processus et n'accepte que ses
-# propres GGUF : il ne s'intègre pas au routeur llama-server, c'est un runtime
-# à part. Compose versionné (docker-compose.yml) et .env généré ici, dans
-# GUFO_DATA, avec les seules valeurs machine. gufo démarre toujours derrière
-# llama-swap (gufo-llama-swap.yaml, seule description des lignes de
-# commande) : le client choisit le modèle par le champ « model », llama-swap
-# arrête un processus gufo pour lancer l'autre ; --start [modèle] ne choisit
-# que le modèle préchargé.
-#
-# Jusqu'au 09/10/2026 ce module était lib/gufo.sh, un « moteur alternatif »
-# branché à côté du service : commandes --gufo, --gufo-off, --gufo-logs,
-# --gufo-download, garde d'exclusivité écrite à la main (_gufo_refuse dans
-# lib/svc.sh). Depuis le découpage en runtimes il n'a plus de pilotage à lui :
-# le générique (lib/svc.sh) régénère le .env, arrête le runtime qui tenait le
-# port, recrée le conteneur et attend /health ; il ne reste ici que ce que
-# gufo a de propre. Correspondance :
-#   --gufo [modèle]        LLM_RUNTIME=gufo ./setup-llm.sh --start [modèle],
-#                          ou --runtime gufo pour y basculer durablement
-#   --gufo-off             --runtime llama-cpp-rocm-strix (ou --stop)
-#   --gufo-logs            --requetes
-#   --gufo-download <quoi> --setup <quoi>
-#
-# Variables (environnement), pour les bancs de bench/ surtout :
-#   GUFO_DATA      données hors dépôt et hors ~/models : resultats/, essais/,
-#                  .env (défaut ~/llm/gufo-test). Les poids propres à gufo
-#                  n'y sont plus depuis le 09/10/2026 : ils vivent avec le
-#                  parc, dans $MODELS_BASE/gufo (un seul dossier de modèles à
-#                  copier d'une machine à l'autre), que le --cleanup du
-#                  runtime llama-cpp-rocm-strix épargne
-#   GUFO_CACHE     cache disque de gufo, 16 Gio au plus pour DeepSeek (et
-#                  le 27B jusqu'à la 0.19.0) jusqu'à la 0.29.0, autant dans
-#                  flash-next/ depuis gufo 0.14.0, dans qwen3.8-27b/ depuis
-#                  la 0.20.0 et dans deepseek-v4-flash/ depuis la 0.30.0 (défaut
-#                  ~/.local/state/llm-setup/gufo-cache, à côté du cache du
-#                  runtime llama-cpp-rocm-strix ; dans GUFO_DATA/cache avant
-#                  le 09/10/2026). Celui de l'usage réel seul : les bancs
-#                  ont le leur, GUFO_DATA/cache-banc, depuis le 02/12/2026
-#   GUFO_IMAGE     image (défaut : la ligne de IMAGE, SEUL endroit
-#                  où la version est épinglée ; download.sh, bench/remesure.sh
-#                  et tools/gufo-amont.sh lisent le même fichier, et
-#                  Dockerfile.routeur la reçoit du .env. Épinglée : gufo publie
-#                  des versions depuis le 28/09/2026 et une image est une série
-#                  de mesures, docs/GUFO.md)
-#   GUFO_SESSIONS  sessions du 27B, d'Inkling et de Qwen4 (défaut 2 ; DeepSeek
-#                  V4 aussi jusqu'à son retrait le 08/12/2026, gufo 0.41.0)
-#   GUFO_SESSIONS_FLASHNEXT  sessions de Flash-Next (défaut 3 : le fil
-#                  principal d'omp et ses sous-agents ; gufo-llama-swap.yaml)
-#   GUFO_SESSIONS_DEEPSEEK  sessions de DeepSeek V4.1 Flash (défaut 1 depuis
-#                  le 09/12/2026 : la mémoire que les sessions laissent va
-#                  au cache d'experts ; gufo-llama-swap.yaml)
-#   GUFO_PORT      port hôte (défaut SERVER_PORT ; le pilotage attend /health
-#                  sur SERVER_PORT, le changer ne sert qu'à lire un .env)
-#   GUFO_RESTART   politique de redémarrage (défaut unless-stopped)
-#   GUFO_PROJET    projet compose (défaut gufo)
-#   GUFO_CONTENEUR conteneur (défaut gufo-8009 ; gufo-banc pour les bancs)
-#   GUFO_PRECHARGE modèle préchargé (--start <modèle> prime ; à défaut des
-#                  deux, celui du .env en place, sinon qwen3.8-flash-next)
-#   GUFO_ENV_FILE  .env écrit (défaut GUFO_DATA/.env)
-# =============================================================================
+# Variables surchargeables (bancs surtout) : GUFO_DATA, GUFO_CACHE, GUFO_IMAGE,
+# GUFO_SESSIONS, GUFO_SESSIONS_FLASHNEXT, GUFO_SESSIONS_DEEPSEEK, GUFO_PORT,
+# GUFO_RESTART, GUFO_PROJET, GUFO_CONTENEUR, GUFO_PRECHARGE, GUFO_ENV_FILE,
+# GUFO_SWAP_CONFIG.
 
 GUFO_DIR="$SCRIPT_DIR/runtime/gufo"
 GUFO_CONTENEUR="${GUFO_CONTENEUR:-gufo-8009}"
@@ -207,16 +150,16 @@ rt_gufo_env() {
 }
 
 # avant_demarrage - dossiers de l'hôte que le compose monte : sans eux docker
-# les créerait en root. Et les sous-dossiers de cache propres à Flash-Next
-# (gufo 0.14.0), au 27B (gufo 0.20.0), à Inkling 2 Mini (gufo 0.37.0) et
-# à Qwen4-35B-A3B (gufo 0.40.0 ; son Q8 à part depuis le 12/12/2026) et à DeepSeek V4.1 Flash (gufo 0.41.0,
-# depuis le 09/12/2026 ; gufo-llama-swap.yaml), sous ce même montage. Celui
-# de DeepSeek V4 (deepseek-v4-flash, gufo 0.30.0) ne l'est plus depuis son
-# retrait (08/12/2026, gufo 0.41.0) ; un dossier existant reste en place.
+# les créerait en root. Les sous-dossiers de cache par modèle sont lus dans
+# gufo-llama-swap.yaml (--cache-disk ${env.GUFO_CACHE}/<d>).
 rt_gufo_avant_demarrage() {
-  mkdir -p "$GUFO_DATA" "$GUFO_CACHE/flash-next" "$GUFO_CACHE/qwen3.8-27b" \
-    "$GUFO_CACHE/inkling-2-mini" "$GUFO_CACHE/qwen4-35b-a3b" \
-    "$GUFO_CACHE/qwen4-35b-a3b-q8" "$GUFO_CACHE/deepseek-v4.1-flash"
+  local yaml="${GUFO_SWAP_CONFIG:-$GUFO_DIR/gufo-llama-swap.yaml}" d
+  mkdir -p "$GUFO_DATA" "$GUFO_CACHE"
+  if [[ -f "$yaml" ]]; then
+    while IFS= read -r d; do
+      mkdir -p "$GUFO_CACHE/$d"
+    done < <(grep -v '^[[:space:]]*#' "$yaml" | grep -oE -- '--cache-disk \$\{env\.GUFO_CACHE\}/[^ ]+' | sed 's|.*}/||' | sort -u || true)
+  fi
 }
 
 # pret - /health de llama-swap a répondu (pilotage générique) ; reste le
@@ -227,11 +170,9 @@ rt_gufo_pret() {
   _gufo_wait_precharge "$m"
 }
 
-# setup <image|27b|flashnext|inkling|qwen4|qwen4q8|deepseek|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all>
-# - image et poids de référence (download.sh), dans $MODELS_BASE.
+# setup <cible> - image et poids (download.sh affiche son usage si cible vide/inconnue).
 rt_gufo_setup() {
-  [[ -n "${1:-}" ]] || error "--setup (runtime gufo) attend : image, 27b, flashnext, inkling, qwen4, qwen4q8, deepseek, tts, asr, qwen-image, qwen-image-heretic, qwen-image-turbo, qwen-image-turbo-heretic ou all"
-  MODELS_BASE="$MODELS_BASE" GUFO_IMAGE="$GUFO_IMAGE" "$GUFO_DIR/download.sh" "$1"
+  MODELS_BASE="$MODELS_BASE" GUFO_IMAGE="$GUFO_IMAGE" "$GUFO_DIR/download.sh" "${1:-}"
 }
 
 # etiquette - version de gufo servie : le tag de l'image épinglée.

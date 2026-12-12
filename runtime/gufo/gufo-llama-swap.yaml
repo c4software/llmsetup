@@ -1,244 +1,26 @@
-# =============================================================================
-# llama-swap : routeur de modèles gufo (docker-compose.yml du runtime)
+# llama-swap : routeur de modèles gufo (docker-compose.yml).
+# Seule description des lignes de commande de gufo, sans valeur machine (${env.VAR}).
+# Lu au démarrage : tout changement demande ./setup-llm.sh --restart.
+# Historique, mesures et origine des réglages : docs/GUFO.md et docs/HISTORIQUE-GUFO.md.
 #
-# gufo démarre toujours derrière llama-swap. Le client choisit le modèle par le
-# champ « model », comme avec le routeur llama-server du service : llama-swap
-# lance le serveur gufo de ce modèle (« gufo serve llm|tts|asr|image ») et
-# arrête ce qui doit l'être. Trois groupes (routing, en bas du fichier) :
-#   - « gros » : les LLM et Qwen-Image, un seul à la fois ; aucune paire ne
-#     tient en mémoire (Flash-Next ~100 Gio en 2 sessions, DeepSeek ~93 Gio
-#     jusqu'à son retrait le 08/12/2026, 27B ~45 Gio, Qwen-Image 33 Go de
-#     poids BF16, 124 Gio en tout) ;
-#     Inkling 2 Mini (~30 Gio annoncés) y est aussi, par choix, du 26/11/2026 ;
-#     DeepSeek V4.1 Flash depuis le 09/12/2026 (cache d'experts plafonné,
-#     voir son bloc) ;
-#   - « voix » : les trois variantes de Qwen3-TTS, une à la fois, à côté du
-#     gros modèle, jamais déchargées par lui ni sur inactivité (ttl de 60 s
-#     retiré le 25/10/2026, voir Qwen3-TTS plus bas ; gufo-org/gufo#272) ;
-#   - « transcription » : Qwen3-ASR, à côté de tout, jamais déchargé par un
-#     autre modèle, déchargé après 60 s sans requête (même raison).
-# Bascule mesurée le 25/09/2026 : vers le 27B 64,6 s, vers Flash-Next 31,4 à
-# 32,9 s, vers DeepSeek 70,4 s.
-# Clients agentiques : faire pointer TOUS leurs rôles (principal et tâches
-# annexes, le « Haiku » de Claude Code) sur le même modèle, sinon chaque
-# requête annexe déclenche une bascule.
-#
-# Fichier VERSIONNÉ, SEULE description des lignes de commande de gufo, sans
-# valeur machine : chemins, sessions et modèle préchargé viennent de
-# l'environnement du conteneur (${env.VAR}, posé par le compose depuis le .env
-# que génère ./setup-llm.sh --start, runtime gufo actif). Lu au démarrage : un
-# changement demande ./setup-llm.sh --restart, qui recrée le conteneur.
-# « Le service », dans les explications d'origine de ce fichier, est le routeur
-# llama-server du runtime llama-cpp-rocm-strix. Validation :
-# llama-swap -config gufo-llama-swap.yaml -validate (avec les variables posées).
-#
-# Réglages communs (macro gufo) et leur origine, détaillés dans docs/GUFO.md
-# (« Paramètres de gufo et leur origine ») :
-#   --context N           posé par modèle depuis le 26/11/2026 (dans la macro
-#                         avant) : 262144 pour les Qwen3.8 et DeepSeek,
-#                         contexte natif des Qwen3.8, celui du service, défaut
-#                         de gufo depuis d5fd781 (4096 avant) ; DeepSeek V4.1
-#                         (natif 1 048 576, revu le 12/12/2026 : le commentaire
-#                         datait de la V4) est posé à 262144 par choix de
-#                         l'utilisateur ; 524288 pour Inkling et Qwen4 (natif
-#                         1 048 576, choix de l'utilisateur). Gardé explicite
-#                         car capabilities.context doit lui rester égal
-#   --sessions N          posé par modèle depuis le 26/11/2026 (dans la macro
-#                         avant). GUFO_SESSIONS, 2 par défaut, pour le 27B,
-#                         DeepSeek V4 (jusqu'au 08/12/2026) et Inkling ;
-#                         GUFO_SESSIONS_DEEPSEEK, 1 par défaut, pour DeepSeek
-#                         V4.1 Flash (09/12/2026, voir son bloc) ;
-#                         GUFO_SESSIONS_FLASHNEXT, 3
-#                         par défaut, pour Flash-Next, seul modèle d'omp et de
-#                         ses sous-agents (choix de l'utilisateur, 26/11/2026 :
-#                         les autres à 3 de cette date au 25/11, voir le bloc
-#                         d'Inkling). La seconde évite qu'une requête annexe
-#                         du client (titre, résumé) évince la conversation
-#                         principale de la RAM (+7 Gio) ; la troisième, depuis
-#                         le 25/11/2026, sert les sous-agents d'omp lancés en
-#                         parallèle du fil principal (à 2, mesuré le 25/11 :
-#                         r236, 98 tokens générés en 239 s, presque tout en
-#                         file). Coût mesuré au chargement de Flash-Next à
-#                         262144 de contexte : +0,7 Gio de mémoire GPU
-#                         (98 234 → 98 978 Mio), 1,1 Gio de moins de RAM
-#                         disponible (23 433 → 22 306 Mio) ; décode presque
-#                         intact à deux requêtes simultanées (médianes sur
-#                         48 h : 53,7 t/s à batch_width 2, 56,2 seul)
-#   (pas de --max-tokens) défaut de gufo -1 depuis gufo-org/gufo#276 :
-#                         jusqu'à EOS, comme le service (aucun n-predict).
-#                         32768 explicite jusqu'au 26/09/2026, contre le
-#                         défaut de 128 qui coupait les clients sans
-#                         max_tokens
-#   --cache-disk …        seul chemin qui reprend le préfixe commun de deux
-#                         conversations jusqu'à la 0.5.0. Depuis la 0.7.0
-#                         (gufo-org/gufo#386), la RAM l'apprend aussi (à la
-#                         deuxième conversation, repris à la troisième), sans
-#                         configuration. Gardé après la remesure du
-#                         04/10/2026 (boucle pi sans disque : reprise 91,8 %
-#                         contre 93,6 % avec, 21 s de prefill contre 17 sur le
-#                         27B ; 90,1 % sans disque en 0.5.0) :
-#                         le cache RAM appartient au processus, donc perdu à
-#                         chaque redémarrage et à chaque bascule de modèle par
-#                         llama-swap ; docs/KV-CACHE.md de gufo le conseille
-#                         encore pour Flash-Next à 262144 de contexte en
-#                         2 sessions (budget RAM automatique 7,76 Go pour des
-#                         points de reprise de 5,70 Go à 200k tokens).
-#                         Rétention 16 Gio, le double du
-#                         défaut de gufo (8 Gio depuis gufo-org/gufo#279) :
-#                         partagée entre les modèles, un point de reprise
-#                         Flash-Next de session réelle pèse 1,5 Go, et
-#                         docs/SERVER.md de gufo demande plus que les défauts
-#                         pour le 27B à contexte long. Staging 8 Gio,
-#                         non préalloué depuis #279 : le défaut automatique
-#                         (au plus 1 Gio) refusait le 26/09/2026 les points
-#                         de reprise de nos sessions Flash-Next (1,39 à
-#                         1,50 Go, contextes de 40 à 60k tokens) et
-#                         refuserait ceux du 27B dès ~8k tokens (165 Mo +
-#                         0,1 Mo par token, le prompt système de Claude Code
-#                         seul ~2,1 Go). Refus journalisés depuis #279
-#                         (reason=staging_capacity). Depuis la 0.9.1
-#                         (#473) le défaut n'a plus ce plafond (plus
-#                         petit de 1/8 de la RAM disponible et du budget
-#                         disque) : 10,6 Gio résolus pour le 27B le
-#                         08/10/2026, mais environ 2 Gio pour Flash-Next,
-#                         qui laisse peu de RAM libre ; 8 Gio gardés,
-#                         que docs/SERVER.md de gufo recommande toujours
-#                         pour Flash-Next à contexte plein. Changer la
-#                         configuration rend ce cache inutilisable. Partagé
-#                         entre les modèles (l'identité du cache inclut le
-#                         modèle) jusqu'à la 0.13.0.
-#                         Depuis la 0.14.0 (gufo-org/gufo#573, Flash-Next
-#                         servi par le nouveau cache par composants, le 27B
-#                         et DeepSeek gardant l'ancien), ces options ne sont
-#                         plus dans la macro commune mais sur chaque ligne
-#                         de commande :
-#                         - Flash-Next a son dossier, GUFO_CACHE/flash-next
-#                           (créé par runtime.sh, sous le même montage) : un
-#                           seul serveur Flash-Next possède son dossier, et
-#                           il y SUPPRIME au démarrage les *.kvc et .tmp-*
-#                           de l'ancien format, ceux des autres modèles
-#                           compris, écritures en cours comprises
-#                           (docs/SERVER.md de gufo : ne pas partager un
-#                           dossier entre Flash-Next et les autres). Son
-#                           budget de 16 Gio compte désormais tous les
-#                           fichiers, écritures inachevées comprises, et
-#                           s'ajoute aux 16 Gio du dossier des deux autres ;
-#                         - Flash-Next n'a plus de staging : il ignore
-#                           --cache-disk-staging-bytes (event=option_ignored)
-#                           et passe chaque point de reprise par un tampon
-#                           interne de 1 Mio ; docs/SERVER.md demande de
-#                           retirer l'option de ses lignes de commande ;
-#                         - le 27B et DeepSeek gardent GUFO_CACHE et le
-#                           staging de 8 Gio, inchangés.
-#                         Depuis la 0.20.0 (gufo-org/gufo#540, le 27B passe
-#                         au cache par composants, en AR comme en DFlash2),
-#                         le 27B suit les mêmes règles que Flash-Next : son
-#                         dossier, GUFO_CACHE/qwen3.8-27b (créé par
-#                         runtime.sh), sans quoi il supprimerait au premier
-#                         démarrage les *.kvc de DeepSeek dans GUFO_CACHE et
-#                         en prendrait le verrou ; plus de staging (ignoré,
-#                         event=option_ignored, docs/SERVER.md demande de
-#                         retirer l'option). Son ancien cache est perdu, il
-#                         se reremplit. DeepSeek reste seul dans GUFO_CACHE
-#                         avec le staging de 8 Gio (docs/SERVER.md de gufo :
-#                         « For DeepSeek, … »).
-#                         Depuis la 0.30.0 (gufo-org/gufo#1003, DeepSeek passe
-#                         au cache par composants ; #1014 retire l'ancien),
-#                         DeepSeek suit à son tour ces règles, valables pour
-#                         tout serveur (docs/SERVER.md de gufo : « One server
-#                         owns the directory », « The server ignores
-#                         --cache-disk-staging-bytes ») : son dossier,
-#                         GUFO_CACHE/deepseek-v4-flash (créé par runtime.sh),
-#                         et plus de staging ; les 8 Gio de #259/#279 n'ont
-#                         plus d'objet. Son ancien cache (*.kvc à la racine de
-#                         GUFO_CACHE) est perdu, il se reremplit.
-#                         DeepSeek V4 Flash est retiré le 08/12/2026 (gufo
-#                         0.41.0, #1715, qui le remplace par V4.1 Flash,
-#                         non repris : choix de l'utilisateur) ; son dossier
-#                         n'est plus créé, l'ancien reste sur l'hôte.
-#                         Section archivée dans docs/HISTORIQUE-GUFO.md.
-#                         DeepSeek V4.1 Flash (0.41.0, 09/12/2026) suit la
-#                         même règle : GUFO_CACHE/deepseek-v4.1-flash (créé
-#                         par runtime.sh), 16 Gio, sans staging.
-#                         Inkling 2 Mini (0.37.0) suit la même règle dès son
-#                         ajout : GUFO_CACHE/inkling-2-mini (créé par
-#                         runtime.sh), 16 Gio, sans staging.
-#                         Une ligne par option de cache : remesure.sh les
-#                         retire par sed pour sa série SANS_CACHE=1.
-# =============================================================================
+# Règles :
+# - Le nom de modèle = --served-model-name (sinon gufo répond 404).
+# - capabilities.context = --context (lu par le proxy) ; capabilities.in/out requis (gufo != llamacpp).
+# - Une ligne par option --cache-disk (retirée par sed dans remesure.sh SANS_CACHE=1).
 
-# Flash-Next ou DeepSeek à froid : ~80 s ; marge pour un disque chargé.
-# 600 s depuis le 02/12/2026 (300 avant), le délai que le pilotage attend
-# (RT_DELAI_DEMARRAGE[gufo]) : DeepSeek a déjà mis 287 s en 0.20.0, et
-# llama-swap tuait le chargement à 300.
 healthCheckTimeout: 600
-
-# Jamais de messages « chargement en cours » dans le champ de raisonnement :
-# un client agentique les prendrait pour du contenu.
 sendLoadingState: false
-
-# Journaux de llama-swap ET de gufo sur la sortie du conteneur :
-# ./setup-llm.sh --requetes y lit les lignes event=completed de gufo.
 logToStdout: "both"
-
-# Pas de déchargement sur inactivité : le dernier modèle reste servi, comme
-# le routeur du service avec son préchargement. Exception : la transcription
-# (ttl propre, voir Qwen3-TTS plus bas).
 globalTTL: 0
 
 macros:
-  # Partie commune de la ligne de commande de gufo, qui écoute en local sur le
-  # port que llama-swap lui attribue.
   "gufo": >-
     gufo serve llm --host 127.0.0.1 --port ${PORT}
-  # Qwen sans raisonnement (sections nothink du service). Échantillonnage
-  # officiel Qwen laissé à gufo depuis la 0.2.0 (gufo-org/gufo#282) : profil
-  # sans raisonnement 0,7 / top-p 0,8 / top-k 20 / presence 1,5, exactement nos
-  # valeurs explicites d'avant (--temperature 0.7 --top-k 20 --top-p 0.8
-  # --min-p 0.0 --presence-penalty 1.5) ; une requête qui active le
-  # raisonnement reçoit le profil avec raisonnement (1,0 / 0,95 / 20 / 0)
-  # au lieu de nos 0,7 figés. Un client surcharge chaque valeur par requête.
-  # --reasoning-budget 32768 (choix de l'utilisateur, 26/11/2026) : sans effet
-  # en --think off, il ne vaut que pour une requête qui active la réflexion à
-  # la main, où les Qwen réfléchissent parfois trop ou bouclent. 32 768, la
-  # sortie que Qwen conseille avec réflexion, ne coupe pas une réflexion
-  # honnête et met fin à une boucle (gufo force la fin de la réflexion, puis
-  # le modèle répond). Une requête le change par reasoning_budget_tokens.
-  # Non posé de la 0.18.0 (#524) au 26/11/2026 : le raisonnement se réglait
-  # par le client.
+  # Raisonnement coupé par défaut ; budget 32k si activé par le client.
   "qwen": >-
     --think off --reasoning-budget 32768
 
-# Le nom de modèle EST le --served-model-name de gufo : llama-swap transmet la
-# requête avec ce nom, gufo répond 404 model_not_found sinon. stop (OpenAI)
-# et stop_sequences (Anthropic) passent tels quels : gufo les gère depuis le
-# 25/09/2026 (gufo-org/gufo#260, 9854ca5) ; ils étaient retirés ici avant.
-# capabilities.context : llama-swap n'interroge pas gufo sur son contexte, et
-# sans lui /v1/models n'en publie aucun ; le proxy (qui lit meta.n_ctx) n'en
-# transmet alors pas, et l'extension pi/omp retombe sur 128K. Doit rester égal
-# au --context de la ligne de commande du modèle.
-# capabilities.in / out : llama-swap les publie dans /v1/models
-# (architecture.input_modalities / output_modalities, forme d'OpenRouter).
-# Sa découverte automatique ne les trouve pas : elle reconnaît llama-server
-# par owned_by « llamacpp », gufo répond « gufo », et le prober de repli
-# n'annonce que du texte. Sans eux, le proxy et ses clients (pi, omp,
-# OpenCode) croient les modèles aveugles. image en entrée = un --mmproj.
-# metadata.reasoning_efforts : les niveaux de réflexion (reasoning_effort)
-# que le modèle distingue chez gufo (docs/models/<modèle>.md de la version
-# épinglée), publiés par llama-swap dans /v1/models (meta.llamaswap) ; le
-# proxy les lit pour le catalogue de Codex de sa page (llm-proxy
-# v2026.11.26.4). Un niveau absent est un alias d'un autre chez gufo.
 models:
-  # Qwen3.8-27B (--setup 27b, « gufo model install qwen27-q4 » depuis le
-  # 17/11/2026) : cible UD-Q4_K_XL partagée avec le runtime
-  # llama-cpp-rocm-strix (même inode que MODELS_BASE/qwen3.8-27b, lien en
-  # dur), drafter DFlash 2 Q4_K_M (adaptatif, 7 tokens max, défauts gufo) et
-  # mmproj BF16, tous dans MODELS_BASE/gufo/models/qwen27-q4 (jusqu'au
-  # 17/11/2026 : cible du parc, drafter et mmproj dans
-  # MODELS_BASE/gufo/qwen3.8-27b). Drafter et mmproj passés explicitement,
-  # comme dans le guide de gufo : il ne trouve seul le mmproj qu'à côté de la
-  # cible (le cas désormais, pas avant, quand la cible était dans un dossier
-  # du parc que le --cleanup de l'autre runtime purgerait).
   "qwen3.8-27b":
     name: "Qwen3.8-27B (gufo, DFlash 2)"
     cmd: >-
@@ -257,40 +39,6 @@ models:
     metadata:
       reasoning_efforts: [none, low, medium, high, xhigh]
 
-  # Qwen3.8-Flash-Next : cible UD-Q4_K_XL unsloth (--setup flashnext,
-  # « gufo model install flash-next-q4 » depuis le 17/11/2026 ; gufo refuse
-  # le fine-tune Signal AP-Q4_K_XL du parc, tenseur IQ4_NL), drafter et
-  # mmproj BF16, tous dans MODELS_BASE/gufo/models/flash-next-q4 ; mmproj et
-  # tête MTP partagés avec le parc (liens en dur).
-  # Drafter : DFlash2 Q4_K_M d'incoai (gufo 0.40.0, #1550 ;
-  # incoai/Qwen3.8-Flash-Next-DFlash2-GGUF, 4f5a39be) depuis le 04/12/2026
-  # (choix de l'utilisateur, bascule directe sans banc A/B), au lieu de la
-  # tête MTP shared Q8_0 servie jusque-là (toujours installée par
-  # --setup flashnext : retour arrière = --speculative mtp et
-  # --mtp-model .../MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf). Annoncé par
-  # gufo le 01/12/2026 (BENCHMARKS.md, huit prompts de chat, réflexion
-  # active, --sessions 8 --context 65536) : décode +5,4 % pour un
-  # utilisateur en glouton (66,6 contre 63,1 t/s), +11 % en échantillonné,
-  # +10 à +22 % à 4 ou 8 utilisateurs, égal à 30k de contexte (+0,4 %) ;
-  # MTP devant au 3e tour d'une conversation qui reprend ses réponses
-  # (-4 %) et sur les copies verbatim (-4,3 %) : le drafter ne voit que les
-  # 2 048 dernières positions. Sortie gloutonne identique au décodage sans
-  # drafter. +62 Mio par session, quel que soit le contexte. Le cache
-  # disque écrit en MTP n'est sans doute plus repris (fenêtre du drafter dans
-  # les points de reprise, comme pour Inkling).
-  # Mesuré le 04/12/2026 (silentchuck, 0.40.0, contre MTP en 0.38.1 ; valeurs
-  # moteur) : justesse OK ; prefill 1 866 t/s à 52k (1 816) ; décode en code
-  # 103 à 111 t/s (101 à 104, +5 %) ; réponses de 8 tokens à 6,5k et 52k
-  # 46 à 49 t/s (94 à 97 : copie lointaine hors de la fenêtre du drafter,
-  # 0,1 s par réponse) ; 109 683 Mio ; chargement 85,9 s. Agentique : 16/16,
-  # 82,4 t/s (75,7, +9 %), acceptance 84,9 %, 66,6 s (63,1), cache froid.
-  # Mesuré le 12/12/2026 (silentchuck, 0.42.0 ; valeurs moteur) : justesse
-  # OK ; prefill 1 902 t/s à 52k ; décode en code 107 à 110 t/s, en prose
-  # 86 à 91 ; 110 082 Mio ; chargement 109,0 s (premier après la nouvelle
-  # image). Agentique, première série : 15/16, une boucle sur `creation`
-  # (passe 3, 398 fois le même `node -e`, garde-temps de 300 s, forme de
-  # #388) ; seconde série le même jour : 16/16, 83,1 t/s (76,9 en 0.41.0,
-  # +8 %), acceptance 87,2 %, 18,9 s par passe, cache froid.
   "qwen3.8-flash-next":
     name: "Qwen3.8-Flash-Next (gufo, DFlash2)"
     cmd: >-
@@ -309,86 +57,7 @@ models:
     metadata:
       reasoning_efforts: [none, low, medium, high, xhigh]
 
-  # Inkling 2 Mini (Thinking Machines, 20/11/2026, Apache 2.0) : MoE 26B,
-  # 3,4B actifs, les 12 couches du milieu parcourues trois fois ; texte et
-  # images. Dans l'image depuis gufo 0.37.0 (gufo-org/gufo#1340), ajouté le
-  # 26/11/2026 à la demande de l'utilisateur. Seule
-  # révision acceptée par gufo : Unsloth 8078d149 (--setup inkling, « gufo
-  # model install inkling-2-mini », MODELS_BASE/gufo/models/inkling-2-mini) :
-  # cible UD-Q4_K_XL (17,6 Go, experts NVFP4 d'origine) et mmproj BF16 ;
-  # les dispositions antérieures d'Unsloth (Old_Support/) sont refusées.
-  # Drafter : DFlash2 Q4_K_M d'incoai (gufo 0.39.0, #1527 ; converti et
-  # publié par gufo, 300 Mo) depuis le 02/12/2026 (choix de l'utilisateur),
-  # au lieu du DSpark Q8_0 du checkpoint, que gufo retire après la 0.39.0
-  # (f7bd605, « DFlash2 is the only drafter »). Annoncé par gufo le 30/11
-  # (BENCHMARKS.md, huit prompts de chat, glouton) : 93,7 t/s pour un
-  # utilisateur contre 78,7 en DSpark et 52,3 sans drafter (+19 %), 70,8
-  # contre 60,4 à 32k de contexte, 174,6 contre 147,3 à 8 utilisateurs ;
-  # sortie identique au décodage sans drafter. Sa fenêtre glissante de
-  # 2 048 positions fait partie des points de reprise (README interne
-  # d'Inkling) : le cache disque d'avant, écrit avec DSpark, n'est sans doute
-  # plus repris.
-  # Contexte natif 1 048 576 tokens, ramené à 524288 (choix de l'utilisateur,
-  # 26/11/2026 ; 262144 de la macro avant). L'état des huit passages
-  # d'attention complète coûte 32 KiB par token, réservés au fil de la
-  # conversation (docs/models/inkling-2-mini.md) : ~16 Gio pour une session
-  # pleine, ~48 Gio pour les 3 sessions pleines, en plus des ~49 Gio mesurés.
-  # 1 048 576 écarté : 3 sessions pleines dépasseraient la mémoire.
-  # 2 sessions (GUFO_SESSIONS, comme le 27B et DeepSeek) depuis le 26/11/2026
-  # au soir, au lieu de 3 (choix de l'utilisateur) : la seconde garde son
-  # rôle (requêtes annexes du client), la troisième ne servait qu'aux
-  # sous-agents d'omp, qui ne gagnent rien ici. Mesuré le 26/11 (tâche omp à
-  # 3 sous-agents, 226 requêtes) : 98 % du prompt repris, attente médiane
-  # 0,6 s, mais décode à 15,1 t/s par requête à 3 simultanées (11 au-delà de
-  # 100k de contexte ; 40 à 68 seul), ~33 t/s au total, à peine plus qu'une
-  # session : à long contexte chaque pas relit l'état des trois sessions (les
-  # 188 t/s à 8 utilisateurs de gufo sont mesurés à 4k). omp et ses
-  # sous-agents restent sur Flash-Next (~54 t/s par requête à 2).
-  # --think off : Inkling ne coupe jamais son raisonnement ; gufo traduit
-  # « off » par le niveau 0 du template, comme llama.cpp, et le modèle écrit
-  # encore une courte réflexion (29 à 345 tokens sur des prompts courts,
-  # docs/models/inkling-2-mini.md). Masquer la réflexion faisait écrire les
-  # arguments d'un appel d'outil en texte avec tool_choice auto (notes
-  # internes de gufo) : gufo ne le fait pas. Même défaut que les autres LLM
-  # du groupe, choisi par l'utilisateur ; un client relève l'effort par
-  # requête (reasoning_effort). --reasoning-budget 512 (choix de
-  # l'utilisateur, 26/11/2026) : sur une tâche longue, la réflexion du niveau
-  # 0 dépassait 1 000 tokens et remplissait le budget sans réponse (banc
-  # HTTP, même symptôme que gufo-org/gufo#1412). gufo retire depuis la 0.37.0
-  # (fe3ace13) le bloc de réponse ouvert d'office, qui cassait les appels
-  # d'outils ; la PR #1413, qui le rétablit hors outils, est refusée par le
-  # mainteneur (Inkling forcé sans réflexion rate ses appels sous pi). Le
-  # plafond force la fin de la réflexion sans l'interdire : 512 couvre la
-  # plus longue réflexion mesurée en boucle agentique (~200 tokens) et les
-  # 29 à 345 annoncés sur prompts courts. Une requête le change par
-  # reasoning_budget_tokens. Arguments d'outils générés en clés triées,
-  # l'ordre du template. Échantillonnage : generation_config amont (temp 1,
-  # sans troncature), laissé à gufo.
-  # Annoncé par gufo le 24/11/2026 (Strix Halo, glouton, raisonnement
-  # coupé ; BENCHMARKS.md, avant les gains de #1403) : prefill 1 916 t/s à
-  # vide, 1 219 à 64k ; décode 47,4 t/s, 31,9 à 64k ; DSpark 59,1, 43,1 à
-  # 64k, ~76 sur du texte prévisible ; ~28 à 30 Gio ; prêt en 4,7 s.
-  # Mesuré ici le 26/11/2026 (silentchuck, 0.37.0, remesure.sh inkling) :
-  # justesse OK (sanity, aiguilles à 4,9k et 39k, cache au tour 2) ; prefill
-  # 1 880 t/s à 39k, ~2 000 à 4,9k ; décode DSpark 60 à 68 t/s en prose, 77 à
-  # 88 en code ; 48 713 Mio ; chargement à froid 22,6 s. Agentique : 16/16,
-  # 73,7 t/s, acceptance 79,7 %, 118,1 s (27B 109,9, Flash-Next 75,9).
-  # Malgré --think off, sur une tâche longue la réflexion dépassait 1 000
-  # tokens (bench, refactor : aucune réponse dans le budget), alors qu'elle
-  # reste courte dans la boucle agentique (médiane ~107 caractères).
-  # Plafonnée à 512 (même jour) : réponses écrites, refactor juste, décode en
-  # code 107 à 132 t/s ; agentique 16/16, 74,3 t/s, 93,4 s.
-  # En DFlash2 (02/12/2026, silentchuck, 0.39.0, contre DSpark en 0.38.1 ;
-  # valeurs moteur) : justesse OK ; prefill 2 068 t/s à 39k (2 054) ; décode
-  # en prose 80,6 à 83,6 t/s (71,6 à 73,0, +14 %), en code 106 à 131 (109 à
-  # 118), en contexte long 55,7 (60,0, -7 %) ; 49 490 Mio ; chargement
-  # 26,3 s. Agentique : 16/16, 87,1 t/s (78,5, +11 %), acceptance 76,4 %
-  # (81,2), 91,8 s (113,0).
-  # En 0.40.0 (04/12/2026, tuiles de 256 tokens, #1589) : prefill 2 518 t/s
-  # à 39k (2 068), +20 à +26 % ; décode inchangé ; 51 553 Mio ; agentique
-  # 16/16, 82,9 t/s, acceptance 75,0 %.
-  # Fiche du modèle : rappel factuel plus faible que Qwen3.8-27B, peut
-  # supprimer ou écraser des fichiers sans confirmation (bac à sable).
+  # --reasoning-budget 512 : Inkling réfléchit encore en --think off, ce plafond évite les débordements.
   "inkling-2-mini":
     name: "Inkling 2 Mini (gufo, DFlash2)"
     cmd: >-
@@ -407,62 +76,6 @@ models:
     metadata:
       reasoning_efforts: [none, minimal, low, medium, high, xhigh]
 
-  # Qwen4-35B-A3B (Qwen, MoE 35B, 3B actifs, 256 experts dont 8 par token ;
-  # texte et images) : dans l'image depuis gufo 0.40.0 (gufo-org/gufo#1614),
-  # ajouté à l'essai le 04/12/2026 à la demande de l'utilisateur. Seule
-  # cible acceptée par gufo : Unsloth 85a51187 UD-Q4_K_XL, 2 shards (--setup
-  # qwen4, « gufo model install qwen4-35b-a3b-q4 »,
-  # MODELS_BASE/gufo/models/qwen4-35b-a3b-q4), et mmproj BF16. Depuis gufo
-  # 0.41.0 (#1755) : Unsloth 400b9113, nouvelle tête MTP publiée par Qwen le
-  # 07/12/2026 (shard 1 changé, sha256 df7f699d… ; shard 2 et mmproj
-  # inchangés), 85a51187 refusée. Architecture
-  # qwen4exp, celle de Flash-Next en plus petit (40 couches, largeur 2048).
-  # Contexte : natif 1 048 576 (qwen4exp.context_length du GGUF, lu le
-  # 04/12/2026) ; posé à 262144 à l'ajout, comme les Qwen3.8, en le croyant
-  # à tort natif, puis ramené à 524288 le même jour (choix de l'utilisateur,
-  # comme Inkling). gufo réserve le contexte configuré au démarrage.
-  # Drafter : la tête MTP intégrée au GGUF (blk.40, Q5_K convertie en Q8_0 au
-  # chargement), que gufo prend seule avec --speculative mtp et conseille :
-  # 82,1 t/s, 56 % de brouillons gardés, contre 75,9 et 51 % pour la tête
-  # séparée Q8_0 (non installée). Pas encore de drafter DFlash2.
-  # Depuis le 08/12/2026 (gufo 0.41.0, choix de l'utilisateur, sans A/B) :
-  # DFlash2 de RadixArk (#1660), converti en GGUF Q4_K_M par gufo
-  # (gufo-org/Qwen4-35B-A3B-DFlash2-GGUF 66d7eb47, 240 Mo, installé par
-  # défaut, #1755). Annoncé par gufo le 07/12/2026 (Strix Halo, réponses
-  # courtes, glouton, réflexion coupée, total de tous les utilisateurs) :
-  # 135 / 171 / 207 / 242 t/s à 1 / 2 / 4 / 8 utilisateurs, contre 125 / 157
-  # / 189 / 220 avec la nouvelle tête MTP (103 / 136 / 167 / 204 avec
-  # l'ancienne) ; sorties identiques dans les quatre modes. MTP devant sur
-  # les résumés de longs documents collés (30k tokens et plus : +5 à +18 %)
-  # et à 4 utilisateurs à 32k (159,7 contre 154,9). Retour arrière :
-  # --speculative mtp sans --dflash-model (la tête intégrée suffit).
-  # Réflexion : format de chat propre à Qwen4 (effort low, high par défaut,
-  # xhigh ; off pour la couper). Même macro que les Qwen3.8 (--think off,
-  # --reasoning-budget 32768) ; gufo ramène minimal et low à low, medium et
-  # high à high, au-delà à xhigh. Échantillonnage laissé à gufo.
-  # Annoncé par gufo le 04/12/2026 (Strix Halo, un utilisateur, prompts de
-  # 2 048 tokens) : prefill 3 336 t/s à vide, 3 123 à 32k ; décode AR 58,2
-  # t/s, 56,2 à 32k ; MTP 74 à 82 t/s. llama.cpp 59b71652 : 1 282 / 42,5.
-  # Qualité (QUALITY.md) : KL moyen 0,025 contre la référence F32 (llama.cpp
-  # 0,041), mais un prompt d'outil réflexion coupée reste ouvert : en
-  # dernière position gufo préfère « I » à « <tool_call> », que la référence
-  # donne en tête. À surveiller en boucle agentique (--think off).
-  # Mesuré le 04/12/2026 (silentchuck, 0.40.0, remesure.sh qwen4 ; valeurs
-  # moteur) : justesse OK (sanity, aiguilles à 6,5k et 52k, cache au tour
-  # 2) ; prefill 2 992 t/s à 52k, 3 001 à 6,5k ; décode en code 133 à 137
-  # t/s, en prose 95 à 97 ; 51 906 Mio ; chargement 32,9 s. Agentique :
-  # 16/16 (appels d'outils corrects malgré la note de QUALITY.md), 90,8 t/s,
-  # acceptance 59,7 %, 68,3 s (Flash-Next 66,6), cache froid.
-  # Mesuré le 08/12/2026 (silentchuck, 0.41.0, DFlash2 et nouvelle tête ;
-  # valeurs moteur) : justesse OK ; prefill 3 312 t/s à 52k (+11 %), 3 256 à
-  # 3 282 à 6,5k ; décode en code 197 à 199 t/s (+45 %), en prose 151 à 156
-  # (+59 %) ; 53 004 Mio ; chargement 24,0 s. Agentique : 16/16, 126,2 t/s
-  # (+39 %), acceptance 78,3 %, 46,4 s (-32 %), cache froid.
-  # Mesuré le 12/12/2026 (silentchuck, 0.42.0 ; valeurs moteur) : justesse
-  # OK ; prefill 3 446 t/s à 52k (+4 %) ; décode en code 198 à 200 t/s, en
-  # prose 148 à 161 ; 54 518 Mio ; chargement 28,8 s. Agentique : 16/16,
-  # 134,1 t/s (+6 %), acceptance 70,6 %, 13,8 s par passe (41,3 s sur les
-  # trois passes chaudes), cache froid.
   "qwen4-35b-a3b":
     name: "Qwen4-35B-A3B (gufo, DFlash2)"
     cmd: >-
@@ -481,28 +94,6 @@ models:
     metadata:
       reasoning_efforts: [none, low, high, xhigh]
 
-  # Qwen4-35B-A3B en UD-Q8_K_XL (même modèle, même extension qwen4_35b_a3b) :
-  # servi à côté du Q4 depuis le 12/12/2026 (gufo 0.42.0, choix de
-  # l'utilisateur : plus fidèle, gardé si l'usage réel le permet). Cible
-  # acceptée par gufo depuis la 0.41.0 (#1679) : Unsloth, UD-Q8_K_XL en 2
-  # shards (tête MTP incluse ; projections denses BF16, chargées en F16),
-  # même drafter DFlash2 Q4_K_M et même mmproj que le Q4 (« gufo model
-  # install qwen4-35b-a3b-q8 », --setup qwen4q8,
-  # MODELS_BASE/gufo/models/qwen4-35b-a3b-q8, 63,4 Go). Même ligne de
-  # commande que le Q4, sauf --model et le dossier du cache disque (à part :
-  # les deux variantes s'évinceraient l'une l'autre dans un budget commun).
-  # Annoncé par gufo : environ deux fois moins rapide que le Q4 (07/12/2026,
-  # DFlash2, un utilisateur : 77,0 t/s contre 134,6) ; #1937 (gufo 0.42.0)
-  # donne +18 % au Q8 seul (Windows, AR 32,0 → 37,9 t/s, DFlash2 65,5 →
-  # 77,2). Qualité (QUALITY.md amont) : plus proche de la référence que le Q4.
-  # Mesuré le 12/12/2026 (silentchuck, 0.42.0, même banc que le Q4 du même
-  # jour, yaml copié ; valeurs moteur) : justesse OK (sanity, aiguilles à
-  # 6,5k et 52k, cache au tour 2) ; prefill 2 953 t/s à 52k (-14 %) ; décode
-  # en code 143 à 151 t/s (-26 %), en prose 105 à 114 (-29 %) ; 66 331 Mio
-  # (+11,8 Gio) ; chargement 36,9 s. Agentique : 16/16, 99,8 t/s (-26 %),
-  # acceptance 69,7 %, 20,1 s par passe (+46 %), cache froid. Environ 0,74×
-  # le Q4, bien mieux que le « deux fois moins rapide » annoncé. Usage réel
-  # (pi depuis dev-box, Rust et revue de code) à mesurer avant de choisir.
   "qwen4-35b-a3b-q8":
     name: "Qwen4-35B-A3B Q8 (gufo, DFlash2)"
     cmd: >-
@@ -521,69 +112,7 @@ models:
     metadata:
       reasoning_efforts: [none, low, high, xhigh]
 
-  # DeepSeek V4.1 Flash 1017 (DeepSeek, MIT ; MoE, texte et images) : dans
-  # l'image depuis gufo 0.41.0 (extension deepseek41flash 0.7.0, #1640), qui
-  # retire la V4 (#1715). Refusé le 08/12/2026, ajouté le 09/12/2026 à la
-  # demande de l'utilisateur. Seuls fichiers acceptés par gufo (--setup
-  # deepseek, « gufo model install deepseek41 »,
-  # MODELS_BASE/gufo/models/deepseek41, 306,4 Go) : Unsloth dfcee0ec
-  # UD-IQ2_XXS en 6 shards, drafter DSpark Q2_K/Q4_K de Lucebox ba58445f
-  # (4,6 Gio) et mmproj BF16. Le sixième shard est la table Engram Q5_K
-  # (126 Gio), une mémoire n-gram dont le modèle lit quelques lignes par
-  # token : gufo les lit sur le SSD, elle ne prend pas de mémoire.
-  # Mémoire : la dorsale (154 Gio) ne tient pas dans 128 Gio. gufo garde les
-  # poids denses résidents et lit les experts routés sur le SSD dans un cache
-  # qui, par défaut, prend toute la mémoire que les sessions laissent
-  # (123 Gio au pic chez gufo, BENCHMARKS.md). --expert-cache-bytes le
-  # plafonne (choix de l'utilisateur, 09/12/2026) pour laisser la voix et la
-  # transcription, groupes persistants, se charger à côté. 90 Gio
-  # (96636764160) depuis le 09/12/2026 (choix de l'utilisateur, sur l'A/B
-  # ci-dessous ; 80 Gio, première valeur, avant). Il ne laisse que ~9 Gio,
-  # à peu près ce que pèsent voix et transcription : leur cohabitation avec
-  # DeepSeek n'a PAS été vérifiée (choix de l'utilisateur). Les premières
-  # requêtes d'un serveur neuf sont plus lentes, le temps que le cache se
-  # remplisse (sanity à 5 à 7 t/s juste après le chargement).
-  # Poids denses résidents : 7,04 Gio. Au chargement, gufo remplit le cache
-  # depuis son classement intégré (8 420 experts sur 8 442 classés à 80 Gio,
-  # 23 s) ; le modèle en compte davantage, le reste vient du SSD à la demande.
-  # Mesuré le 09/12/2026 (silentchuck, NVMe Kingston OM8TAP42048K1) : 97,8 à
-  # 98,5 % des experts routés trouvés en cache, 50 à 120 Mio lus par token
-  # (moitié préchargée), 27 à 43 ms d'attente disque par token à 80 Gio ;
-  # 2,2 à 3,8 Go/s lus en décode, 10 000 à 15 000 lectures/s de ~240 Ko : le
-  # décode est limité par la latence du SSD, pas par son débit.
-  # Contexte 262144 et 1 session (GUFO_SESSIONS_DEEPSEEK, défaut 1 ; choix de
-  # l'utilisateur, 09/12/2026) : la mémoire laissée par les sessions va au
-  # cache d'experts ; une seconde session lui en prendrait. Natif : 1 048 576.
-  # Drafter : DSpark (choix de l'utilisateur). Réflexion : gufo l'active par
-  # défaut en high ; --think off comme les autres LLM du groupe (et la V4),
-  # un client la rallume par requête. Effort : budget de 1 à 100 dans le
-  # prompt, gufo ramène minimal et low à 50, medium, high et xhigh à 75,
-  # max à 100 (chat_template.cpp de l'extension). Échantillonnage laissé à
-  # gufo (température 1,0, top-p 1,0).
-  # Annoncé par gufo le 04/12/2026 (Strix Halo 128 Gio, ROCm 10.1 de son
-  # build d'évaluation, PAS celui de l'image publiée ; experts sur un
-  # Samsung 990 PRO ; glouton, réflexion coupée) : prefill 1 072 t/s à vide,
-  # 899 à 131k ; décode 18,5 t/s, DSpark 26,0 (28,3 à 8k, 21,5 à 64k), ~64
-  # sur du texte répétitif ; 81,8 t/s au total à 8 utilisateurs en AR ; prêt
-  # en 23,5 s à froid. Seules les 140 dernières positions d'un prompt
-  # passent par les couches du décodeur, comme le moteur de DeepSeek
-  # (QUALITY.md de gufo mesure l'écart).
-  # Mesuré le 09/12/2026 (silentchuck, 0.41.0, remesure.sh deepseek ; valeurs
-  # moteur ; cache d'experts 80 Gio) : justesse OK (sanity, aiguilles à 5k et
-  # 42k, cache au tour 2 100 %) ; prefill 1 172 t/s à 42k ; décode --bench
-  # 26,0 à 26,6 t/s (22,0 au premier passage, cache froid), en code 33,5 à
-  # 37,0 ; 108 115 Mio ; chargement 151 s (179 s au tout premier, fichiers
-  # froids). Agentique : 16/16, 24,5 t/s, acceptance 93,6 %, ~80 s par passe
-  # (somme des médianes par scénario), 90 % du prompt repris.
-  # A/B du plafond le même jour (90 puis 80 Gio, remesure.sh complet chacun,
-  # GUFO_DATA/resultats/ab-ds41-cache-2026-12-09) : à 90 Gio, décode
-  # agentique 29,4 t/s contre 21,9 (24,5 à la série précédente), soit +20 à
-  # +34 %, 61,5 s par passe contre 84,4 (80,1) ; --bench 30,5 à 32,7 t/s
-  # contre 16,1 à 25,6, en code 44,7 à 45,0 contre 26,9 à 36,2, prefill à
-  # 42k 1 213 contre 690 (1 172) ; 80 Gio varie beaucoup d'un passage à
-  # l'autre, 90 reste au-dessus. Lecture SSD moyenne égale (2,37 contre
-  # 2,41 Go/s) : moins d'octets par token, pas un disque plus rapide.
-  # Mémoire 118 427 Mio contre 108 954. 16/16 des deux côtés.
+  # Experts lus sur SSD ; --expert-cache-bytes 90 Gio pour laisser de la marge aux groupes persistants.
   "deepseek-v4.1-flash":
     name: "DeepSeek V4.1 Flash (gufo, UD-IQ2_XXS, DSpark)"
     cmd: >-
@@ -603,40 +132,7 @@ models:
     metadata:
       reasoning_efforts: [none, low, high, max]
 
-  # ── Audio et image : autres serveurs de gufo (voir docs/models/ de gufo) ──
-  # Poids BF16 safetensors : voix dans MODELS_BASE/gufo (--setup tts),
-  # transcription et Qwen-Image dans MODELS_BASE/gufo/models/<id> (--setup
-  # asr, qwen-image, qwen-image-turbo, par « gufo model install » depuis le
-  # 17/11/2026 ; les variantes Heretic restent dans MODELS_BASE/gufo et lient
-  # le pipeline). Routes relayées par llama-swap : /v1/audio/speech,
-  # /v1/audio/voices, /v1/audio/transcriptions, /v1/images/generations et
-  # /v1/images/edits. Le flux WebSocket /v1/audio/speech/stream de la synthèse
-  # n'est pas une route de llama-swap : passer par /upstream/<modèle>/.
-
-  # Qwen3-TTS 12Hz 1.7B, trois variantes (une seule chargée à la fois) :
-  #   customvoice  voix intégrées au modèle (« voice »)
-  #   voice-design voix décrite en texte (« instructions »)
-  #   base         clonage : audio de référence et sa transcription par requête
-  # Mesuré par gufo : 2,54 fois le temps réel, 201 ms avant le premier son.
-  # Mesuré ici le 25/09/2026 : 2,5 fois le temps réel ; Flash-Next + voix +
-  # transcription chargés ensemble = 110 Gio, 14 Gio libres.
-  # GPU_MAX_HW_QUEUES=1 et ttl 60, voix ET transcription (gufo-org/gufo#272,
-  # mesuré le 25/09/2026, gufo 98641a6) : au-delà de 8 files de calcul
-  # matérielles, tous processus confondus, le GPU reste occupé à 100 % au repos
-  # (~30 W contre ~4 W, 50 °C, ventilateurs jamais arrêtés). Chaque serveur
-  # gufo en ouvre 4 à 5 par défaut (le LLM 5, la voix 4) : LLM + voix = 9.
-  # GPU_MAX_HW_QUEUES=1 ramène la voix et la transcription à 2 (synthèse et
-  # transcription aussi rapides : 2,23 à 2,28 s, 0,45 s), mais LLM + voix +
-  # transcription font encore 9 : le ttl décharge celui des deux qui ne sert
-  # plus. Rechargement en moins d'une seconde (332 à 1236 ms).
-  # Depuis la 0.2.0 (gufo-org/gufo#317, qui ferme #272), gufo plafonne lui-même
-  # GPU_MAX_HW_QUEUES : LLM 2 (3 files), voix et transcription 1 (2 files),
-  # soit 7 files pour les trois ; notre env, identique, est retiré. ttl 60
-  # gardé : Qwen-Image reste au défaut du runtime (jusqu'à 5 files), et
-  # Qwen-Image + voix + transcription ferait encore 9 files.
-  # Depuis le 25/10/2026, ttl retiré des voix (plus nécessaire, à la demande
-  # de l'utilisateur) et gardé sur la seule transcription : une fois celle-ci
-  # déchargée, Qwen-Image + voix font 7 files.
+  # ── Audio et image ──
   "qwen3-tts-12hz-1.7b-customvoice":
     name: "Qwen3-TTS 1.7B CustomVoice (gufo)"
     cmd: >-
@@ -661,8 +157,7 @@ models:
       --served-model-name qwen3-tts-12hz-1.7b-base
     checkEndpoint: /health
 
-  # Qwen3-ASR 1.7B : WAV jusqu'à 30 min, découpé en morceaux, décodage glouton.
-  # Mesuré par gufo : 15,27 fois le temps réel. ttl : voir Qwen3-TTS.
+  # ttl 60 : limite le nombre de files GPU simultanées avec Qwen-Image + voix (gufo#272).
   "qwen3-asr-1.7b":
     name: "Qwen3-ASR 1.7B (gufo)"
     cmd: >-
@@ -672,22 +167,6 @@ models:
     checkEndpoint: /health
     ttl: 60
 
-  # Qwen-Image-2.1 : génération et édition (jusqu'à 10 références), sortie PNG
-  # en base64, 1024² et 40 étapes par défaut. Licence Qwen Research, non
-  # commerciale. Dans le groupe « gros » : une image décharge le LLM en cours
-  # (et le LLM suivant décharge Qwen-Image). Temps de génération non publiés
-  # par gufo ; mesuré ici le 25/09/2026 : 1024² en 40 étapes 90 s, 512² en
-  # 20 étapes 16 s, retour à Flash-Next 38 s.
-  # Seule variante 40 étapes servie depuis le 25/09/2026 (Turbo à côté
-  # depuis le 08/11/2026) : même pipeline, encodeur de
-  # texte « abliterated » (catplusplus/Qwen21_Text_Encoder_Heretic, 54
-  # tenseurs sur 749 : o_proj et down_proj des couches 9 à 35 du langage ;
-  # vision, transformer et VAE identiques bit à bit). D'après sa fiche,
-  # l'encodeur d'origine dévie le conditionnement sur les sujets « sensibles »
-  # (vêtements ajoutés, poses figées). Mêmes temps ; images quasi identiques à
-  # l'officiel sur 4 prompts à graine fixe, régression non mesurée au-delà
-  # (texte dans l'image, prompts complexes, édition). Dossier monté par
-  # download.sh qwen-image-heretic, qui lie le pipeline officiel.
   "Qwen-Image-2.1-heretic":
     name: "Qwen-Image-2.1, encodeur Heretic (gufo)"
     cmd: >-
@@ -696,17 +175,6 @@ models:
       --served-model-name Qwen-Image-2.1-heretic
     checkEndpoint: /health
 
-  # Qwen-Image-2.1-Turbo : checkpoint officiel entraîné à part (transformer et
-  # VAE différents de Qwen-Image-2.1, même licence Qwen Research), toujours
-  # 8 étapes : sans « steps » ou steps=8, toute autre valeur rend un HTTP 400.
-  # Mêmes routes, même édition. Ajouté le 08/11/2026 (gufo #784, dans l'image
-  # depuis la 0.29.0) : 1024² en 18,6 s d'après le guide amont
-  # (docs/models/qwen-image-2.1.md, 01/11/2026), contre 89,9 s pour
-  # Qwen-Image-2.1 en 40 étapes ; mesuré ici le 08/11/2026 : 19,8 s chargé,
-  # 36,8 s en venant de Flash-Next. Seule variante Turbo servie, à la demande de
-  # l'utilisateur : encodeur Heretic, comme la variante 40 étapes (l'encodeur
-  # de Turbo est celui de Qwen-Image-2.1). Dossier monté par download.sh
-  # qwen-image-turbo-heretic, qui lie le pipeline Turbo. Groupe « gros ».
   "Qwen-Image-2.1-Turbo-heretic":
     name: "Qwen-Image-2.1-Turbo, 8 étapes, encodeur Heretic (gufo)"
     cmd: >-
@@ -721,8 +189,7 @@ routing:
     settings:
       groups:
         gros:
-          # Un seul membre à la fois (swap), et il décharge tout groupe non
-          # persistant.
+          # Un seul LLM ou modèle d'image à la fois (exclusif).
           swap: true
           exclusive: true
           members:
@@ -735,8 +202,7 @@ routing:
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"
         voix:
-          # Une variante à la fois ; ne décharge pas le gros modèle
-          # (exclusive: false) et n'est pas déchargée par lui (persistent).
+          # Une variante TTS à la fois, persistante à côté du groupe gros.
           swap: true
           exclusive: false
           persistent: true
@@ -753,7 +219,5 @@ routing:
 
 hooks:
   on_startup:
-    # Modèle chargé au démarrage du conteneur : GUFO_PRECHARGE du .env
-    # (./setup-llm.sh --start [modèle], qwen3.8-flash-next par défaut).
     preload:
       - "${env.GUFO_PRECHARGE}"

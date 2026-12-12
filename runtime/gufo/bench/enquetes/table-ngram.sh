@@ -7,7 +7,7 @@
 # (les deux par le trap, donc aussi sur erreur ou interruption).
 #
 # Usage (sur la machine du service, machine libre) :
-#   runtime/gufo/bench/table-ngram.sh <table>...
+#   runtime/gufo/bench/enquetes/table-ngram.sh <table>...
 #   tables : iq4_nl (celle livrée dans le shard 4, sans téléchargement),
 #            q8_0 (54,4 Go), bf16 (102,4 Go, sans perte) ; une table peut
 #            être répétée, la première est la référence. Conseillé :
@@ -36,9 +36,10 @@
 # GUFO_DATA/resultats/agentic/<TAG>-ngram/<n>-<table>/{froid,chaud}/ et bilan
 # par journal.py.
 set -euo pipefail
-DEPOT="$(realpath "$(dirname "$(realpath "$0")")/../../..")"
+DEPOT="$(realpath "$(dirname "$(realpath "$0")")/../../../..")"
 BENCH="$DEPOT/runtime/gufo/bench"
-GUFO_DATA="${GUFO_DATA:-$HOME/llm/gufo-test}"
+ENQUETES="$BENCH/enquetes"
+source "$BENCH/common.sh"
 # ~/models en dur, comme lib/common.sh qui l'impose au service : un
 # MODELS_BASE de l'environnement ferait échanger le shard dans un dossier
 # que gufo ne lit pas.
@@ -116,31 +117,13 @@ poser() {
 # exécution interrompue sans trap (sinon restaure s'en charge plus bas).
 [[ -f "$S" || -f "$S.iq4nl" ]] || { echo "ERREUR : shard 4 introuvable : $S" >&2; exit 1; }
 
-# reel - le runtime d'usage réel, sans les variables d'un essai (une image de
-# test dans GUFO_IMAGE ne doit pas devenir celle du service relancé).
-# gufo_reel : le gufo d'usage réel lancé sans être le runtime actif
-# (LLM_RUNTIME=gufo ./setup-llm.sh --start) ; les bancs l'arrêtent aussi.
-reel() { env -u LLM_RUNTIME -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG -u GUFO_CACHE "$DEPOT/setup-llm.sh" "$@"; }
-gufo_reel() { env -u GUFO_IMAGE -u GUFO_PRECHARGE -u GUFO_SWAP_CONFIG -u GUFO_CACHE LLM_RUNTIME=gufo "$DEPOT/setup-llm.sh" "$@"; }
-relance=0
-relance_gufo=0
-if reel --en-marche; then relance=1
-elif gufo_reel --en-marche; then relance_gufo=1
-fi
+banc_noter_reel
 export BANC_SANS_RELANCE=1
 # fin - à toute sortie, y compris sur erreur ou Ctrl-C : le shard d'origine
-# d'abord, puis le runtime d'usage réel relancé s'il tournait au départ
-# (revue du 02/12/2026 : seule la fin normale le relançait).
+# d'abord, puis le runtime d'usage réel relancé s'il tournait au départ.
 fin() {
   restaure
-  if ((relance)) && ! reel --en-marche; then
-    echo "== $(date +%T) retour du runtime d'usage réel"
-    reel --start 2>&1 | tail -2 || true
-  elif ((relance_gufo)) && ! gufo_reel --en-marche; then
-    echo "== $(date +%T) retour du gufo d'usage réel (lancé hors runtime actif)"
-    gufo_reel --start 2>&1 | tail -2 || true
-  fi
-  return 0
+  banc_relancer_reel 1
 }
 trap fin EXIT
 
@@ -208,7 +191,7 @@ if [[ "$MESURE" == agentique ]]; then
   done
 else
   echo "== $(date +%T) comparaison à la collecte 1"
-  python3 "$BENCH/divergence.py" compare "${collectes[@]}" \
+  python3 "$ENQUETES/divergence.py" compare "${collectes[@]}" \
     --tsv "$GUFO_DATA/resultats/divergence.tsv" --image "$image"
 fi
 

@@ -5,14 +5,14 @@
 # la boucle agentique : quelques minutes de GPU au lieu d'heures de séries.
 #
 # Usage :
-#   runtime/gufo/bench/rejeu.py <session.jsonl> <motif> <N> <sortie.jsonl> <bras>...
+#   runtime/gufo/bench/enquetes/rejeu.py <session.jsonl> <motif> <N> <sortie.jsonl> <bras>...
 #     session.jsonl  session pi gardée par le banc (PI_SESSIONS=1)
 #     motif          texte du résultat d'outil où la conversation est coupée
 #                    (le premier qui le contient, par exemple « 3 !== 4 ») :
 #                    la requête rejouée est celle que pi envoie juste après
 #     bras           nom=capture.jsonl[,champ=valeur...] : l'enveloppe (prompt
 #                    système, outils, paramètres) vient de la requête de
-#                    capture.jsonl (bench/capture.py) qui porte la même
+#                    capture.jsonl (bench/enquetes/capture.py) qui porte la même
 #                    consigne utilisateur que la session ; chaque champ=valeur
 #                    est ajouté tel quel à la requête (valeur lue en JSON,
 #                    sinon en texte), par exemple presence_penalty=0.0 ou

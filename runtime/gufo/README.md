@@ -104,19 +104,20 @@ en-tête.
 | `runtime.sh` | Point d'entrée du runtime (contrat) : déclarations, `.env` généré, fonctions `rt_gufo_*` |
 | `docker-compose.yml` | Le conteneur, versionné : image gufo + llama-swap, GPU, utilisateur hôte, volumes, `restart: ${GUFO_RESTART}`. Aucune valeur machine |
 | `Dockerfile.routeur` | Image de gufo + binaire llama-swap épinglé par version et SHA-256, construite par compose |
-| `IMAGE` | Image de gufo épinglée, une ligne (`ghcr.io/gufo-org/toolboxes/gufo-runtime:<version>`) : seul endroit à éditer pour changer de version (défaut de `GUFO_IMAGE` pour `runtime.sh`, `download.sh`, `bench/run.sh`, `bench/remesure.sh`, `bench/table-ngram.sh` ; lu directement par `tools/gufo-amont.sh` ; passé à `Dockerfile.routeur` via le `.env`) |
+| `IMAGE` | Image de gufo épinglée, une ligne (`ghcr.io/gufo-org/toolboxes/gufo-runtime:<version>`) : seul endroit à éditer pour changer de version (défaut de `GUFO_IMAGE` pour `runtime.sh`, `download.sh`, `bench/run.sh`, `bench/remesure.sh`, `bench/enquetes/table-ngram.sh` ; lu directement par `tools/gufo-amont.sh` ; passé à `Dockerfile.routeur` via le `.env`) |
 | `gufo-llama-swap.yaml` | Seule description des lignes de commande de gufo, modèle par modèle, versionnée, sans valeur machine (`${env.VAR}`) |
 | `download.sh <cible>` | Image et poids de gufo (`./setup-llm.sh --setup <quoi>`, cible `all` comprise) : `gufo model install` dans `MODELS_BASE/gufo/models/<id>`, `hf download` pour voix et Heretic |
 | `tools/gufo-amont.sh` | Suivi de gufo en amont en lecture seule (`gh api`) : `etat`, `ticket`, `diff`, `release`, `commits`, `images` |
 | `tests/sh-unit.sh` | Tests du runtime, sans GPU ni démon (aussi lancés par `./tests/sh-unit.sh` à la racine) |
+| `bench/common.sh` | Plomberie commune des bancs (isolation `SANS_BANC`, arrêt/relance du runtime d'usage réel, `modele_gufo` lu depuis `runtime.sh`) |
 | `bench/run.sh gufo\|llama <cas>...` | Banc HTTP (`bench/mesure.py`) : justesse (arrêt en code 3 si sanity KO), `--bench`, `spec-refactor`, prefill long avec aiguille, cache au tour 2 |
 | `bench/agentic.sh gufo\|llama <cas>...` | Boucle pi de `bench-agentic/`, contre gufo ou le service, sans toucher `logs/` |
 | `bench/remesure.sh [cas...]` | Remesure après montée de version (`docs/GUFO.md`) : `run.sh`, `agentic.sh` (défaut `27b flashnext`, `SANS_CACHE=1` optionnel) et bilan `bench/journal.py` |
-| `bench/capture.py <sortie.jsonl> [port]` | Relais d'enregistrement (`:8019` vers `:8009`) qui garde les corps JSON pour capter l'enveloppe exacte d'un client |
-| `bench/rejeu.py <session> <motif> <N> <sortie> <bras>...` | Rejoue N fois par bras une requête d'une session pi avec son enveloppe capturée (`docs/HISTORIQUE-GUFO.md`, gufo#388) |
-| `bench/table-ngram.sh <table>...` | Compare les variantes de la table n-gram de Flash-Next (`iq4_nl`, `q8_0`, `bf16`) en divergence ou boucle agentique (`docs/GUFO.md`) |
-| `bench/divergence.py collecte\|compare …` | Collecte en glouton (logprobs sans cache, `prompts/divergence.txt`) et mesure la divergence KL contre une référence |
 | `bench/journal.py <journal>...` | Bilan d'un journal gufo (cache, prefill, décode, acceptance, alertes client étranger ou erreur) |
+| `bench/enquetes/capture.py <sortie.jsonl> [port]` | Relais d'enregistrement (`:8019` vers `:8009`) qui garde les corps JSON pour capter l'enveloppe exacte d'un client |
+| `bench/enquetes/rejeu.py <session> <motif> <N> <sortie> <bras>...` | Rejoue N fois par bras une requête d'une session pi avec son enveloppe capturée (`docs/HISTORIQUE-GUFO.md`, gufo#388) |
+| `bench/enquetes/table-ngram.sh <table>...` | Compare les variantes de la table n-gram de Flash-Next (`iq4_nl`, `q8_0`, `bf16`) en divergence ou boucle agentique (`docs/GUFO.md`) |
+| `bench/enquetes/divergence.py collecte\|compare …` | Collecte en glouton (logprobs sans cache, `prompts/divergence.txt`) et mesure la divergence KL contre une référence |
 
 Note : `tools/gufo-amont.sh` était à la racine (`tools/`) avant le 09/10/2026 ;
 **une autorisation locale sur l'ancien chemin (`.claude/settings.local.json`)

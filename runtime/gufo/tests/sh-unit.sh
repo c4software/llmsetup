@@ -31,7 +31,7 @@ SVC="$TMP/svc"
 mkdir -p "$SVC/bin" "$SVC/repo/runtime/gufo" "$SVC/home/models" "$SVC/etat"
 # runtime.sh lit l'image épinglée de gufo dans ce fichier dès qu'il est sourcé,
 # et le pilotage générique cherche le compose à runtime/<nom>/docker-compose.yml.
-cp "$RT_DIR/IMAGE" "$RT_DIR/docker-compose.yml" "$SVC/repo/runtime/gufo/"
+cp "$RT_DIR/IMAGE" "$RT_DIR/docker-compose.yml" "$RT_DIR/gufo-llama-swap.yaml" "$SVC/repo/runtime/gufo/"
 
 # Faux docker : journalise chaque appel (c'est lui qui prouve qu'aucun
 # « compose restart » n'est émis) et lit l'état du conteneur dans des fichiers
@@ -268,7 +268,7 @@ done
 [[ $rc -eq $avant ]] && echo "[OK]   gufo : chaque dossier --cache-disk du yaml est créé avant le démarrage"
 # Les bancs n'écrivent jamais le fichier versionné : ils posent une copie
 # (GUFO_SWAP_CONFIG) ; une interruption le laissait modifié avant le 02/12/2026.
-if ecrit="$(grep -nE 'sed -i|>+ *"\$YAML"|cp [^#]*"\$YAML" *$' "$RT_DIR"/bench/*.sh)"; then
+if ecrit="$(grep -nE 'sed -i|>+ *"\$YAML"|cp [^#]*"\$YAML" *$' "$RT_DIR"/bench/*.sh "$RT_DIR"/bench/enquetes/*.sh)"; then
   echo "[FAIL] bancs : écriture possible du yaml versionné :"; echo "$ecrit"; rc=1
 else
   echo "[OK]   bancs : le yaml versionné n'est jamais modifié (copie par GUFO_SWAP_CONFIG)"
@@ -314,7 +314,7 @@ fi
 # renormalisée 0,033269 (l'ancien calcul, non renormalisé, donnait -0,277).
 # Moyenne 0,04903 sur 5 positions, préfixe moyen 1,3. Puis les refus :
 # candidat aux prompts en plus, compare sans candidat, --tsv sans valeur.
-if diff <(python3 -I "$RT_DIR/bench/divergence.py" compare "$RT_DIR/tests/fixtures/divergence-ref.jsonl" \
+if diff <(python3 -I "$RT_DIR/bench/enquetes/divergence.py" compare "$RT_DIR/tests/fixtures/divergence-ref.jsonl" \
             "$RT_DIR/tests/fixtures/divergence-cand.jsonl" | tail -n +2) \
         "$RT_DIR/tests/fixtures/divergence.attendu" >/dev/null; then
   echo "[OK]   divergence.py : KL, préfixe, écart et réunion des octets conformes à la référence"
@@ -327,7 +327,7 @@ fi
 head -1 "$RT_DIR/tests/fixtures/divergence-ref.jsonl" >"$TMP/div-court.jsonl"
 refus() {  # refus <motif attendu> <arguments de divergence.py...>
   local motif="$1" sortie; shift
-  if sortie="$(python3 -I "$RT_DIR/bench/divergence.py" "$@" 2>&1)"; then return 1; fi
+  if sortie="$(python3 -I "$RT_DIR/bench/enquetes/divergence.py" "$@" 2>&1)"; then return 1; fi
   grep -q -- "$motif" <<<"$sortie" && ! grep -q Traceback <<<"$sortie"
 }
 DREF="$RT_DIR/tests/fixtures/divergence-ref.jsonl"; DCAND="$RT_DIR/tests/fixtures/divergence-cand.jsonl"
@@ -434,7 +434,7 @@ fi
 #     environnement : une variable oubliée devient une chaîne vide dans la
 #     ligne de commande), et chaque variable de cet environment est dans le
 #     .env généré. Chaque nom court de GUFO_MODELES désigne le même modèle
-#     dans les bancs (modele_gufo de run.sh et agentic.sh).
+#     dans les bancs (bench/common.sh, sourcé par run.sh et agentic.sh).
 CENV="$(awk '/^    environment:/{f=1;next} f&&!/^      [A-Z]/{f=0} f' "$RT_DIR/docker-compose.yml")"
 avant=$rc
 for v in $(grep -v '^[[:space:]]*#' <<<"$LSY" | grep -oE '\$\{env\.[A-Z_]+\}' | sed 's/^\${env\.//; s/}$//' | sort -u); do
@@ -447,15 +447,15 @@ done
 [[ $rc -eq $avant ]] && echo "[OK]   cohérence : chaque \${env.VAR} du yaml passé par le compose, et présent dans le .env"
 avant=$rc
 COURTS="$(_run_svc 'for k in "${!GUFO_MODELES[@]}"; do echo "$k ${GUFO_MODELES[$k]}"; done' | sort)"
-for banc in run.sh agentic.sh; do
-  mg="$(sed -n '/^modele_gufo() {/,/^}/p' "$RT_DIR/bench/$banc")"
-  [[ -n "$mg" ]] || { echo "[FAIL] cohérence : modele_gufo absent de bench/$banc"; rc=1; continue; }
-  while read -r k m; do
-    [[ "$(bash -c "$mg"$'\n'"modele_gufo $k" 2>/dev/null)" == "$m" ]] \
-      || { echo "[FAIL] cohérence : bench/$banc ne donne pas $m pour le cas $k"; rc=1; }
-  done <<<"$COURTS"
+while read -r k m; do
+  [[ "$(DEPOT="$REPO_DIR" bash -c 'source "$DEPOT/runtime/gufo/bench/common.sh"; modele_gufo "$1"' _ "$k" 2>/dev/null)" == "$m" ]] \
+    || { echo "[FAIL] cohérence : bench/common.sh ne donne pas $m pour le cas $k"; rc=1; }
+done <<<"$COURTS"
+for banc in run.sh agentic.sh remesure.sh; do
+  grep -q 'bench/common.sh\|BENCH/common.sh' "$RT_DIR/bench/$banc" \
+    || { echo "[FAIL] cohérence : bench/$banc ne source pas bench/common.sh"; rc=1; }
 done
-[[ $rc -eq $avant ]] && echo "[OK]   cohérence : les $(wc -l <<<"$COURTS") noms courts de GUFO_MODELES désignent le même modèle dans run.sh et agentic.sh"
+[[ $rc -eq $avant ]] && echo "[OK]   cohérence : les $(wc -l <<<"$COURTS") noms courts de GUFO_MODELES résolus par bench/common.sh (sourcé par run.sh, agentic.sh, remesure.sh)"
 
 # (e) Téléchargements, avec faux docker et faux hf : ordre de « all », image
 #     tirée = la ligne de IMAGE, chaque hf download à révision épinglée,

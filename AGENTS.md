@@ -226,8 +226,8 @@ amont est rédigée puis montrée à l'utilisateur avant publication.
 - **Un modèle** (gufo, seulement s'il le sert : GGUF imposés) : un bloc dans
   `runtime/gufo/gufo-llama-swap.yaml` avec son commentaire métier, son groupe
   et son `capabilities.context` ; sa cible dans `runtime/gufo/download.sh` ;
-  son nom court dans `GUFO_MODELES` et dans les `modele_gufo` des bancs s'il
-  est préchargeable.
+  son nom court dans `GUFO_MODELES` de `runtime/gufo/runtime.sh` s'il est
+  préchargeable (`bench/common.sh` le lit directement).
 - **Une mesure** (jamais dans `lib/` : les mesures sont propres à chaque
   runtime ; gufo : un script de `runtime/gufo/bench/`, résultats dans
   `GUFO_DATA/resultats/`). llama-cpp-rocm-strix : `cmd_bench_*` dans son propre `runtime/llama-cpp-rocm-strix/lib/bench/bench-<mesure>.sh`

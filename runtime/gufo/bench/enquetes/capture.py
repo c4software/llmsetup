@@ -4,10 +4,10 @@
 # chaque POST dans un JSONL ({"path", "body"}), une ligne par requête. Sert à
 # obtenir l'enveloppe EXACTE d'un client (prompt système, outils, paramètres :
 # pi n'envoie aucun paramètre d'échantillonnage) pour la rejouer ensuite avec
-# bench/rejeu.py (docs/HISTORIQUE-GUFO.md, gufo#388).
+# bench/enquetes/rejeu.py (docs/HISTORIQUE-GUFO.md, gufo#388).
 #
 # Usage :
-#   runtime/gufo/bench/capture.py <sortie.jsonl> [port d'écoute, défaut 8019]
+#   runtime/gufo/bench/enquetes/capture.py <sortie.jsonl> [port d'écoute, défaut 8019]
 #   puis le client sur http://127.0.0.1:8019, par exemple une passe de pi :
 #   MODEL=qwen3.8-flash-next PASSES=1 FROID=0 SERVER_URL=http://127.0.0.1:8019 \
 #     docker compose -f bench-agentic/docker-compose.yml run --rm -T pi

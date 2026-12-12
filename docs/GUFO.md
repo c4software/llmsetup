@@ -578,7 +578,7 @@ format »), et la lit sur le disque en accès direct avec un petit cache de
 lignes, hors RAM : la mémoire servie ne bouge pas avec la table (110 à
 113 Gio mesurés avec les trois).
 
-**Bascule** (`runtime/gufo/bench/table-ngram.sh`, commentaires de `poser` et
+**Bascule** (`runtime/gufo/bench/enquetes/table-ngram.sh`, commentaires de `poser` et
 `restaure`) : la table de rechange, vérifiée par son SHA-256 et numérotée
 4 sur 4 par le `set_split.py` d'Unsloth (deux valeurs d'en-tête), prend le
 nom du shard 4 par un lien symbolique relatif, l'original gardé en
@@ -592,7 +592,7 @@ repart dessus. Rien de versionné ne change.
   et décode au niveau de l'IQ4_NL, 16/16 ; à chaud, agentique 58,3 t/s,
   acceptance 91,4 %, 72,5 s (62,5 t/s, 94,1 %, 70,5 s en IQ4_NL), une série
   chacune.
-- Divergence contre la table BF16 (`bench/divergence.py`, 40 prompts de
+- Divergence contre la table BF16 (`bench/enquetes/divergence.py`, 40 prompts de
   `prompts/divergence.txt` en glouton, 256 tokens, 20 meilleurs logprobs) :
 
   | table | prompts identiques | préfixe identique moyen | KL moyenne (nats/token) | KL p99 | écart top-1/top-2 aux divergences |
