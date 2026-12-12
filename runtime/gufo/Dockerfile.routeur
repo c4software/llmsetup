@@ -22,13 +22,6 @@
 # =============================================================================
 
 ARG GUFO_IMAGE
-# v282 depuis le 12/12/2026 (v257 avant, choix de l'utilisateur) : même
-# lecture de gufo-llama-swap.yaml (12 modèles, aucun avertissement, vérifié
-# avec les deux binaires), plus l'éviction qui préfère les modèles inactifs
-# (#1419), les requêtes /upstream abandonnées quand le client raccroche
-# (#1424) et les métriques des réponses audio (#1393). Somme SHA-256 =
-# llama-swap_282_checksums.txt de la release. Les routes média de gufo 0.42.0
-# (/v1/audio/music…) n'y sont pas encore relayées selon `model`.
 ARG LLAMA_SWAP_VERSION=282
 
 FROM alpine:3.20 AS llama-swap
