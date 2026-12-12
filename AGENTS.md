@@ -6,9 +6,7 @@ soit, lire le module concerné **et** : `ARCHITECTURE.md` (socle) et
 `runtime/CONTRAT.md` pour tout ce qui touche à `lib/`, à `setup-llm.sh` ou à
 la forme d'un runtime ; l'`ARCHITECTURE.md` ou le `README.md` du runtime pour
 ce qui lui est propre (`runtime/llama-cpp-rocm-strix/ARCHITECTURE.md`,
-`runtime/gufo/README.md` et `docs/GUFO.md`). Les commentaires du code contiennent la connaissance métier (contraintes
-llama.cpp, raisons de chaque flag, historique) : la déplacer est permis, la
-résumer ou la supprimer, non.
+`runtime/gufo/README.md` et `docs/GUFO.md`). **Commentaires minimaux dans le code et les configs** : garder uniquement l'usage, les contraintes actives et le « pourquoi » d'un réglage en place ; l'historique daté, les anciens réglages retirés et les mesures détaillées vont dans `docs/` (`docs/GUFO.md`, `docs/HISTORIQUE*.md`), jamais en longs blocs chronologiques dans les scripts ou YAML. (Dans `runtime/llama-cpp-rocm-strix/`, ne pas retirer de connaissance métier existante sans demande.)
 
 ## Contraintes non négociables
 
@@ -75,13 +73,14 @@ n'est pas répété dans ceux des runtimes.
   runtime). Le rendu par le vrai `docker compose config` est sauté sans
   docker : le dire.
 - Toute modif de `runtime/gufo/` (runtime.sh, compose, `gufo-llama-swap.yaml`,
-  `Dockerfile.routeur`, `IMAGE`, `download.sh`) ⇒
+  `Dockerfile.routeur`, `IMAGE`, `download.sh`, `bench/common.sh`,
+  `bench/enquetes/divergence.py`) ⇒
   `runtime/gufo/tests/sh-unit.sh` : contenu du `.env`, image = la ligne de
   `IMAGE` et aucune version en dur ailleurs, cohérence de la configuration
   llama-swap (noms, `stop` transmis, contexte annoncé, groupes, binaire
   épinglé par SHA-256), modèle préchargé gardé par `--restart`, valeurs du
-  banc à part, rien chargé hors de `MODELS_BASE/gufo` et chaque modèle
-  gufo installé (`gufo_model`).
+  banc à part, cohérence `GUFO_MODELES` / `bench/common.sh`, rien chargé hors
+  de `MODELS_BASE/gufo` et chaque modèle gufo installé (`gufo_model`).
 - Toute modif de `generate_models_ini`, d'un modèle (`runtime/llama-cpp-rocm-strix/lib/models.sh`) ou du
   découpage ⇒ comparer le ini généré avant/après (`generate_models_ini` se
   source sans réseau ni service) et signaler tout écart involontaire dans le
@@ -224,12 +223,17 @@ amont est rédigée puis montrée à l'utilisateur avant publication.
   Les garde-fous de `_preload_sanity` sont dérivés (même GGUF, suffixe
   `-mtp`) : nommer la variante MTP `<clé>-mtp`, rien à coder.
 - **Un modèle** (gufo, seulement s'il le sert : GGUF imposés) : un bloc dans
-  `runtime/gufo/gufo-llama-swap.yaml` avec son commentaire métier, son groupe
-  et son `capabilities.context` ; sa cible dans `runtime/gufo/download.sh` ;
-  son nom court dans `GUFO_MODELES` de `runtime/gufo/runtime.sh` s'il est
-  préchargeable (`bench/common.sh` le lit directement).
+  `runtime/gufo/gufo-llama-swap.yaml` (commentaire minimal ; historique et
+  mesures dans `docs/GUFO.md` / `docs/HISTORIQUE-GUFO.md`), son groupe et son
+  `capabilities.context` ; sa cible dans `runtime/gufo/download.sh` ; son nom
+  court dans `GUFO_MODELES` de `runtime/gufo/runtime.sh` s'il est préchargeable.
+  Source unique de vérité : `rt_gufo_avant_demarrage` dérive les dossiers
+  `--cache-disk` du YAML, `bench/common.sh` lit `GUFO_MODELES`, et
+  `rt_gufo_setup` délègue l'usage à `download.sh` — ne pas dupliquer ces listes.
 - **Une mesure** (jamais dans `lib/` : les mesures sont propres à chaque
-  runtime ; gufo : un script de `runtime/gufo/bench/`, résultats dans
+  runtime ; gufo : banc courant dans `runtime/gufo/bench/` en sourçant
+  `bench/common.sh` pour `SANS_BANC`, arrêt/relance et `modele_gufo`, ou outil
+  d'investigation ponctuel dans `runtime/gufo/bench/enquetes/`, résultats dans
   `GUFO_DATA/resultats/`). llama-cpp-rocm-strix : `cmd_bench_*` dans son propre `runtime/llama-cpp-rocm-strix/lib/bench/bench-<mesure>.sh`
   (noyau `_bench_one` et sélections dans `runtime/llama-cpp-rocm-strix/lib/bench/bench.sh`) ou `cmd_spec_*` dans
   `runtime/llama-cpp-rocm-strix/lib/spec.sh`, l'analyse dans un `runtime/llama-cpp-rocm-strix/py/*.py` à sorties contractuelles
