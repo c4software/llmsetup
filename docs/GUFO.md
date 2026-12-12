@@ -44,7 +44,9 @@ la synthèse et ce qui sert au travail courant.
 - Modèles de texte servis ici : Qwen3.8-27B, Qwen3.8-Flash-Next, DeepSeek V4
   Flash (trois à l'évaluation ; DeepSeek retiré le 08/12/2026, gufo 0.41.0
   ne le proposant plus), Inkling 2 Mini depuis la 0.37.0, Qwen4-35B-A3B
-  à l'essai depuis la 0.40.0 (plus de l'audio, de l'image et de la vidéo).
+  à l'essai depuis la 0.40.0 (son Q8 servi à côté du Q4 depuis le
+  12/12/2026, 0.42.0), DeepSeek V4.1 Flash depuis le 09/12/2026 (0.41.0,
+  experts lus sur le SSD) ; plus de l'audio, de l'image et de la vidéo.
 - Un modèle par processus, pas de routeur, pas de n-gram ; budget de
   raisonnement depuis la 0.18.0 (#524), absent à l'évaluation ; API OpenAI compatible (`timings` au format llama.cpp dans le
   flux, `/metrics` sans compteur de cache ni de secondes).
@@ -715,7 +717,7 @@ données restent hors du dépôt et hors de `~/models`, dans `GUFO_DATA`
   `~/models/gufo/qwen3.8-27b`). Présents sur bigchuck (191 Go dans
   `~/models/gufo`, `GUFO_DATA/models` avant le 09/10/2026).
 - `runtime/gufo/bench/run.sh gufo|llama <cas>...` : banc HTTP
-  (`bench/mesure.py`). Cas gufo : `27b`, `flashnext`, `inkling`, `qwen4` (`deepseek` jusqu'au 08/12/2026) ; cas service : `27b`, `flashnext`, `flashnext-large-ub`,
+  (`bench/mesure.py`). Cas gufo : `27b`, `flashnext`, `inkling`, `qwen4`, `qwen4q8` (depuis le 12/12/2026), `deepseek` (DeepSeek V4 jusqu'au 08/12/2026, V4.1 depuis le 09/12/2026) ; cas service : `27b`, `flashnext`, `flashnext-large-ub`,
   `deepseek`.
 - `runtime/gufo/bench/agentic.sh gufo|llama <cas>...` : boucle pi de
   `bench-agentic/`, `PASSES=3`, garde-temps d'une heure.
@@ -778,7 +780,7 @@ Précédente, 08/12/2026, v0.41.0
 (diff de documentation depuis la v0.40.0, tronqué à 300 fichiers, complété
 par le CHANGELOG ; poids comparés par les arbres git ; `--help` des deux
 images comparé sur silentchuck) : DeepSeek V4 Flash retiré (#1715, cassant),
-remplacé par DeepSeek V4.1 Flash (`deepseek41`, UD-IQ2_XXS d'Unsloth, 285 Go,
+remplacé par DeepSeek V4.1 Flash (`deepseek41`, UD-IQ2_XXS d'Unsloth, 285 Gio soit 306,4 Go,
 experts lus sur le SSD ; non repris le 08/12, ajouté le 09/12, choix de l'utilisateur) ; Qwen4 :
 nouvelle tête MTP de Qwen (Unsloth 400b9113, shard 1 changé) et drafter
 DFlash2 installé par défaut et conseillé (#1660, #1755), variante Q8 ajoutée

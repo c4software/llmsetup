@@ -288,6 +288,8 @@ Commandes du runtime :
                            synthèse vocale Qwen3-TTS (trois variantes) et la
                            transcription Qwen3-ASR, chargées à côté.
                            2 sessions (GUFO_SESSIONS), Flash-Next 3
+                           (GUFO_SESSIONS_FLASHNEXT), DeepSeek V4.1 1
+                           (GUFO_SESSIONS_DEEPSEEK)
   --restart [modèle]       (commande commune) garde le modèle préchargé du .env
   --requetes               Requêtes de gufo au fil de l'eau, une ligne par
                            requête

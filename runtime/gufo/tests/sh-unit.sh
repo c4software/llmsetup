@@ -213,7 +213,7 @@ LSY="$(cat "$RT_DIR/gufo-llama-swap.yaml")"
 LSY_MODELES="$(awk '/^models:/{f=1;next} /^routing:/{f=0} f' <<<"$LSY")"
 bloc_de() { awk -v m="  \"$1\":" '$0==m{f=1;next} f&&/^  "/{f=0} f&&!/^[[:space:]]*#/' <<<"$LSY_MODELES"; }
 GUFO_LLM="$(_run_svc 'printf "%s\n" "${GUFO_MODELES[@]}"' | sort -u)"
-[[ $(wc -l <<<"$GUFO_LLM") -ge 4 ]] || { echo "[FAIL] gufo : GUFO_MODELES illisible : $GUFO_LLM"; rc=1; }
+[[ $(wc -l <<<"$GUFO_LLM") -ge 6 ]] || { echo "[FAIL] gufo : GUFO_MODELES illisible : $GUFO_LLM"; rc=1; }
 for m in $GUFO_LLM; do
   bloc="$(bloc_de "$m")"
   LSY_CTX="$(grep -oE -- '--context [0-9]+' <<<"$bloc" | head -1 | cut -d' ' -f2)"
