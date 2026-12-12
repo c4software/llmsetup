@@ -33,6 +33,7 @@ export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DFlash2 et mmproj (18,6 Go), si voulu
 ./setup-llm.sh --setup qwen4           # Qwen4-35B-A3B UD-Q4_K_XL (tête MTP incluse), drafter DFlash2 et mmproj (37,4 Go), si voulu
 ./setup-llm.sh --setup qwen4q8         # le même en UD-Q8_K_XL (63,4 Go), servi à côté du Q4, si voulu
+./setup-llm.sh --setup yue2            # musique YuE2 3B (7,8 Go), TEMPORAIRE jusqu'au merge de gufo-org/gufo#1233
 ./setup-llm.sh --setup deepseek        # DeepSeek V4.1 Flash UD-IQ2_XXS (table Engram comprise), DSpark et mmproj (306,4 Go), si voulu
 ./setup-llm.sh --setup tts             # synthèse vocale, trois variantes (13,5 Go), si voulu
 ./setup-llm.sh --setup asr             # transcription (4,7 Go), si voulu

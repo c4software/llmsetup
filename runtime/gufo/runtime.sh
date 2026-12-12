@@ -227,10 +227,10 @@ rt_gufo_pret() {
   _gufo_wait_precharge "$m"
 }
 
-# setup <image|27b|flashnext|inkling|qwen4|qwen4q8|deepseek|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all>
+# setup <image|27b|flashnext|inkling|qwen4|qwen4q8|deepseek|yue2|tts|asr|qwen-image|qwen-image-heretic|qwen-image-turbo|qwen-image-turbo-heretic|all>
 # - image et poids de référence (download.sh), dans $MODELS_BASE.
 rt_gufo_setup() {
-  [[ -n "${1:-}" ]] || error "--setup (runtime gufo) attend : image, 27b, flashnext, inkling, qwen4, qwen4q8, deepseek, tts, asr, qwen-image, qwen-image-heretic, qwen-image-turbo, qwen-image-turbo-heretic ou all"
+  [[ -n "${1:-}" ]] || error "--setup (runtime gufo) attend : image, 27b, flashnext, inkling, qwen4, qwen4q8, deepseek, yue2, tts, asr, qwen-image, qwen-image-heretic, qwen-image-turbo, qwen-image-turbo-heretic ou all"
   MODELS_BASE="$MODELS_BASE" GUFO_IMAGE="$GUFO_IMAGE" "$GUFO_DIR/download.sh" "$1"
 }
 
@@ -272,7 +272,7 @@ Runtime gufo : gufo derrière llama-swap (docs/GUFO.md, runtime/gufo/README.md)
 Commandes du runtime :
   --setup <quoi>           Image et poids de gufo (runtime/gufo/download.sh) :
                            image, 27b, flashnext, inkling, qwen4, qwen4q8,
-                           deepseek, tts, asr, qwen-image, qwen-image-heretic,
+                           deepseek, yue2 (musique, temporaire), tts, asr, qwen-image, qwen-image-heretic,
                            qwen-image-turbo, qwen-image-turbo-heretic ou all
   --start [modèle]         (commande commune) [modèle] = préchargé : flashnext,
                            27b, inkling, qwen4, qwen4q8, deepseek ; sans

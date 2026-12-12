@@ -196,6 +196,17 @@ distillé, toujours 8 étapes, même encodeur Heretic, `--setup
 qwen-image-turbo` puis `qwen-image-turbo-heretic`, 32,5 Go) : 1024² en
 19,8 s chargé, 36,8 s en venant de Flash-Next (08/11/2026, silentchuck).
 
+Musique, TEMPORAIRE jusqu'au merge de gufo-org/gufo#1233 (depuis le
+12/12/2026) : YuE2 3B (`--setup yue2`) par le gufo de la PR, ajouté à l'image
+du routeur (`Dockerfile.routeur`), chargé à la demande dans le groupe « gros »
+(il décharge le LLM) et déchargé après 120 s. llama-swap ne relaie pas
+`/v1/audio/music` selon `model` (ticket mostlygeek/llama-swap#1458) : le
+client passe par `/upstream/musique/`, un adaptateur (`yue2/adaptateur.py`)
+qui parle le contrat des routes média de gufo 0.42.0 (celui de l'onglet
+Musique de llm-proxy) et traduit vers l'API plus ancienne de la PR. Au merge :
+retirer l'étape `yue2` du Dockerfile, les modèles `musique` et `yue2-3b` du
+yaml, la cible `yue2` et ce dossier `yue2/`.
+
 ## Suivi en amont
 
 Tickets et commentaires publiés sous le compte c4software. Suivi par
