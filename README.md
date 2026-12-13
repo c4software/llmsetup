@@ -1,6 +1,6 @@
 # LLM Setup
 
-LLM Setup sert des modèles de langage sur une machine Strix Halo (bigchuck :
+LLM Setup sert des modèles de langage sur une machine Strix Halo (silentchuck :
 Ryzen AI Max+ 395, 124 Go unifiés, CachyOS/Arch), avec un seul point d'entrée,
 `./setup-llm.sh`, et **un moteur au choix**. Chaque moteur est un *runtime* :
 un dossier autonome de `runtime/`, toujours lancé dans un conteneur par
@@ -81,23 +81,18 @@ communes** : chaque moteur expose autre chose, chacun a ses bancs.
 | Fichier | Rôle |
 |---|---|
 | `gufo-media.ts` | Extension pi / omp pour gufo : outils `image_generation`, `modifier_image`, `parler` et commandes directes `/image`, `/image-edit`, `/parler` |
-| *(retiré)* `opencode-sync-model.sh` | Synchronisation statique des modèles opencode remplacée par le plugin opencode de dotarchy (`common-no-omarchy/config/opencode/plugins/llm-proxy.ts`) : modèles lus sur `/v1/models` du proxy au démarrage, plus son serveur MCP |
-| *(retiré)* `llm-proxy.ts` | Extension provider pi / omp du proxy (`/v1/models`, provider `albert`) déplacée dans dotarchy (`common-no-omarchy/config/pi/llm-proxy.ts`) avec le `mcp.json` qui branche pi et omp sur le serveur MCP du proxy ; installée par `omarchy-post-install/setup.sh` de dotarchy et `dotarchy-sync` de dev-box |
 
 `tools/gufo-media.ts` passe par le proxy (`LLM_PROXY_URL`, défaut
-`http://llmproxy`, préfixe `silentchuck/` depuis le 09/10/2026, `bigchuck/`
-par variable) ; une image décharge le LLM de la conversation (groupe « gros »
-de `runtime/gufo/gufo-llama-swap.yaml`). À copier dans
-`~/.pi/agent/extensions/` et `~/.omp/agent/extensions/`, à côté du
-`llm-proxy.ts` de dotarchy. Détail des outils, commandes directes et
-variables (`LLM_PROXY_KEY`, `GUFO_*`) en tête de
+`http://llmproxy`, préfixe `silentchuck/`) ; une image décharge le LLM de la
+conversation (groupe « gros » de `runtime/gufo/gufo-llama-swap.yaml`). À
+copier dans `~/.pi/agent/extensions/` et `~/.omp/agent/extensions/`. Détail des
+outils, commandes directes et variables (`LLM_PROXY_KEY`, `GUFO_*`) en tête de
 [`tools/gufo-media.ts`](tools/gufo-media.ts).
 
 Les commandes du dépôt, elles, visent le service local sur
-`http://localhost:8009` (`SERVER_PORT` de `lib/common.sh`) :
-`silentchuck:8009` depuis le 09/10/2026 (`bigchuck` avant) pour qui
-l'appelle d'ailleurs. Les outils propres à un moteur sont dans son runtime
-(`runtime/llama-cpp-rocm-strix/tools/`, `runtime/gufo/tools/`).
+`http://localhost:8009` (`SERVER_PORT` de `lib/common.sh`, `silentchuck:8009`
+pour qui l'appelle d'ailleurs). Les outils propres à un moteur sont dans son
+runtime (`runtime/llama-cpp-rocm-strix/tools/`, `runtime/gufo/tools/`).
 
 ## Tests
 

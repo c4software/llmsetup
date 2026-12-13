@@ -1,13 +1,12 @@
 # ARCHITECTURE du runtime llama-cpp-rocm-strix
 
-> Ce document était l'`ARCHITECTURE.md` du dépôt jusqu'au découpage en runtimes
-> du 09/10/2026. Il décrit ce moteur et lui seul ; l'architecture commune
-> (registre des runtimes, pilotage, contrat) est dans
+> Architecture propre à ce moteur ; l'architecture commune (registre des
+> runtimes, pilotage, contrat) est dans
 > [`ARCHITECTURE.md`](../../ARCHITECTURE.md) à la racine et dans
 > [`runtime/CONTRAT.md`](../CONTRAT.md). **Les chemins cités sont relatifs à ce
 > dossier** (`lib/…`, `py/`, `tools/`, `tests/`), sauf `prompts/`,
-> `bench-agentic/`, `docs/`, `logs/` et les `.conf`, restés à la racine du
-> dépôt ; `svc.sh` et le premier `common.sh` sont ceux de `lib/` à la racine.
+> `bench-agentic/`, `docs/`, `logs/` et les `.conf`, à la racine du dépôt ;
+> `svc.sh` et le premier `common.sh` sont ceux de `lib/` à la racine.
 
 ## Flux de données
 
@@ -142,24 +141,18 @@ common → models → ini → compose → preload → setup → image → bench 
   fallback numéroté), `_save_preload_conf`, `_preload_sanity` (garde-fous
   doublons de poids, dérivés des déclarations : même GGUF partagé ou paire de
   dossiers `<clé>`/`<clé>-mtp`), `cmd_preload`.
-- `setup.sh` : `cmd_setup` (dépendances, curl et `hf` seulement depuis le
-  18/09/2026, plus aucun paquet llama.cpp ni ggml ; téléchargements ; puis
-  `_setup_check_docker` : docker présent, démon qui répond et activé au boot,
-  utilisateur dans le groupe `docker`, image du moteur présente ; jamais
-  bloquant, isolée de `cmd_setup` pour être testable sans réseau), `cmd_update`
-  (= setup avec `REFRESH=1`, `hf` compare les etags), `cmd_cleanup` (piloté par
-  `KNOWN_FILES`, dry-run par défaut).
-- `image.sh` (`lib/runtime.sh` jusqu'au 09/10/2026, renommé pour ne pas se
-  confondre avec le `runtime.sh` du contrat) : **le moteur**, conteneurisé,
-  pour le service comme pour les outils hors service. Module court depuis le
-  18/09/2026 : `IMAGE_NAME` / `IMAGE_TAG` (tag unique `latest`), `_image_tag` /
-  `_image_ref`, `cmd_image_build [--no-cache]` (raccourci vers `regen_env` puis
-  `_svc_compose build`), et `_dk_run <binaire> [args]` (exécution dans l'image
-  avec les mêmes réglages d'accès GPU et de durcissement que le compose, plus
-  `DK_RUN_PUBLISH`, `DK_RUN_NAME` et `DK_RUN_NET` pour `tools/spec-isolate.sh`
-  ; détail des drapeaux dans `lib/image.sh`). Cette image est le moteur du
-  service (`IMAGE_REF` du `.env` vient de `_image_ref`), mais `--image-build`
-  ne redémarre rien : une image neuve n'est servie qu'au prochain `--restart`.
+- `setup.sh` : `cmd_setup` (dépendances `curl` et `hf`, téléchargements, puis
+  `_setup_check_docker` : docker présent, démon actif au boot, groupe `docker`,
+  image présente ; jamais bloquant, isolée pour être testable sans réseau),
+  `cmd_update` (= setup avec `REFRESH=1`, `hf` compare les etags),
+  `cmd_cleanup` (piloté par `KNOWN_FILES`, dry-run par défaut).
+- `image.sh` : **le moteur**, conteneurisé, pour le service comme pour les
+  outils hors service : `IMAGE_NAME` / `IMAGE_TAG` (`latest`), `_image_tag` /
+  `_image_ref`, `cmd_image_build [--no-cache]` (`regen_env` puis `_svc_compose
+  build`), et `_dk_run <binaire> [args]` (exécution dans l'image avec les mêmes
+  réglages GPU et durcissement que le compose, plus `DK_RUN_PUBLISH`,
+  `DK_RUN_NAME` et `DK_RUN_NET` pour `tools/spec-isolate.sh`). `--image-build`
+  ne redémarre rien : une image neuve est servie au prochain `--restart`.
 - `bench/bench.sh` (noyau) : `_bench_one` (une mesure API, `BENCH_ROW`,
   précédée de `_ensure_room_for`), sélections (`_bench_presets`,
   `_bench_select_presets`, `_bench_select_one`), `cmd_bench` (mesure du serveur
@@ -336,37 +329,23 @@ MTP, le tune mesure d'abord une référence en `spec-type none`
 n'est pas réglé (second ordre, restarts multipliés), il vit dans
 `lib/models.sh`.
 
-## Le device : plus de choix depuis le 18/09/2026
+## Le device (`ROCm0`)
 
-Le moteur du service est l'image de ce dossier, construite en **HIP seul** :
-elle n'expose que `ROCm0`. `--bench-devices`, `bench-devices.conf`,
-`BENCH_DEVICE*`, `_bench_save_device` et `lib/bench/bench-devices.sh` ont donc
-été retirés, et `DEFAULT_DEVICE` (`lib/models.sh`) est la seule valeur écrite
-dans le ini, sur quatre lignes par section : `device`, `device-draft`,
-`spec-draft-ngl = all` et `mmproj-device`, pour qu'aucun morceau du modèle
-(drafter, projecteur vision) n'atterrisse ailleurs que sur sa cible.
+L'image étant construite en **HIP seul**, elle n'expose que `ROCm0`.
+`DEFAULT_DEVICE` (`lib/models.sh`) est la seule valeur injectée dans le ini,
+sur quatre lignes par section : `device`, `device-draft`, `spec-draft-ngl =
+all` et `mmproj-device`, pour qu'aucun morceau du modèle (drafter, projecteur
+vision) n'atterrisse ailleurs.
 
-Ce qui en reste :
-
-- **`--bench-sanity`** (`prompts/bench-sanity.txt`) : c'était la porte d'entrée
-  de `--bench-devices`, c'est maintenant la première étape, **bloquante**, de
-  `tools/qualif-modele.sh`. Elle attrape un texte propre mais faux, là où le
-  garde-fou « sortie dégénérée » de `timings.py` attrape le charabia. Les deux
-  servent : un backend cassé produit des t/s superbes (DeepSeek V4 sur le ROCm
-  système, 550 t/s de « Nous dev dev dev »).
-- **`--list-devices`** : un contrôle, plus un choix. Il montre l'étiquette du
-  moteur, puis les devices de l'image (`_dk_run llama-bench --list-devices`), et
-  alerte si `ROCm0` manque : sans lui, rien ne charge.
-- **le verdict de tour simulé** (`t = PP_froid/prefill + GEN/décode`, profil
-  2000 / 3000) n'a plus de commande, mais il reste la bonne façon de trancher
-  un compromis prefill contre décode à la main : c'est ainsi que se lit le cas
-  `qwen3.8-27b-dflash-nothink` sur le nouveau moteur (+26 % de décode, -24 % de
-  prefill, cf. son bloc). Limites inchangées : modèle linéaire, acceptance déjà
-  incluse dans le décode mesuré.
-
-Historique de la comparaison Vulkan0 contre ROCm0 système (exemple du
-16/08/2026) : `docs/HISTORIQUE.md` (« Choix du device ») et
-`docs/SECTIONS-RETIREES.md`.
+- **`--bench-sanity`** (`prompts/bench-sanity.txt`) : première étape,
+  **bloquante**, de `tools/qualif-modele.sh`. Attrape un texte propre mais faux,
+  en complément du garde-fou « sortie dégénérée » de `timings.py` (un backend
+  cassé peut produire des t/s superbes).
+- **`--list-devices`** : contrôle (`_dk_run llama-bench --list-devices`) qui
+  alerte si `ROCm0` manque.
+- **Tour simulé** (`t = PP_froid/prefill + GEN/décode`, profil 2000 / 3000) :
+  règle pour trancher un compromis prefill contre décode (modèle linéaire,
+  acceptance déjà incluse dans le décode mesuré).
 
 ## Garde mémoire avant chargement (`_ensure_room_for`)
 
@@ -434,33 +413,11 @@ le serveur est en cause, le device demandé pour les outils `llama-bench`.
 
 ## Outils hors service (`tools/`)
 
-Quatre scripts autonomes (variables et options complètes dans `README.md` et
-dans l'en-tête de chaque script) :
-
-- `bench-spec-batch.sh` : balayage `llama-bench` brut d'un ou plusieurs GGUF
-  dans l'image, sans passer par le service (à arrêter soi-même pour une mesure
-  propre, l'état est journalisé). Journaux `logs/spec-batch.log` et `.tsv`.
-  Sert à explorer ; pour régler, `--spec-ngram-tune`.
-- `spec-isolate.sh <tag> -- <args llama-server...>` : monte un `llama-server`
-  jetable dans l'image (port 8099 par défaut, jamais 8009), mesure la
-  spéculation par `py/spec_isolate_bench.py`, le tue et relance le service par
-  trap (`EXIT`, `INT`, `TERM`). Sert avant la déclaration dans `lib/models.sh`
-  (étape 2 de `ajout-modele`), n'écrit ni ini ni `.conf`, refuse de démarrer si
-  une autre mesure du dépôt tourne (un seul GPU). Sorties dans
-  `logs/spec-isolate/<tag>/` ; verdict confirmé ensuite sur le service par
-  `--spec-ab` / `--spec-test`.
-- `qualif-modele.sh <section> [options]` : enchaîne en séquence sur un modèle
-  déjà servi (entrée sur `/dev/null`, mêmes garde-fous de concurrence) les
-  étapes 3, 5, 6 et 7 de `ajout-modele` : `--bench-sanity` (bloquante),
-  `--spec-ab` (`spec-refactor.txt` puis `spec-test.txt`, variantes dérivées de
-  `status.args`), `--bench`, `--bench-prefill` (`4000,32000`), `--bench-cache`,
-  `--bench-load` et `--bench-agentic`. Écrit `logs/qualif/<tag>/` (journaux et
-  `resume.md`), ne touche ni à `lib/models.sh` ni aux `.conf`, ne joue ni
-  `spec-isolate.sh` ni `--spec-tune`.
-- `bench-depth.sh` : même principe que `bench-spec-batch.sh` avec
-  `llama-bench -d` (profondeur de KV 0 / 16k / 32k, 64k sur demande), KV en
-  `f16` comme le service (`lib/ini.sh`), tour simulé par profondeur et par
-  device. Journaux `logs/bench-depth.log` et `.tsv`.
+Quatre scripts autonomes (`bench-spec-batch.sh`, `spec-isolate.sh`,
+`qualif-modele.sh`, `bench-depth.sh`), tous exécutés via l'image du moteur et
+refusant de démarrer si une autre mesure tourne (un seul GPU) : usages,
+variables et sorties détaillés dans [`README.md`](README.md#outils-tools) et en
+tête de chaque script.
 
 ## Moteur conteneurisé (ce dossier)
 
@@ -477,9 +434,8 @@ Les fichiers de recette de l'image sont versionnés ici et consommés par
 Trois principes : l'image ne contient que le moteur et son runtime (poids
 montés en `:ro`, image jetable), un seul tag (`llm-rocm-strix:latest`, contenu
 réel dans `/opt/strix/versions.txt`, historique des révisions dans git), et un
-Dockerfile plus un compose sans couche intermédiaire. Provenance, écarts avec
-l'amont et retrait de la couche du 17/09/2026 (le 18/09/2026) : `AMONT.md` et
-`docs/HISTORIQUE.md` (« Un Dockerfile et un compose »).
+Dockerfile plus un compose sans couche intermédiaire. Provenance et écarts avec
+l'amont : [`AMONT.md`](AMONT.md).
 
 ## Invariants (à ne pas casser)
 

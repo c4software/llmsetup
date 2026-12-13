@@ -41,14 +41,55 @@ présenté comme un fait, limites manquantes (cache chaud aux essais 2 et 3,
 hors grille non dédoublonnés, régime de la divergence) ; tout corrigé,
 figures comprises. Figure
 `docs/graphs/qualite-divergence.svg` (script de génération ponctuel, non
-versionné) ; lecture dans `docs/GUFO.md` (« Écart du Q4 au Q8, token par
-token »).
+versionné).
+
+| contre Qwen4 Q8 | prompts identiques | préfixe identique moyen | KL moyenne (nat/token) | KL p99 | écart top-1/top-2 aux divergences (nat) |
+|---|---|---|---|---|---|
+| Q8 relancé (bruit) | 40/40 | 240,4 tokens (toute la réponse) | 0 | 0 | - |
+| Qwen4 Q4 | 1/40 | 31,6 tokens | 0,0196 | 0,295 | 0,815 |
+| pour échelle, autre référence : table n-gram de Flash-Next Q8_0 contre BF16 (collectes du 06/11, recalculées le 13/12) | 7/40 | 97 tokens | 0,00086 | 0,0115 | 0,148 |
+
+KL : divergence de Kullback-Leibler de la distribution du Q8 vers celle du
+candidat, sur les 20 meilleurs tokens, 0 = identique, calculée jusqu'à la
+première bifurcation comprise (40 prompts de `prompts/divergence.txt`, 256
+tokens max, glouton sans raisonnement). Bruit nul : tout l'écart vient de la
+quantification (bifurcation après 32 tokens en moyenne, KL ~23× celle de la
+table n-gram, Q8 donnant en médiane 2,3× plus de probabilité à son premier
+choix). Bilan dans `GUFO_DATA/resultats/divergence.tsv`, collectes dans
+`GUFO_DATA/resultats/divergence/2026-12-13-qwen4/`.
 
 ## Banc de qualité sur tâches réelles (13/12/2026) : Qwen4 Q4, Q8 et Flash-Next à égalité en corrections, Q4 le plus rapide
 
 Demandé par l'utilisateur (« entre un Q8 et Flash-Next, Flash-Next est
-vraiment mieux ? »). Synthèse, tableau, figures et conclusion dans
-`docs/GUFO.md` (« Qualité sur tâches réelles »).
+vraiment mieux ? »). Figures dans `docs/graphs/qualite-temps.svg` et
+`docs/graphs/qualite-revue.svg` (résumé dans `runtime/gufo/README.md`).
+
+| | Qwen4 Q4 | Qwen4 Q8 | Flash-Next |
+|---|---|---|---|
+| Corrections réussies | 15/15 | 15/15 | 15/15 (une notée FAIL à tort) |
+| Temps cumulé des corrections (médianes) | 355 s | 446 s | 494 s |
+| Revue : défauts trouvés par essai (sur 6) | 3, 5, 2 | 3, 4, 3 | 5, 2, 5,5 |
+| Revue : moyenne | 3,3 | 3,3 | 4,2 |
+| Revue : vrais constats hors grille / faux (3 revues) | 13 / 3 | 20 / 1 | 21 / 2 |
+| Revue : temps médian, requêtes médianes | 262 s, 26 | 445 s, 28 | 900 s, 60 |
+| Tokens générés, 18 essais, raisonnement compris | 151 318 | 162 026 | 203 855 |
+
+Médianes par correction, Q4 / Q8 / Flash-Next : `restart` 151 / 172 / 160 s,
+`stop-sans-env` 30 / 58 / 74 s, `models-max` 45 / 64 / 60 s,
+`degenerescence` 58 / 79 / 105 s, `etiquette` 71 / 73 / 95 s.
+
+Conclusion : sur des corrections courtes et bien cernées, les trois modèles se
+valent (15/15) et le Q4 est le plus rapide sur chaque tâche. En revue (3
+essais, non significatif), Flash-Next fait les deux meilleures revues (5 et
+5,5/6) mais aussi l'une des plus faibles (2) pour 3,4× le temps du Q4 ; le Q8
+est le plus régulier (3 à 4), le plus fiable (1 constat faux) et creuse plus
+loin que le Q4 (20 vrais constats hors grille contre 13). Q4 reste le meilleur
+compromis pour le code courant, Q8 se justifie pour une revue où la fiabilité
+prime (~1,7× le temps du Q4). Limites : 3 essais par tâche ; corrections trop
+faciles pour départager ; revue d'un seul commit notée par agy sans relecture
+humaine ligne à ligne ; constats hors grille non dédoublonnés ; effort high
+pour Qwen4 contre medium pour Flash-Next ; cache disque vidé en début de
+campagne seulement (chaud aux essais 2 et 3).
 
 - **Script** `runtime/gufo/bench/enquetes/qualite.sh` (525ba68) : cinq
   corrections tirées de vrais commits et une revue de 0c9c849, pi en
@@ -162,6 +203,17 @@ description de `--mtp-model` (#1853). Lecture de la release dans
   48 kHz stéréo. Jugées convaincantes à l'écoute par l'utilisateur, français
   compris. Commentaire publié sur #1233 le 12/12/2026 (bug du manifeste,
   temps, écoute ; issuecomment-7655425735).
+- **Tickets clos retirés du suivi le 12/12/2026** :
+  - **#1810 (`dmtp`)** : fermé sans suite le 11/12 par francescobozzo, non
+    mergé ; réimplémenté sur main, `dmtp` reste derrière DFlash2 à tout nombre
+    d'utilisateurs (Qwen4 UD-Q4_K_XL : 124,6 contre 134,3 t/s à 1, 217,3
+    contre 228,2 à 8, -5 à -10 %, 3,87 contre 3,95 tokens acceptés par cycle
+    et +1,7 ms par cycle).
+  - **#1066 (capacités d'extension / upscale Real-ESRGAN)** : fermé le 11/12,
+    livré en 0.42.0 (#1832) sous forme de modalités expérimentales
+    `frame-postprocess`, `audio-generation` et `object-generation` ;
+    `upscale-gufo-extension` 0.2.0 publiée le 11/12 (1920×1088 en 92 ms sur
+    gfx1151), notée sans essai (choix de l'utilisateur du 12/12).
 
 ## DeepSeek V4.1 Flash ajouté et mesuré (09/12/2026), sur gufo 0.41.0
 
@@ -309,6 +361,93 @@ acceptance 76,1 % (75,0), 93,8 s (137,4) pour 7 397 tokens générés
 `cache_t2` toujours KO « dans la réflexion seule » (budget de 60 tokens,
 comme en 0.39.0 et 0.40.0). Service relancé : Flash-Next préchargé,
 `/v1/models` sans `deepseek-v4-flash`.
+
+**Usage réel Qwen4** (silentchuck, 08/12/2026, 234 requêtes d'une session
+agentique sur 5 h, journal de `gufo-8009`, contexte de 6k à 344k) : décode
+**88 t/s en médiane par requête** (moyenne 94, 78 % sous 100 t/s), 101 t/s
+pondéré par le temps de génération. Les 126,2 t/s du banc ne valent qu'à
+contexte court. Acceptance 77 %, comme au banc ; 3,4 à 3,8 tokens par étape
+contre 4,46 dans `BENCHMARKS.md` amont (glouton, 134,6 t/s) à cause de
+l'échantillonnage (temp 0,7, presence 1,5). Durée d'une étape : 33,6 ms sous
+64k, 35,1 ms de 64k à 256k, 39,1 ms au-delà (+16 %). Requêtes de moins de 100
+tokens : 81 t/s en médiane. Cache : 233 requêtes sur 234 en mémoire. Rien à
+régler côté configuration.
+
+## Release v0.40.0 (04/12/2026), montée le 04/12 : Flash-Next en DFlash2, Qwen4-35B-A3B ajouté
+
+Image `37f2000`. Flash-Next : drafter DFlash2 d'incoai (#1550,
+`incoai/Qwen3.8-Flash-Next-DFlash2-GGUF` `4f5a39be`, 362 Mo), **adopté** à la
+place de la tête MTP sans banc A/B (choix de l'utilisateur ; `--component
+dflash` dans `download.sh`) ; copie gloutonne prolongée (#1601), correctifs de
+l'executor (#1596, #1607). **Qwen4-35B-A3B ajouté** à l'essai (#1614,
+`qwen4-35b-a3b`, `--setup qwen4`, MTP intégré au GGUF, 37,1 Go). Inkling :
+prefill en tuiles de 256 tokens (#1589), DSpark retiré (#1573). Cache :
+#1605, #1576, #1593. CLI réécrite avec clap (#1590, options identiques).
+
+Remesure sur silentchuck (`remesure.sh flashnext inkling qwen4`, 21:06 à
+21:24, `resultats/agentic/2026-12-04-2106-0.40.0/`), 16/16 partout, sanity OK,
+aucun `capture_refused`, contre Flash-Next en 0.38.1 (MTP) et Inkling en
+0.39.0 :
+
+- **Flash-Next** : prefill à 52k 1 866 t/s (1 816), court 1 663 à 1 672
+  (1 625 à 1 640), décode en code 103,0 à 111,0 (101,4 à 104,1, +5 %),
+  réponses de 8 tokens après 6,5k/52k 45,8 à 48,8 (93,5 à 96,6 : le drafter ne
+  voit que les 2 048 dernières positions) ; mémoire 109 683 Mio (110 755),
+  chargement 85,9 s (103,4), cache froid (3 ratés, reprise 93,3 %), agentique
+  82,4 t/s (75,7, +9 %), acceptance 84,9 % (95,2 en MTP), 66,6 s (63,1) pour
+  4 293 tokens générés (3 870).
+- **Inkling** : prefill à 39k 2 518 t/s (2 068), à 4,9k 2 828 à 2 842 (2 238 à
+  2 244), court 2 515 à 2 646 (+20 à +26 %), décode en prose 80,4 à 82,7, en
+  code 103 à 133, long contexte 58,6 (55,7) ; mémoire 51 553 Mio (49 490),
+  chargement 20,8 s (26,3), cache froid, agentique 82,9 t/s (87,1), acceptance
+  75,0 %, 137,4 s (91,8) pour 10 099 tokens générés (dont 43,8 s sur un `edit`
+  contourné par `sed`). Aiguilles et `cache_t2` KO « dans la réflexion seule »
+  (60 tokens insuffisants pour sa réflexion niveau 0).
+- **Qwen4** : sanity OK, aiguilles à 6,5k et 52k justes, cache au tour 2 100 % ;
+  prefill à 52k 2 992 t/s, à 6,5k 3 001 à 3 011, court 2 643 à 3 009 ; décode
+  en code 132,6 à 136,7, en prose 94,9 à 96,8 ; mémoire 51 906 Mio, chargement
+  32,9 s ; agentique 16/16, 90,8 t/s, acceptance 59,7 %, 68,3 s, reprise
+  93,0 % (cache froid).
+
+## Release v0.39.0 (02/12/2026), montée le 02/12 : Inkling en DFlash2
+
+Image `ca42c17`. Inkling 2 Mini : drafter DFlash2 d'incoai (#1527, Q4_K_M,
+300 Mo) **adopté** à la place de DSpark (choix de l'utilisateur). Correctifs
+cache (#1549, #1551, #1472) et serveur (#1486, #1465), CLI/client HTTP Rust.
+`--help` de `serve llm` identique.
+
+Inkling seul remesuré sur silentchuck, 16/16, sanity OK, aucun
+`capture_refused`, contre la 0.38.1 : prefill à 39k 2 068 t/s (2 054), à 4,9k
+2 238 à 2 244 (2 187 à 2 214), court 2 098 à 2 204 ; décode en prose 80,6 à
+83,6 (71,6 à 73,0, +14 %), en code 105,8 à 131,2 (109,3 à 118,1), en contexte
+long 55,7 (60,0, -7 %) ; mémoire 49 490 Mio (48 883), chargement 26,3 s
+(19,5), cache froid (3 ratés, reprise 93,1 %), agentique 87,1 t/s (78,5,
++11 %), acceptance 76,4 % (81,2), 91,8 s (113,0) pour 6 982 tokens générés
+(7 881).
+
+## Release v0.38.1 (30/11/2026), montée (0.38.0 comprise) : décode solo Flash-Next, prefill 27B +7 %
+
+Image `512920a`. Flash-Next : décode d'une requête seule accéléré (#1459,
+#1433, #1453). Inkling : prefill par passes de 4 096 (#1415), DSpark (#1500),
+#1427, #1451, #1528. Correctifs cache disque (#1444 à #1490),
+`event=capture_refused` journalisé. `--help` de `serve llm` identique ; aucun
+réglage changé.
+
+27B, Flash-Next et Inkling remesurés sur silentchuck, 16/16, sanity OK :
+
+- **27B** : prefill à 52k 530,2 t/s (494,6), à 6,5k 596 à 597 (555 à 556),
+  court 548 à 559 (511 à 525, +7 %, non annoncé), décode en code 69,3 à 70,7,
+  mémoire 59 437 Mio, chargement 28,6 s, cache chaud (reprise 98,9 %),
+  agentique 46,7 t/s (48,0), acceptance 70,5 %, 103,3 s (109,9).
+- **Flash-Next** : prefill à 52k 1 816 t/s (1 810), court 1 628 à 1 643,
+  décode en code 101,6 à 104,1 (94,7 à 99,0), en prose 97 à 101 (92 à 96),
+  mémoire 110 755 Mio, chargement 103,4 s, cache froid (reprise 93,2 %),
+  agentique 76,9 t/s (64,4), acceptance 91,7 %, 61,7 s (75,9).
+- **Inkling** (contre `--reasoning-budget 512` du 26/11) : prefill à 52k
+  2 054 t/s (1 886), court 2 074 à 2 187, décode en code 109 à 118, contexte
+  long 60,0 (53,0), mémoire 48 883 Mio, chargement 19,5 s, cache froid
+  (reprise 93,0 %), agentique 78,5 t/s (74,3), acceptance 81,2 %, 113,0 s
+  (93,4) pour 7 881 tokens générés (6 139).
 
 ## Flash-Next seul à 3 sessions, le 27B, DeepSeek et Inkling à 2 ; omp et ses sous-agents restent sur Flash-Next (26/11/2026)
 
@@ -1265,6 +1404,20 @@ Lecture :
 
 Le détail chiffré est dans « Versions : synthèse ».
 
+## Release v0.27.0 (29/10/2026), montée : 27B et Flash-Next remesurés sur silentchuck
+
+Image `de15fdb`. Flash-Next : zones `qfn_mmq` par stream (#740), #788 (sans
+effet sur l'UD officielle). 27B : #779. Serveur : `cache_persist: false`
+(#811), logprobs (#814). `--help` identique, aucun réglage changé.
+
+27B et Flash-Next remesurés sur silentchuck, 16/16, contre la 0.26.0 :
+27B prefill à 52k 494 t/s (493), à 6,5k 554 à 555, agentique 44,6 t/s (43,6),
+acceptance 70,8 %, mémoire 64 997 Mio, chargement 25,4 s (15,2), cache disque
+3 ratés `no_compatible_boundary`. Flash-Next prefill court 1 581 t/s, à 52k
+1 654, décode en code 92,6 à 97,0, agentique 59,7 t/s (59,4), acceptance
+85,5 %, mémoire 110 070 Mio, chargement 87,4 s, cache disque conservé (reprise
+98,1 %, aucun raté). DeepSeek non remesuré.
+
 ## Release v0.26.0 (28/10/2026), montée le jour même, 27B et Flash-Next remesurés sur silentchuck
 
 Montée acceptée par l'utilisateur le 28/10/2026 après la lecture de la
@@ -1394,6 +1547,16 @@ Lecture :
   2,0 Mio. Aller-retour TTS CustomVoice (`serena`) puis ASR : phrase
   rendue à l'identique. `MemAvailable` à 6,2 Gio avec Flash-Next et les
   deux audio chargés.
+
+## Release v0.24.0 (25/10/2026), montée : Flash-Next seul remesuré sur silentchuck
+
+Image `0f1bc87`. Champs d'échantillonnage llama.cpp neutres acceptés (#732),
+#750, `--served-model-name` répétable (#736), EmbeddingGemma 2 (#759, #770,
+hors parc). Aucun réglage changé. Flash-Next seul remesuré sur silentchuck,
+16/16, cache disque conservé (reprise 98,1 %) : prefill à 52k 1 678 t/s
+(1 674 à 1 678 en 0.23.0), à 6,5k 1 576 à 1 586, décode en code 97,0 à 102,2,
+agentique 59,7 t/s (58,4 puis 58,7), acceptance 89,7 %, mémoire 110 727 Mio,
+chargement 148,6 s (pic non expliqué, non reproduit en 0.26.0).
 
 ## Release v0.23.0 (24/10/2026), montée le jour même, Flash-Next remesuré sur silentchuck
 
@@ -2279,6 +2442,17 @@ Lecture :
 
 Non mesuré : le 27B et DeepSeek (rien de propre à eux dans les deux
 releases), la vision de Flash-Next (aucune requête image), #610.
+
+## Release v0.15.1 (15/10/2026), retenue : Flash-Next et 27B remesurés sur silentchuck
+
+Image `f711612`. Correctifs du cache de Flash-Next (#596, #602). Aucun réglage
+changé. Flash-Next remesuré contre la 0.15.0, 16/16 : prefill à 52k 1 603 t/s
+(1 601), décode en code 66,9 à 77,1, agentique 50,4 t/s (52,2), acceptance
+85,7 %, chargement 82 s, reprise 98,5 % sur cache chaud (7 reprises disque,
+aucun `persistence_incomplete`). 27B remesuré contre la 0.12.0, 16/16 : décode
+en code 65,1 à 65,3 (66,4 à 66,9), agentique 42,1 t/s (42,5), acceptance
+70,2 %, reprise 93,6 % sur cache froid, prefill 497 t/s à 52k (522) et 556 à
+6,5k (586, confondu avec les changements de plateforme/puissance des 12-13/10).
 
 ## Release v0.15.0 (14/10/2026), retenue le jour même, Flash-Next seul remesuré sur silentchuck
 

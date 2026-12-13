@@ -1,4 +1,4 @@
-# runtime/ — provenance et écarts avec l'amont
+# runtime/llama-cpp-rocm-strix/ — provenance et écarts avec l'amont
 
 `Dockerfile.rocm-strix` n'est pas un fichier du dépôt : c'est une copie
 d'un Dockerfile amont, modifiée. Ce fichier dit d'où elle vient, ce qui a été
@@ -61,7 +61,7 @@ Fichiers vendorisés avec lui, inchangés byte pour byte :
 2. **Chemin des patchs.** `COPY llama-grammar.patch` →
    `COPY patches/llama-grammar.patch`, idem pour celui de #25992. Le contexte de
    build amont est `toolboxes/` (à plat, partagé par une douzaine de
-   Dockerfiles) ; ici c'est `runtime/`, et les deux patchs tiennent dans
+   Dockerfiles) ; ici c'est `runtime/llama-cpp-rocm-strix/`, et les deux patchs tiennent dans
    `patches/`.
 3. **`gguf-vram-estimator.py` retiré.** L'amont le copie deux fois
    (`/usr/local/bin`, étages builder et final). C'est une aide interactive du
@@ -132,7 +132,7 @@ Conséquence à tenir en resynchronisant : si l'amont ajoute un `COPY` d'outil,
 de modèle ou de configuration, il ne se reprend pas (c'est ce qui est arrivé à
 `gguf-vram-estimator.py`, écart 3).
 
-## Gestion des images (simplifiée le 18/09/2026)
+## Gestion des images
 
 - **Un seul tag : `llm-rocm-strix:latest`.** Pas de tag daté, pas de collection
   d'anciennes images gardées en filet. Ce qu'une image contient se lit dans
@@ -141,23 +141,12 @@ de modèle ou de configuration, il ne se reprend pas (c'est ce qui est arrivé �
 - **Construire : `cd ~/models && docker compose build`** (`docker-compose.yml`, ici,
   porte ce Dockerfile en bloc `build` ; le `.env` de `~/models`, généré par
   `lib/compose.sh`, lui donne le contexte et le tag).
-  `./setup-llm.sh --image-build` n'est qu'un raccourci vers cette commande.
+  `./setup-llm.sh --image-build` n'est qu'un raccourci vers cette commande, et
+  ne redémarre aucun service (appliqué au prochain `--restart`).
 - **Ménage à la main.** Après un build, l'image remplacée devient une image sans
   tag : `docker image prune` la retire, **sans `-a`** et jamais
-  `docker system prune` : la machine héberge d'autres images
-  (`bench-agentic-pi`, `ghcr.io/peonist-ai/halogen-flash-server`). Le cache de
-  build docker n'est pas purgé non plus : `docker builder prune`, à la main, si
-  la place manque.
-
-## Ce qui n'est pas ici
-
-- **Pas de valeur machine dans `docker-compose.yml`.** Le compose du service
-  est ici, versionné ; ses gid, chemins, `--models-max` et tag d'image sont
-  des variables `${VAR:?}`, écrites dans `~/models/.env` par le dépôt
-  (`lib/compose.sh`), à côté de `models.ini`.
-- **Pas de couche d'abstraction au-dessus.** Il n'y a plus (18/09/2026) de
-  `runtime/image.conf`, de `LABEL llm-setup.*`, de promotion sous tag
-  temporaire, de purge par label, de `logs/images.tsv`, ni de commandes
-  `--image-update` / `--image-status` : un Dockerfile et un compose suffisent.
-- `--image-build` ne redémarre aucun service : une image neuve n'est servie
-  qu'au prochain `--restart`.
+  `docker system prune` (la machine héberge d'autres images). Le cache de build
+  docker se purge à la main par `docker builder prune` si la place manque.
+- **Pas de valeur machine dans `docker-compose.yml`** : gid, chemins,
+  `--models-max` et tag d'image sont des variables `${VAR:?}` écrites dans
+  `~/models/.env` (`lib/compose.sh`).

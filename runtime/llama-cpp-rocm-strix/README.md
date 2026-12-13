@@ -1,24 +1,19 @@
 # Runtime llama-cpp-rocm-strix
 
-> Runtime par défaut du dépôt ([contrat](../CONTRAT.md)). Ce document était le
-> README du dépôt jusqu'au découpage en runtimes du 09/10/2026 : il décrit ce
-> moteur et lui seul. **Les chemins cités sont relatifs à ce dossier**
-> (`lib/models.sh`, `py/`, `tools/`, `tests/`, `Dockerfile.rocm-strix`), sauf
-> `docs/`, `prompts/`, `bench-agentic/`, `logs/` et les `.conf`, restés à la
-> racine du dépôt ; `lib/svc.sh` et `lib/common.sh` du dépôt portent le
-> pilotage commun à tous les runtimes. Les commandes s'entendent avec ce
-> runtime actif (`./setup-llm.sh --runtime llama-cpp-rocm-strix`, ou
+> Runtime par défaut du dépôt ([contrat](../CONTRAT.md)). **Les chemins cités
+> sont relatifs à ce dossier** (`lib/models.sh`, `py/`, `tools/`, `tests/`,
+> `Dockerfile.rocm-strix`), sauf `docs/`, `prompts/`, `bench-agentic/`, `logs/`
+> et les `.conf`, à la racine du dépôt ; `lib/svc.sh` et `lib/common.sh` à la
+> racine portent le pilotage commun. Les commandes s'entendent avec ce runtime
+> actif (`./setup-llm.sh --runtime llama-cpp-rocm-strix`, ou
 > `LLM_RUNTIME=llama-cpp-rocm-strix` pour une commande).
 
 Ce runtime pilote un `llama-server` en router mode natif sur une machine Strix
-Halo (bigchuck : Ryzen AI Max+ 395, 124 Go unifiés, CachyOS/Arch), par
+Halo (silentchuck : Ryzen AI Max+ 395, 124 Go unifiés, CachyOS/Arch), par
 `./setup-llm.sh`, sur une image ROCm construite localement (ce dossier) qui
 embarque [halo-box/strix-llama.cpp](https://github.com/halo-box/strix-llama.cpp)
-en HIP seul. Depuis le 18/09/2026 c'est le seul moteur llama.cpp du dépôt, pour
-le service comme pour les outils hors service (`llama-bench` des courbes de
-batch, `llama-server` jetable de `tools/spec-isolate.sh`, via `docker run`) :
-le fork Vulkan de l'hôte a été retiré, l'image n'expose que `ROCm0`, et il n'y
-a plus de choix de backend (`--bench-devices` et `bench-devices.conf` retirés).
+en HIP seul (`ROCm0`), pour le service comme pour les outils hors service
+(`llama-bench`, `tools/spec-isolate.sh`).
 
 Ce qu'il gère :
 
@@ -43,11 +38,8 @@ procédures disparues :
   curl, `docker` activé au boot, groupes `docker`, `render` et `video`) : voir
   le [README du dépôt](../../README.md).
 - `hf` (`python-huggingface-hub`, `python-hf-xet`) ; `gum` optionnel (menus).
-- **Aucun paquet llama.cpp, ggml ni ROCm sur l'hôte** depuis le 18/09/2026 : le
-  service et les outils tournent dans l'image, qui embarque son propre ROCm.
-  `--setup` n'en installe plus et ne désinstalle rien (liste et commande de
-  retrait manuel dans [docs/HISTORIQUE.md](../../docs/HISTORIQUE.md),
-  « `--setup` allégé »).
+- **Aucun paquet llama.cpp, ggml ni ROCm requis sur l'hôte** : le service et
+  les outils tournent dans l'image, qui embarque son propre ROCm.
 
 ## Installation
 
@@ -243,16 +235,11 @@ Précisions sur `--bench-agentic [modèle] [passes] [N]` :
   d'appels d'outils qui finit par s'en sortir ne soit plus comptée PASS.
 
 `--spec-ngram-tune` règle en mesurant : il cherche la longueur de draft n-gram
-(courbe `t_forward(batch)` par `llama-bench` service arrêté, pour localiser la
-marche de noyau ggml, puis arbitrage réel des candidats sur
-`prompts/spec-refactor.txt`, écrit dans `spec-ngram.conf`). Depuis le
-18/09/2026 cette courbe est tracée par le `llama-bench` de l'image, donc par le
-moteur qui sert : les `size-m` retenus avant cette date l'ont été sur le fork
-Vulkan et n'ont pas été re-tracés. Formules, garde-fous et limites :
-[`ARCHITECTURE.md`](ARCHITECTURE.md). Méthodes détaillées et exemples mesurés :
-[docs/HISTORIQUE.md](../../docs/HISTORIQUE.md) (la méthode de l'ancien
-`--bench-devices` est archivée dans
-[docs/SECTIONS-RETIREES.md](../../docs/SECTIONS-RETIREES.md)).
+(courbe `t_forward(batch)` par le `llama-bench` de l'image, service arrêté,
+pour localiser la marche de noyau ggml, puis arbitrage réel des candidats sur
+`prompts/spec-refactor.txt`, écrit dans `spec-ngram.conf`). Formules,
+garde-fous et limites : [`ARCHITECTURE.md`](ARCHITECTURE.md). Méthodes
+détaillées et exemples mesurés : [docs/HISTORIQUE.md](../../docs/HISTORIQUE.md).
 
 ## Parc au 22/09/2026, moteur conteneurisé ROCm0
 
@@ -291,54 +278,14 @@ décimale.
 | qwen3.8-flash-next-mtp-nothink-large-ub | même GGUF, même tête MTP, même mmproj | identique à la section de base, `ubatch-size` 16384 (gros prefills à froid, 22/09/2026) | 16384 | 540 (court, cf. note) | 1 099 (ub 16384, 22/09) | 45,6 | 0,455 | 18 % | 15/15 | n/j (pas de série fork) |
 
 Notes de prefill sur les deux sections Flash-Next : sur `ub 4096`, 627 à 669
-t/s sur prompt court (`--bench`), 965 à 980 t/s à froid de 5 à 42 k tokens (le
-835 t/s du 18/09 était servi en partie par le cache, cf. `docs/HISTORIQUE.md`
-22/09) ; sur `large-ub` (`ub 16384`), 540 t/s au `--bench` (prompt court) et
-1 090 à 1 110 t/s à froid de 20 à 40 k tokens.
+t/s sur prompt court (`--bench`), 965 à 980 t/s à froid de 5 à 42 k tokens ;
+sur `large-ub` (`ub 16384`), 540 t/s au `--bench` et 1 090 à 1 110 t/s à froid
+de 20 à 40 k tokens.
 
-Ce que la bascule a changé au bilan : sur les huit sections ayant une série
-fork, le prefill monte sur six (+22 à +76 %, Flash-Next en tête avec son batch
-de 16384) et recule sur deux, `deepseek-v4-flash` (-33 %) et
-`qwen3.8-27b-dflash-nothink` (-11 %) ; le décode, lui, bouge peu (-9 à +11 %),
-sauf `muse-glimmer-30b-dflash` (-22 %, série bien trop bruitée pour conclure,
-cf. `lib/models.sh`) et Flash-Next (-11 %, mais son réglage spéculatif a changé
-en même temps que le moteur). Le 27B échange 11 % de prefill contre 15 % de
-décode : ce compromis n'est pas tranché, il demande un `--bench-agentic`
-comparé, pas un `--bench`.
-
-Composition du parc, pour mémoire : tout modèle qui dispose d'un drafter le
-sert à un slot. `parallel 4` ne subsistait qu'à l'endroit où la concurrence
-était réelle (`ornith-1.5-35b-a3b-parallel`, 2 à 3 slots au journal du service,
-144 à 146 t/s agrégés à 4 requêtes au `--bench-parallel` du 18/09/2026) ; cette
-section a été retirée le 22/09/2026 (usage mono-utilisateur), il n'y a plus de
-multi-slot dans le parc. Est arrivée le même jour la variante
-`qwen3.8-flash-next-mtp-nothink-large-ub` (`ubatch-size` 16384, gros prefills à
-froid). Ont quitté le parc : la section thinking du 27B (13/09/2026),
-`laguna-s-2.1` et `qwen3.5-9b`, remplacée par `ornith-1.5-9b-mtp-nothink`
-(15/09/2026), `gpt-oss` (16/09/2026) et `lfm2.5-8b-a1b-nothink` (18/09/2026,
-échec de la boucle agentic sur les deux moteurs). Est arrivée le 16/09/2026
-`muse-glimmer-30b-dflash`, concurrent direct du 27B. Les cinq sections nothink
-déclarent `reasoning = off`, option native de llama-server, depuis le
-17/09/2026. Justifications et mesures complètes : commentaires de
-`lib/models.sh` et [docs/HISTORIQUE.md](../../docs/HISTORIQUE.md).
-
-### Avant : les deux moteurs précédents
-
-Le parc a connu trois moteurs, donc trois séries de mesures non comparables à
-la décimale : le paquet Arch `llama-cpp` (`bNNNNN`, 21/08 au 05/09/2026), le
-fork Vulkan `strix-llama.cpp` sur l'hôte (`strix-0007bc6`, Vulkan0, 12 au
-17/09/2026) et l'image ROCm du 18/09/2026. La table du fork et ses écarts
-contre le paquet vivent dans [docs/HISTORIQUE.md](../../docs/HISTORIQUE.md)
-(« Résultats mesurés », « Récapitulatif par modèle », « Paquet Arch contre
-fork : mesures » et « Passage au fork »). L'image garde la dorsale du fork
-(drafters DFlash/DSpark, graphe MTP `qwen4exp`, `ngram-on-disk` devenu alias
-déprécié de `lazy-mode on`). Les essais écartés après mesure (speculative
-prefill lossy à cache de prompt à 0 %, draft adaptatif à -2 % sous le fixe,
-drafter DFlash de gpt-oss refusé au chargement, d'où la
-[PR #62](https://github.com/halo-box/strix-llama.cpp/pull/62) pour les futurs
-drafters à biais) et la contrepartie du découpage des mat-vec batchés
-([issue #50](https://github.com/halo-box/strix-llama.cpp/issues/50)) y sont
-détaillés.
+Justifications par modèle dans `lib/models.sh` ; historique des moteurs
+précédents (paquet Arch, fork Vulkan) et sections retirées dans
+[docs/HISTORIQUE.md](../../docs/HISTORIQUE.md) et
+[docs/SECTIONS-RETIREES.md](../../docs/SECTIONS-RETIREES.md).
 
 ### Règles apprises sur ce moteur
 
@@ -447,10 +394,8 @@ parallel         = 4"
   inventaire pour `--cleanup`, téléchargement) ; `download_hf_shards` pour un
   modèle en shards (shard 00001 et sous-dossier de quant) ;
 - `llama_model <section> "<corps ini>"` déclare la section ; deux sections
-  peuvent partager le même `*_PATH` (Flash-Next et sa variante `-large-ub`
-  depuis le 22/09/2026 ; Ornith du 15 au 22/09/2026 ; Qwen3.8-27B jusqu'au
-  13/09/2026 ; lfm2.5 le 15/09/2026), et les garde-fous de préchargement en
-  dérivent ;
+  peuvent partager le même `*_PATH` (ex. Flash-Next et sa variante `-large-ub`),
+  et les garde-fous de préchargement en dérivent ;
 - `groupe "; --- titre ---"` avant le premier `llama_model` d'une famille.
 
 La suite (justesse, spéculation, mesures, récap partageable) est la procédure
@@ -517,21 +462,12 @@ Non, il est régénéré par `--setup`, `--preload` et `--spec-*`. Éditer les
 fichiers `.conf` ou `lib/models.sh`.
 
 **Pourquoi `parallel = 1` sur les modèles spéculatifs ?**
-Par choix mesuré, pas par interdit. La contrainte « `-np` supérieur à 1 et
-`--mmproj` non supportés avec MTP » (citée ici jusqu'au 15/09/2026) venait
-d'une doc unsloth de juin/juillet 2026 et n'existe pas dans la dorsale
-`strix-llama.cpp` servie (vérifié le 15/09/2026 sur `0007bc6` : tous les slots
-sont draftés en un appel, `draft-dflash` et `draft-dspark` sont
-multi-séquences, `draft-mtp` est vectorisé par séquence ; `mmproj` et drafter
-cohabitent aussi sur Flash-Next depuis le 17/09/2026, cf. `lib/models.sh`).
-
-La campagne du 15/09/2026 (`--bench-parallel`, `tools/spec-isolate.sh NP=N`,
-`--bench-agentic <m> 2 N`, mesurée sur ggml-vulkan et non rejouée sur l'image)
-a montré que le rendement en charge suit `parallel x (n-max + 1)` contre le
-seuil des 8 colonnes du noyau mat-vec : au-delà, l'agrégé retombe sous x1
-(27B DFlash np 2 x0,89, Coder-Next np 2/4), le MTP multi-slot s'effondre même
-sous le seuil, et en boucle agentic réelle DeepSeek à 2 boucles n'apporte que
-x1,16 de tâches pour une latence doublée. D'où `parallel = 1` sur tout modèle à
-drafter ; détail chiffré par modèle et retrait des variantes `-parallel` dans
-`lib/models.sh` et [docs/HISTORIQUE.md](../../docs/HISTORIQUE.md) (« Multi-slot
-et drafters » et « Variantes -parallel retirées »).
+Par choix mesuré, pas par interdit technique : `draft-dflash`, `draft-dspark`
+et `draft-mtp` supportent le multi-slot dans `strix-llama.cpp` (et `mmproj`
+cohabite avec le drafter sur Flash-Next). Mais le rendement en charge suit
+`parallel x (n-max + 1)` contre le seuil des 8 colonnes du noyau mat-vec :
+au-delà, l'agrégé retombe sous ×1 (27B DFlash np 2 ×0,89, Coder-Next np 2/4),
+le MTP multi-slot s'effondre même sous le seuil, et en boucle agentic réelle
+DeepSeek à 2 boucles n'apporte que ×1,16 de tâches pour une latence doublée.
+Détail chiffré dans `lib/models.sh` et
+[docs/HISTORIQUE.md](../../docs/HISTORIQUE.md) (« Multi-slot et drafters »).

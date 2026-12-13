@@ -6,7 +6,16 @@ soit, lire le module concerné **et** : `ARCHITECTURE.md` (socle) et
 `runtime/CONTRAT.md` pour tout ce qui touche à `lib/`, à `setup-llm.sh` ou à
 la forme d'un runtime ; l'`ARCHITECTURE.md` ou le `README.md` du runtime pour
 ce qui lui est propre (`runtime/llama-cpp-rocm-strix/ARCHITECTURE.md`,
-`runtime/gufo/README.md` et `docs/GUFO.md`). **Commentaires minimaux dans le code et les configs** : garder uniquement l'usage, les contraintes actives et le « pourquoi » d'un réglage en place ; l'historique daté, les anciens réglages retirés et les mesures détaillées vont dans `docs/` (`docs/GUFO.md`, `docs/HISTORIQUE*.md`), jamais en longs blocs chronologiques dans les scripts ou YAML. (Dans `runtime/llama-cpp-rocm-strix/`, ne pas retirer de connaissance métier existante sans demande.)
+`runtime/gufo/README.md` et `docs/GUFO.md`). **Docs vivantes, code et configs concis (état courant seul)** : dans les
+`README.md`, `ARCHITECTURE.md`, `AMONT.md`, `docs/GUFO.md`, scripts et YAML,
+garder uniquement l'état en place, l'usage, les contraintes actives, les tickets
+ouverts encore suivis et le « pourquoi » d'un réglage actif — jamais
+d'historique daté, d'anciens flags/modèles/contournements retirés, de tickets
+clos ni de doublons entre docs (un lien suffit). Tout ce qui est chronologique
+(releases, enquêtes closes, mesures détaillées, anciens réglages, tickets
+fermés) va uniquement dans `docs/HISTORIQUE*.md` (et `docs/SECTIONS-RETIREES.md`).
+(Dans `runtime/llama-cpp-rocm-strix/`, ne pas retirer de connaissance métier
+active sans demande.)
 
 ## Contraintes non négociables
 

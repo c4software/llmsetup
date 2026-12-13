@@ -62,9 +62,8 @@ Le démarrage passe par le pilotage commun (`lib/svc.sh`,
 
 gufo démarre **toujours derrière llama-swap** (la voie que gufo recommande) :
 le client choisit `qwen3.8-27b`, `qwen3.8-flash-next`,
-`inkling-2-mini`, `qwen4-35b-a3b` (gufo 0.40.0, à l'essai), `qwen4-35b-a3b-q8` (même modèle en Q8, depuis le 12/12/2026) ou `deepseek-v4.1-flash`
-(gufo 0.41.0, depuis le 09/12/2026, experts lus sur le SSD) par le champ `model` (noms distincts des sections du service ;
-`deepseek-v4-flash` retiré le 08/12/2026 avec gufo 0.41.0, qui ne le propose plus),
+`inkling-2-mini`, `qwen4-35b-a3b`, `qwen4-35b-a3b-q8` ou `deepseek-v4.1-flash`
+(experts lus sur le SSD) par le champ `model` (noms distincts des sections du service),
 et llama-swap arrête un gufo pour lancer l'autre. Un seul LLM est chargé à la
 fois ; l'argument de `--start` ne choisit que le modèle préchargé (Flash-Next
 par défaut). Les clients agentiques doivent faire pointer tous leurs rôles
@@ -79,7 +78,8 @@ token, le Q4 s'écarte pourtant nettement du Q8 (KL 0,0196 nat/token, 1
 réponse identique sur 40) : les tests des corrections rattrapent cet écart,
 rien ne le rattrape en revue (hypothèse cohérente avec les revues).
 Q4 pour le code courant, Q8 pour une revue où la fiabilité prime ; méthode,
-limites et chiffres dans `docs/GUFO.md` (« Qualité sur tâches réelles »).
+limites et chiffres dans `docs/HISTORIQUE-GUFO.md` (« Banc de qualité sur
+tâches réelles » et « Divergence de Qwen4 Q4 contre Q8 »).
 
 ![Temps médian par tâche](../../docs/graphs/qualite-temps.svg)
 
@@ -98,11 +98,10 @@ routes OpenAI habituelles :
 
 Le flux WebSocket de la synthèse (`/v1/audio/speech/stream`) n'est pas une
 route de llama-swap : passer par `/upstream/<modèle>/v1/audio/speech/stream`.
-Mesures de bascule, d'audio et d'image dans `docs/GUFO.md` et
-`docs/HISTORIQUE-GUFO.md`.
+Mesures de bascule, d'audio et d'image dans `docs/HISTORIQUE-GUFO.md`.
 
 Par le proxy (`http://llmproxy`), les mêmes modèles sont préfixés
-`silentchuck/` (`bigchuck/` avant le 09/10/2026) ; pour pi et omp,
+`silentchuck/` ; pour pi et omp,
 `tools/gufo-media.ts` (racine du dépôt) ajoute les outils `image_generation`,
 `modifier_image` et `parler`.
 
@@ -132,13 +131,9 @@ en-tête.
 | `bench/journal.py <journal>...` | Bilan d'un journal gufo (cache, prefill, décode, acceptance, alertes client étranger ou erreur) |
 | `bench/enquetes/capture.py <sortie.jsonl> [port]` | Relais d'enregistrement (`:8019` vers `:8009`) qui garde les corps JSON pour capter l'enveloppe exacte d'un client |
 | `bench/enquetes/rejeu.py <session> <motif> <N> <sortie> <bras>...` | Rejoue N fois par bras une requête d'une session pi avec son enveloppe capturée (`docs/HISTORIQUE-GUFO.md`, gufo#388) |
-| `bench/enquetes/table-ngram.sh <table>...` | Compare les variantes de la table n-gram de Flash-Next (`iq4_nl`, `q8_0`, `bf16`) en divergence ou boucle agentique (`docs/GUFO.md`) |
-| `bench/enquetes/qualite.sh [cas...]` | Qualité comparée sur tâches réelles du dépôt : cinq corrections de vrais commits (verdict par les tests) et une revue de 0c9c849 notée à l'aveugle (`ESSAIS`, `TACHES`, `PI_THINKING`, `ORDRE`, `PREPARER_SEUL` ; `docs/GUFO.md`) |
+| `bench/enquetes/table-ngram.sh <table>...` | Compare les variantes de la table n-gram de Flash-Next (`iq4_nl`, `q8_0`, `bf16`) en divergence ou boucle agentique (`docs/HISTORIQUE-GUFO.md`) |
+| `bench/enquetes/qualite.sh [cas...]` | Qualité comparée sur tâches réelles du dépôt : cinq corrections de vrais commits (verdict par les tests) et une revue de 0c9c849 notée à l'aveugle (`ESSAIS`, `TACHES`, `PI_THINKING`, `ORDRE`, `PREPARER_SEUL` ; `docs/HISTORIQUE-GUFO.md`) |
 | `bench/enquetes/divergence.py collecte\|compare …` | Collecte en glouton (logprobs sans cache, `prompts/divergence.txt`) et mesure la divergence KL contre une référence |
-
-Note : `tools/gufo-amont.sh` était à la racine (`tools/`) avant le 09/10/2026 ;
-**une autorisation locale sur l'ancien chemin (`.claude/settings.local.json`)
-est à mettre à jour**.
 
 ## Où vont les données
 
@@ -166,7 +161,7 @@ Le reste est hors du dépôt et hors de `~/models`, dans `GUFO_DATA`, par défau
   `banc.env` (bancs) ; `.env` porte `COMPOSE_FILE` et le modèle préchargé,
   d'où l'usage à la main :
   `cd ~/llm/gufo-test && docker compose ps` (ou `logs -f`) ;
-- `cache-banc/` : cache disque des bancs depuis le 02/12/2026 (`GUFO_CACHE`
+- `cache-banc/` : cache disque des bancs (`GUFO_CACHE`
   posé par `run.sh` et `agentic.sh`), jamais celui de l'usage réel ; vidé par
   `agentic.sh` avant chaque cas, sauf `CACHE_CHAUD=1` ;
 - `banc-debug.yaml`, `banc-sans-cache.yaml` : copies de la configuration
