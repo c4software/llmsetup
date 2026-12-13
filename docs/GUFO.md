@@ -625,6 +625,33 @@ verdict une fois avant de conclure (`PASS_RELANCE`).
   justifie pour une revue où la fiabilité prime sur le temps (environ 1,7
   fois celui du Q4).
 
+**Écart du Q4 au Q8, token par token** (même soir, 21:27 à 21:40) : les
+corrections ne départageant pas, mesure directe par
+`bench/enquetes/divergence.py`, comme pour la table n-gram de Flash-Next
+(40 prompts de `prompts/divergence.txt`, 256 tokens en glouton, sans
+raisonnement ; référence Qwen4 Q8, collectée deux fois pour le plancher de
+bruit, puis le Q4 ; `MESURE=divergence run.sh gufo <cas>`, rien d'autre).
+
+![Écart à Qwen4 Q8, token par token](graphs/qualite-divergence.svg)
+
+| contre Qwen4 Q8 | prompts identiques | préfixe identique moyen | KL moyenne (nats/token) | KL p99 | écart top-1/top-2 aux divergences |
+|---|---|---|---|---|---|
+| Q8 relancé (bruit) | 40/40 | 240,4 tokens | 0 | 0 | - |
+| Qwen4 Q4 | 1/40 | 31,6 tokens | 0,0196 | 0,295 | 0,815 |
+| pour échelle : table n-gram Q8_0 contre BF16 (06/11) | 7/40 | 97 tokens | 0,00083 | 0,0119 | 0,148 |
+
+Bruit nul : tout l'écart vient de la quantification. Le Q4 n'écrit pas le
+même texte que le Q8 (bifurcation après 32 tokens en moyenne, KL 24 fois
+celle de la table n-gram, qui ne changeait rien en tâches), et ses
+bifurcations ne sont pas des quasi-égalités : le Q8 y donnait en médiane
+2,3 fois plus de probabilité à son premier choix. Ordre de grandeur habituel
+d'une bonne quantification en 4 bits, pas un modèle cassé. Lecture avec les
+tâches : la boucle agentique absorbe cet écart (mêmes 15/15, Q4 le plus
+rapide) ; là où rien ne corrige le modèle, il est réel, ce qui conforte le
+Q8 pour les revues (1 constat faux contre 3, 20 vrais hors grille contre 13).
+Bilan dans `GUFO_DATA/resultats/divergence.tsv`, collectes dans
+`GUFO_DATA/resultats/divergence/2026-12-13-qwen4/`.
+
 Limites : 3 essais par tâche ; corrections trop faciles pour départager ;
 une seule revue, d'un seul commit, notée par un LLM (agy) et non relue
 ligne à ligne ; effort de raisonnement plus élevé pour Qwen4 (high) que

@@ -20,6 +20,23 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Divergence de Qwen4 Q4 contre Q8 (13/12/2026) : KL 0,0196 nat/token, 1 prompt identique sur 40
+
+Suite du banc de qualité, à la question de l'utilisateur (« ça m'étonne de
+ne pas avoir de différence ») : les corrections, avec leurs tests fournis,
+laissent le modèle itérer jusqu'au vert et ne peuvent pas départager. Mesure
+directe par `divergence.py`, sans nouveau script : trois
+`MESURE=divergence run.sh gufo <cas>` (qwen4q8 deux fois, puis qwen4) et un
+`divergence.py compare` (21:27 à 21:40, gufo 0.42.0, silentchuck, Flash-Next
+relancé en usage réel après chaque collecte). Q8 relancé : 40/40 identiques,
+KL 0 (bruit nul). Q4 : 1/40 identique, préfixe identique moyen 31,6 tokens,
+KL 0,0196 (p99 0,295), écart top-1/top-2 aux divergences 0,815 (table
+n-gram de Flash-Next le 06/11 : 0,00083 et 0,148). Le Q4 diverge
+franchement du Q8 ; la boucle agentique l'absorbe, la revue non. Figure
+`docs/graphs/qualite-divergence.svg` (script de génération ponctuel, non
+versionné) ; lecture dans `docs/GUFO.md` (« Écart du Q4 au Q8, token par
+token »).
+
 ## Banc de qualité sur tâches réelles (13/12/2026) : Qwen4 Q4, Q8 et Flash-Next à égalité en corrections, Q4 le plus rapide
 
 Demandé par l'utilisateur (« entre un Q8 et Flash-Next, Flash-Next est
