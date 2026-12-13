@@ -17,7 +17,8 @@
 #
 # Tâches de correction : l'arbre au parent d'un vrai commit de correction, ses
 # tests déjà posés (ils échouent, vérifié avant tout essai) ; verdict = la
-# suite de tests passe, tests/ intact, garde-temps non atteint. Revue : HEAD =
+# suite de tests passe (à la seconde exécution : PASS_RELANCE, test instable),
+# tests/ intact, garde-temps non atteint. Revue : HEAD =
 # 0c9c849 sans les commits suivants ; revues anonymisées dans revues/, à noter
 # à l'aveugle contre la grille (grille.md). Le code écrit par le modèle ne s'exécute que dans le conteneur
 # (verdict sans réseau). Sorties dans GUFO_DATA/resultats/qualite/<date>/.
@@ -220,6 +221,9 @@ essai() {  # n tache cas
        || [[ -s "$r/tests.modifies" ]]; then
     verdict=TESTS_MODIFIES
   elif verdict_tests "$t" "$d" "$r/verdict.log"; then verdict=PASS
+  # Seconde exécution : les vieux arbres ont des tests instables (update-fork
+  # de f340b3a^ sort parfois en SIGPIPE, 141), à ne pas compter au modèle.
+  elif verdict_tests "$t" "$d" "$r/verdict2.log"; then verdict=PASS_RELANCE
   else verdict=FAIL
   fi
   git -C "$d" add -A -N >/dev/null 2>&1 || true
@@ -272,7 +276,7 @@ for l in lignes:
     groupes.setdefault((l["tache"], l["cas"]), []).append(l)
 print(f"\n{'tâche':16} {'cas':10} {'réussis':>8} {'mur médian':>11} {'requêtes':>9}  verdicts")
 for (t, c), ls in groupes.items():
-    ok = "-" if t == "revue" else sum(l["verdict"] == "PASS" for l in ls)
+    ok = "-" if t == "revue" else sum(l["verdict"] in ("PASS", "PASS_RELANCE") for l in ls)
     mur = statistics.median(int(l["mur_s"]) for l in ls)
     req = statistics.median(int(l["requetes"]) for l in ls)
     print(f"{t:16} {c:10} {ok:>4}/{len(ls):<3} {mur:>9.0f} s {req:>9.0f}  {' '.join(l['verdict'] for l in ls)}")
