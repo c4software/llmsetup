@@ -14,9 +14,6 @@ un dossier autonome de `runtime/`, toujours lancé dans un conteneur par
 Un seul runtime tient le port `:8009` à la fois (un GPU) : démarrer l'un
 arrête l'autre, et les clients ne changent pas d'adresse.
 
-Écrire un nouveau runtime : [`runtime/CONTRAT.md`](runtime/CONTRAT.md).
-Architecture commune : [`ARCHITECTURE.md`](ARCHITECTURE.md).
-
 ## Prérequis
 
 - Arch/CachyOS, `paru`, bash 4.3 ou plus, python3 (stdlib seule), curl.
@@ -93,6 +90,22 @@ Les commandes du dépôt, elles, visent le service local sur
 `http://localhost:8009` (`SERVER_PORT` de `lib/common.sh`, `silentchuck:8009`
 pour qui l'appelle d'ailleurs). Les outils propres à un moteur sont dans son
 runtime (`runtime/llama-cpp-rocm-strix/tools/`, `runtime/gufo/tools/`).
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Architecture du socle générique (`setup-llm.sh`, `lib/`, invariants) |
+| [`runtime/CONTRAT.md`](runtime/CONTRAT.md) | Contrat d'un runtime et marche à suivre pour en ajouter un |
+| [`AGENTS.md`](AGENTS.md) | Contraintes du dépôt, procédures, tests et règles de documentation |
+| [`runtime/llama-cpp-rocm-strix/README.md`](runtime/llama-cpp-rocm-strix/README.md) | Runtime `llama-cpp-rocm-strix` : installation, sous-commandes, mesures, parc |
+| [`runtime/llama-cpp-rocm-strix/ARCHITECTURE.md`](runtime/llama-cpp-rocm-strix/ARCHITECTURE.md) | Modules, scripts Python, formules spéculatives, journaux et invariants |
+| [`runtime/llama-cpp-rocm-strix/AMONT.md`](runtime/llama-cpp-rocm-strix/AMONT.md) | Provenance du Dockerfile, écarts amont et resynchronisation |
+| [`runtime/gufo/README.md`](runtime/gufo/README.md) | Runtime `gufo` : installation, modèles servis, fichiers, bancs et données |
+| [`docs/GUFO.md`](docs/GUFO.md) | État courant de `gufo`, paramètres actifs, suivi amont et checklist de montée |
+| [`docs/HISTORIQUE.md`](docs/HISTORIQUE.md) | Journal daté du service `llama-cpp-rocm-strix` (mesures, campagnes, choix) |
+| [`docs/HISTORIQUE-GUFO.md`](docs/HISTORIQUE-GUFO.md) | Journal daté de `gufo` (releases, enquêtes, mesures, tickets clos) |
+| [`docs/SECTIONS-RETIREES.md`](docs/SECTIONS-RETIREES.md) | Sections de modèles et méthodes retirées du parc `llama-cpp-rocm-strix` |
 
 ## Tests
 
