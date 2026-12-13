@@ -14,6 +14,22 @@ un dossier autonome de `runtime/`, toujours lancé dans un conteneur par
 Un seul runtime tient le port `:8009` à la fois (un GPU) : démarrer l'un
 arrête l'autre, et les clients ne changent pas d'adresse.
 
+```mermaid
+flowchart LR
+    clients["Clients (pi, omp, llm-proxy)"] -->|":8009"| runtimes
+    cli["./setup-llm.sh + lib/svc.sh"] -->|"bascule exclusive (runtime.conf)"| runtimes
+
+    subgraph runtimes["Un seul conteneur actif (docker compose)"]
+        llama["llama-cpp-rocm-strix (llama-server router + models.ini)"]
+        gufo["gufo (llama-swap + LLM / TTS / ASR / Image)"]
+    end
+
+    llama --> models[("Parc ~/models (:ro)")]
+    gufo --> models
+    llama --> cache[("Caches (~/.local/state/llm-setup/)")]
+    gufo --> cache
+```
+
 ## Prérequis
 
 - Arch/CachyOS, `paru`, bash 4.3 ou plus, python3 (stdlib seule), curl.
