@@ -31,8 +31,15 @@ directe par `divergence.py`, sans nouveau script : trois
 relancé en usage réel après chaque collecte). Q8 relancé : 40/40 identiques,
 KL 0 (bruit nul). Q4 : 1/40 identique, préfixe identique moyen 31,6 tokens,
 KL 0,0196 (p99 0,295), écart top-1/top-2 aux divergences 0,815 (table
-n-gram de Flash-Next le 06/11 : 0,00083 et 0,148). Le Q4 diverge
-franchement du Q8 ; la boucle agentique l'absorbe, la revue non. Figure
+n-gram de Flash-Next, collectes du 06/11 recalculées par le `divergence.py`
+actuel : 0,00086 et 0,148 ; 0,00083 avant la renormalisation du 02/12). Le
+Q4 diverge franchement du Q8 ; hypothèse : les tests des corrections
+rattrapent cet écart, rien ne le rattrape en revue. Relecture de la doc par
+agy : « le plus lent partout » faux pour Flash-Next (plus rapide que le Q8
+sur deux corrections), KL du 06/11 non recalculée, lien avec la revue
+présenté comme un fait, limites manquantes (cache chaud aux essais 2 et 3,
+hors grille non dédoublonnés, régime de la divergence) ; tout corrigé,
+figures comprises. Figure
 `docs/graphs/qualite-divergence.svg` (script de génération ponctuel, non
 versionné) ; lecture dans `docs/GUFO.md` (« Écart du Q4 au Q8, token par
 token »).

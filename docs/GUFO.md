@@ -568,7 +568,8 @@ détaillées sous le tableau.
 Question : Flash-Next fait-il mieux que Qwen4 en Q8, et le Q8 mieux que le
 Q4 ? Banc `runtime/gufo/bench/enquetes/qualite.sh` (pi 0.87.0 en conteneur
 jetable contre le banc `:8009`, gufo 0.42.0, silentchuck, thinking medium
-demandé par pi, que gufo ramène à high pour Qwen4 ; 3 essais, modèles
+demandé par pi, que gufo ramène à high pour Qwen4, qui n'a pas de palier
+medium ; 3 essais, modèles
 alternés tâche par tâche ; 54 essais de 15:46 à 18:30). Six tâches tirées
 de l'historique du dépôt :
 
@@ -577,8 +578,11 @@ de l'historique du dépôt :
   tout essai, commentaire révélant la méthode retiré), verdict = suite de
   tests verte dans le conteneur sans réseau, aucun fichier de tests touché ;
 - une revue du commit 0c9c849 (sans les commits suivants), notée à
-  l'aveugle par agy contre les 6 défauts corrigés ensuite par d985a06 et
-  6d7eb38, chaque constat vérifié dans 0c9c849.
+  l'aveugle par agy (agent LLM tiers, CLI Antigravity) contre les 6 défauts
+  corrigés ensuite par d985a06 et 6d7eb38 (0,5 pour un défaut trouvé à
+  moitié) ; agy a vérifié chaque constat dans 0c9c849, sans relecture
+  humaine ligne à ligne. Deux de ces défauts avaient été trouvés le 12/12
+  par une revue du Q8.
 
 ![Temps médian par tâche](graphs/qualite-temps.svg)
 
@@ -592,7 +596,7 @@ de l'historique du dépôt :
 | Revue : moyenne | 3,3 | 3,3 | 4,2 |
 | Revue : vrais constats hors grille / faux (3 revues) | 13 / 3 | 20 / 1 | 21 / 2 |
 | Revue : temps médian, requêtes médianes | 262 s, 26 | 445 s, 28 | 900 s, 60 |
-| Tokens générés, toutes tâches | 151 318 | 162 026 | 203 855 |
+| Tokens générés, 18 essais, raisonnement compris | 151 318 | 162 026 | 203 855 |
 
 Médianes par correction, Q4 / Q8 / Flash-Next : `restart` 151 / 172 / 160 s,
 `stop-sans-env` 30 / 58 / 74 s, `models-max` 45 / 64 / 60 s,
@@ -621,45 +625,57 @@ verdict une fois avant de conclure (`PASS_RELANCE`).
   (revue de code réelle meilleure en Q8), sans le prouver.
 - Flash-Next n'est donc pas « vraiment mieux » que le Q8 sur ce banc : égal
   en corrections, parfois meilleur en revue mais irrégulier, et le plus lent
-  partout. Le Q4 reste le meilleur compromis pour le code courant ; le Q8 se
+  au total (plus rapide que le Q8 sur `restart` et `models-max`, deux fois
+  plus lent en revue). Le Q4 reste le meilleur compromis pour le code courant ; le Q8 se
   justifie pour une revue où la fiabilité prime sur le temps (environ 1,7
   fois celui du Q4).
 
 **Écart du Q4 au Q8, token par token** (même soir, 21:27 à 21:40) : les
 corrections ne départageant pas, mesure directe par
-`bench/enquetes/divergence.py`, comme pour la table n-gram de Flash-Next
-(40 prompts de `prompts/divergence.txt`, 256 tokens en glouton, sans
+`runtime/gufo/bench/enquetes/divergence.py`, comme pour la table n-gram de
+Flash-Next (40 prompts de `prompts/divergence.txt`, 256 tokens au plus, en
+glouton, c'est-à-dire température 0, sans
 raisonnement ; référence Qwen4 Q8, collectée deux fois pour le plancher de
 bruit, puis le Q4 ; `MESURE=divergence run.sh gufo <cas>`, rien d'autre).
 
 ![Écart à Qwen4 Q8, token par token](graphs/qualite-divergence.svg)
 
-| contre Qwen4 Q8 | prompts identiques | préfixe identique moyen | KL moyenne (nats/token) | KL p99 | écart top-1/top-2 aux divergences |
+| contre Qwen4 Q8 | prompts identiques | préfixe identique moyen | KL moyenne (nat/token) | KL p99 | écart top-1/top-2 aux divergences (nat) |
 |---|---|---|---|---|---|
-| Q8 relancé (bruit) | 40/40 | 240,4 tokens | 0 | 0 | - |
+| Q8 relancé (bruit) | 40/40 | 240,4 tokens (toute la réponse) | 0 | 0 | - |
 | Qwen4 Q4 | 1/40 | 31,6 tokens | 0,0196 | 0,295 | 0,815 |
-| pour échelle : table n-gram Q8_0 contre BF16 (06/11) | 7/40 | 97 tokens | 0,00083 | 0,0119 | 0,148 |
+| pour échelle, autre référence : table n-gram de Flash-Next Q8_0 contre BF16 (collectes du 06/11, recalculées le 13/12) | 7/40 | 97 tokens | 0,00086 | 0,0115 | 0,148 |
+
+KL : divergence de Kullback-Leibler de la distribution du Q8 vers celle du
+candidat, sur les 20 meilleurs tokens, 0 = identique ; calculée jusqu'à la
+première bifurcation comprise. La ligne n-gram est recalculée par le
+`divergence.py` actuel (renormalisation du 02/12/2026) : 0,00083 avant.
 
 Bruit nul : tout l'écart vient de la quantification. Le Q4 n'écrit pas le
-même texte que le Q8 (bifurcation après 32 tokens en moyenne, KL 24 fois
-celle de la table n-gram, qui ne changeait rien en tâches), et ses
+même texte que le Q8 (bifurcation après 32 tokens en moyenne, KL environ
+23 fois celle de la table n-gram, qui ne changeait rien en tâches), et ses
 bifurcations ne sont pas des quasi-égalités : le Q8 y donnait en médiane
 2,3 fois plus de probabilité à son premier choix. Ordre de grandeur habituel
-d'une bonne quantification en 4 bits, pas un modèle cassé. Lecture avec les
-tâches : la boucle agentique absorbe cet écart (mêmes 15/15, Q4 le plus
-rapide) ; là où rien ne corrige le modèle, il est réel, ce qui conforte le
-Q8 pour les revues (1 constat faux contre 3, 20 vrais hors grille contre 13).
+d'une bonne quantification en 4 bits, pas un modèle cassé : diverger n'est
+pas se tromper. Lecture avec les tâches, à titre d'hypothèse : quand une
+suite de tests sanctionne chaque erreur, l'écart ne se voit pas (mêmes
+15/15, Q4 le plus rapide) ; sans oracle automatique, comme en revue, rien
+ne le rattrape, ce qui va dans le sens de l'indice observé (1 constat faux
+contre 3, 20 vrais hors grille contre 13) sans le prouver.
 Bilan dans `GUFO_DATA/resultats/divergence.tsv`, collectes dans
 `GUFO_DATA/resultats/divergence/2026-12-13-qwen4/`.
 
 Limites : 3 essais par tâche ; corrections trop faciles pour départager ;
 une seule revue, d'un seul commit, notée par un LLM (agy) et non relue
-ligne à ligne ; effort de raisonnement plus élevé pour Qwen4 (high) que
-pour Flash-Next (medium), au désavantage de Flash-Next. Pour départager :
+ligne à ligne ; constats hors grille cumulés sur les 3 revues, sans
+dédoublonnage ni gravité ; effort de raisonnement plus élevé pour Qwen4
+(high) que pour Flash-Next (medium), au désavantage de Flash-Next en qualité
+et de Qwen4 en temps ; cache disque du banc vidé au début de la campagne
+seulement, donc chaud aux essais 2 et 3 ; divergence mesurée en glouton,
+sans raisonnement, sur des débuts de réponses courtes, pas dans le régime
+des tâches (échantillonnage, raisonnement, long contexte). Pour départager :
 des tâches plus dures (défauts sur plusieurs fichiers, sans test qui
-désigne l'endroit) et des revues de plusieurs commits. `ORDRE=modele`
-enchaîne les essais d'un modèle (environ 25 s de chargement de moins par
-changement, cache de prompt chaud, temps non comparables à cette campagne).
+désigne l'endroit) et des revues de plusieurs commits.
 Résultats bruts : `GUFO_DATA/resultats/qualite/2026-12-13-154600` sur
 silentchuck. Détail dans le journal (« Banc de qualité sur tâches
 réelles »).
@@ -701,6 +717,10 @@ repart dessus. Rien de versionné ne change.
   | BF16, seconde collecte | 40/40 | 238,3 (toute la réponse) | 0 | 0 | |
   | Q8_0 | 7/40 | 97 tokens | 0,00083 | 0,0119 | 0,148 |
   | IQ4_NL (livrée) | 6/40 | 92,9 tokens | 0,00096 | 0,0139 | 0,145 |
+
+  KL d'avant la renormalisation du 02/12/2026 ; recalculées le 13/12/2026 sur
+  les mêmes collectes : Q8_0 0,00086 (p99 0,0115), IQ4_NL 0,00117 (p99
+  0,0141).
 
   Le glouton de gufo est reproductible à l'octet (deux BF16 identiques) :
   tout écart vient de la table. Les deux tables quantifiées divergent de la

@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" viewBox="0 0 900 400" role="img" aria-label="Écart à Qwen4 Q8, token par token">
 <rect x="0" y="0" width="900" height="400" fill="#ffffff"/>
 <text x="24.0" y="34.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#3c4043" text-anchor="start" font-weight="600">Écart à Qwen4 Q8, token par token</text>
-<text x="24.0" y="56.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">40 prompts de prompts/divergence.txt, 256 tokens en glouton, sans raisonnement, 20 meilleurs logprobs</text>
-<text x="24.0" y="72.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">(enquetes/divergence.py) ; gufo 0.42.0, silentchuck, 13/12/2026. En gris, pour échelle : la table n-gram</text>
-<text x="24.0" y="88.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">de Flash-Next en Q8_0 contre BF16 (06/11/2026, gufo 0.31.0), sans effet mesurable en tâches.</text>
+<text x="24.0" y="56.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">40 prompts de prompts/divergence.txt, 256 tokens au plus, en glouton, sans raisonnement, 20 meilleurs logprobs</text>
+<text x="24.0" y="72.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">(runtime/gufo/bench/enquetes/divergence.py) ; gufo 0.42.0, silentchuck, 13/12/2026. * En gris, pour échelle,</text>
+<text x="24.0" y="88.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">contre une autre référence : table n-gram de Flash-Next Q8_0 contre BF16 (06/11, recalculée), sans effet en tâches.</text>
 <text x="172.0" y="171.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="end">Q8 relancé (bruit)</text>
-<text x="172.0" y="231.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="end">Flash-Next, n-gram Q8_0</text>
+<text x="172.0" y="231.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="end">Flash-Next n-gram Q8_0*</text>
 <text x="172.0" y="291.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="end">Qwen4 Q4</text>
 <text x="186.0" y="128.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">KL moyenne (nat/token), moins = plus proche</text>
 <line x1="186.0" y1="144" x2="186.0" y2="312" stroke="#e4e6e9" stroke-width="1.0"/>
@@ -16,11 +16,11 @@
 <text x="413.2" y="328.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle">0,02</text>
 <rect x="186" y="150" width="1.5" height="34" fill="#0b8043"/>
 <text x="193.5" y="171.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">0</text>
-<rect x="186" y="210" width="9.4" height="34" fill="#9aa0a6"/>
-<text x="201.4" y="231.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">0,00083</text>
+<rect x="186" y="210" width="9.8" height="34" fill="#9aa0a6"/>
+<text x="201.8" y="231.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">0,00086</text>
 <rect x="186" y="270" width="222.7" height="34" fill="#2f6fdd"/>
 <text x="400.7" y="291.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#ffffff" text-anchor="end">0,0196</text>
-<text x="540.0" y="128.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">Début identique moyen (tokens, sur 256)</text>
+<text x="540.0" y="128.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">Début identique moyen (tokens)</text>
 <line x1="540.0" y1="144" x2="540.0" y2="312" stroke="#e4e6e9" stroke-width="1.0"/>
 <text x="540.0" y="328.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle">0</text>
 <line x1="620.0" y1="144" x2="620.0" y2="312" stroke="#e4e6e9" stroke-width="1.0"/>
@@ -37,5 +37,5 @@
 <text x="667.2" y="231.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">97 tokens · 7/40 identiques</text>
 <rect x="540" y="270" width="39.5" height="34" fill="#2f6fdd"/>
 <text x="585.5" y="291.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">31,6 tokens · 1/40 identique</text>
-<text x="24.0" y="378.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">Qwen4 Q4 : KL 24 fois celle de la table n-gram ; aux bifurcations, le Q8 donnait 2,3 fois plus de probabilité à son premier choix (écart 0,815 nat contre 0,148).</text>
+<text x="24.0" y="378.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">Qwen4 Q4 : KL environ 23 fois celle de la table n-gram ; aux bifurcations, le Q8 donnait 2,3 fois plus de probabilité à son premier choix.</text>
 </svg>

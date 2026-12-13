@@ -76,7 +76,8 @@ Pour le code, mesuré le 13/12/2026 sur des tâches réelles du dépôt
 réussissent les mêmes corrections, le Q4 le plus vite ; en revue, le Q8 est
 le plus régulier et Flash-Next le plus irrégulier et le plus lent. Token par
 token, le Q4 s'écarte pourtant nettement du Q8 (KL 0,0196 nat/token, 1
-réponse identique sur 40) : la boucle agentique l'absorbe, une revue non.
+réponse identique sur 40) : les tests des corrections rattrapent cet écart,
+rien ne le rattrape en revue (hypothèse cohérente avec les revues).
 Q4 pour le code courant, Q8 pour une revue où la fiabilité prime ; méthode,
 limites et chiffres dans `docs/GUFO.md` (« Qualité sur tâches réelles »).
 

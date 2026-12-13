@@ -3,7 +3,7 @@
 <text x="24.0" y="34.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#3c4043" text-anchor="start" font-weight="600">Temps médian par tâche : Qwen4 Q4, Q8 et Flash-Next</text>
 <text x="24.0" y="56.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">secondes de travail de pi, médiane de 3 essais, chargement du modèle exclu ;</text>
 <text x="24.0" y="72.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">gufo 0.42.0, silentchuck, thinking medium (high pour Qwen4), 13/12/2026.</text>
-<text x="24.0" y="88.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">Corrections : 45/45 réussies par les trois modèles (voir docs/GUFO.md).</text>
+<text x="24.0" y="88.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">Corrections : 15/15 réussies par chacun des trois modèles (voir docs/GUFO.md).</text>
 <rect x="24" y="116" width="11" height="11" fill="#2f6fdd"/>
 <text x="41.0" y="125.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">Qwen4 Q4</text>
 <rect x="127" y="116" width="11" height="11" fill="#0b8043"/>
