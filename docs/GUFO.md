@@ -563,6 +563,80 @@ détaillées sous le tableau.
   est `dmtp` (#1810 ; fermé sans suite le 11/12/2026, en retard sur
   DFlash2, voir « Tickets : synthèse »).
 
+## Qualité sur tâches réelles : Qwen4 Q4, Q8 et Flash-Next (13/12/2026)
+
+Question : Flash-Next fait-il mieux que Qwen4 en Q8, et le Q8 mieux que le
+Q4 ? Banc `runtime/gufo/bench/enquetes/qualite.sh` (pi 0.87.0 en conteneur
+jetable contre le banc `:8009`, gufo 0.42.0, silentchuck, thinking medium
+demandé par pi, que gufo ramène à high pour Qwen4 ; 3 essais, modèles
+alternés tâche par tâche ; 54 essais de 15:46 à 18:30). Six tâches tirées
+de l'historique du dépôt :
+
+- cinq corrections de vrais défauts (34c2022, afd68ec, 64763fa, 50699f5,
+  f340b3a) : arbre au parent, tests du commit posés (échec vérifié avant
+  tout essai, commentaire révélant la méthode retiré), verdict = suite de
+  tests verte dans le conteneur sans réseau, aucun fichier de tests touché ;
+- une revue du commit 0c9c849 (sans les commits suivants), notée à
+  l'aveugle par agy contre les 6 défauts corrigés ensuite par d985a06 et
+  6d7eb38, chaque constat vérifié dans 0c9c849.
+
+![Temps médian par tâche](graphs/qualite-temps.svg)
+
+![Revue de 0c9c849 : défauts connus trouvés](graphs/qualite-revue.svg)
+
+| | Qwen4 Q4 | Qwen4 Q8 | Flash-Next |
+|---|---|---|---|
+| Corrections réussies | 15/15 | 15/15 | 15/15 (une notée FAIL à tort, voir plus bas) |
+| Temps cumulé des corrections (médianes) | 355 s | 446 s | 494 s |
+| Revue : défauts trouvés par essai (sur 6) | 3, 5, 2 | 3, 4, 3 | 5, 2, 5,5 |
+| Revue : moyenne | 3,3 | 3,3 | 4,2 |
+| Revue : vrais constats hors grille / faux (3 revues) | 13 / 3 | 20 / 1 | 21 / 2 |
+| Revue : temps médian, requêtes médianes | 262 s, 26 | 445 s, 28 | 900 s, 60 |
+| Tokens générés, toutes tâches | 151 318 | 162 026 | 203 855 |
+
+Médianes par correction, Q4 / Q8 / Flash-Next : `restart` 151 / 172 / 160 s,
+`stop-sans-env` 30 / 58 / 74 s, `models-max` 45 / 64 / 60 s,
+`degenerescence` 58 / 79 / 105 s, `etiquette` 71 / 73 / 95 s. Les
+corrections retenues ont été relues : mêmes approches que les commits
+d'origine, ou critère général équivalent (`degenerescence` : part des
+bigrammes de mots distincts chez Q4, pas de cas particulier de la fixture).
+Le FAIL de Flash-Next (`etiquette`, essai 3) vient du test `update-fork` de
+l'arbre de septembre, sorti en SIGPIPE (141) : sa correction, juste, passe 5
+fois sur 5 relancée ; compté réussi, et le script relance désormais le
+verdict une fois avant de conclure (`PASS_RELANCE`).
+
+**Conclusion** :
+
+- Sur des corrections courtes et bien cernées (le gros de l'usage
+  agentique), les trois modèles se valent : 15/15 chacun. Le Q4 y est le
+  plus rapide sur chaque tâche, de quelques % (`restart`, `etiquette` face
+  au Q8) à plus du double (`stop-sans-env` face à Flash-Next). Ces tâches ne
+  départagent pas la qualité.
+- En revue, rien de significatif sur 3 revues par modèle, mais deux
+  tendances : Flash-Next fait les deux meilleures revues (5 et 5,5 sur 6) et
+  aussi l'une des deux plus faibles (2), pour 3,4 fois le temps du Q4 ; le
+  Q8 est le plus régulier (3 à 4) et le plus fiable (un seul constat faux),
+  et creuse plus loin que le Q4 (20 vrais constats hors grille contre 13)
+  sans trouver plus des 6 défauts connus. Cohérent avec l'indice du 12/12
+  (revue de code réelle meilleure en Q8), sans le prouver.
+- Flash-Next n'est donc pas « vraiment mieux » que le Q8 sur ce banc : égal
+  en corrections, parfois meilleur en revue mais irrégulier, et le plus lent
+  partout. Le Q4 reste le meilleur compromis pour le code courant ; le Q8 se
+  justifie pour une revue où la fiabilité prime sur le temps (environ 1,7
+  fois celui du Q4).
+
+Limites : 3 essais par tâche ; corrections trop faciles pour départager ;
+une seule revue, d'un seul commit, notée par un LLM (agy) et non relue
+ligne à ligne ; effort de raisonnement plus élevé pour Qwen4 (high) que
+pour Flash-Next (medium), au désavantage de Flash-Next. Pour départager :
+des tâches plus dures (défauts sur plusieurs fichiers, sans test qui
+désigne l'endroit) et des revues de plusieurs commits. `ORDRE=modele`
+enchaîne les essais d'un modèle (environ 25 s de chargement de moins par
+changement, cache de prompt chaud, temps non comparables à cette campagne).
+Résultats bruts : `GUFO_DATA/resultats/qualite/2026-12-13-154600` sur
+silentchuck. Détail dans le journal (« Banc de qualité sur tâches
+réelles »).
+
 ## Table n-gram de Flash-Next (06/11/2026)
 
 Flash-Next porte une grande table d'embeddings n-gram par couche

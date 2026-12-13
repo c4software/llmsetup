@@ -20,6 +20,48 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Banc de qualité sur tâches réelles (13/12/2026) : Qwen4 Q4, Q8 et Flash-Next à égalité en corrections, Q4 le plus rapide
+
+Demandé par l'utilisateur (« entre un Q8 et Flash-Next, Flash-Next est
+vraiment mieux ? »). Synthèse, tableau, figures et conclusion dans
+`docs/GUFO.md` (« Qualité sur tâches réelles »).
+
+- **Script** `runtime/gufo/bench/enquetes/qualite.sh` (525ba68) : cinq
+  corrections tirées de vrais commits et une revue de 0c9c849, pi en
+  conteneur jetable (image du banc agentique plus git, python3, gawk ;
+  entrypoint sorti de `/work`, où la tâche est montée). Vérifié avant le
+  lancement : chaque tâche échoue sur le parent et passe avec la vraie
+  correction, sur l'hôte et dans le conteneur ; dépôt de la revue sans
+  objet postérieur à 0c9c849. Deux revues agy en lecture seule : 12
+  constats (entrypoint masqué par le montage, donc aucun essai n'aurait
+  démarré ; consigne muette sur les tests ; commentaire du test de
+  `degenerescence` qui donnait la méthode ; 300 s d'attente à chaque
+  lancement du test de `restart` avant correction ; erreurs de chargement
+  ou de pi comptées comme échecs du modèle ; etc.), tous corrigés sauf un
+  vérifié faux (le trap EXIT de bash s'exécute bien sur SIGTERM) ; puis 3
+  mineurs, corrigés. Le garde-fou des tests gufo refusant tout `sed -i`
+  dans les bancs, les deux retouches de tâche passent par un fichier
+  temporaire.
+- **Campagne** (gufo 0.42.0, silentchuck, 15:46 à 18:30, thinking medium,
+  high pour Qwen4 ; `GUFO_DATA/resultats/qualite/2026-12-13-154600`) :
+  corrections 15/15 pour chaque modèle, Q4 le plus rapide (médianes
+  cumulées 355 s, Q8 446 s, Flash-Next 494 s) ; revue, défauts connus
+  trouvés sur 6 : Q4 3, 5, 2 ; Q8 3, 4, 3 ; Flash-Next 5, 2, 5,5 (900 s en
+  médiane contre 262 s pour le Q4). Service d'usage réel relancé à la fin
+  (Flash-Next préchargé).
+- **Faux négatif** : Flash-Next noté FAIL sur `etiquette` (essai 3) par le
+  test `update-fork` de l'arbre f340b3a^, sorti en SIGPIPE (141) ; sa
+  correction passe 5 fois sur 5 relancée sur la même copie. Compté réussi ;
+  `PASS_RELANCE` ajouté (01da272).
+- **Pendant la campagne** : `ORDRE=modele` (f50b0f8), demandé par
+  l'utilisateur. Coût mesuré des changements de modèle en alterné : 12 à
+  45 s chacun (Flash-Next vers Q8 le plus long), environ 14 % d'un essai.
+  Silentchuck mis à jour seulement après la campagne (pas de `git pull`
+  sous un script en cours).
+- **Notation des revues** : agy, sur les 9 revues anonymisées sans la clé,
+  avec vérification de chaque constat par `git show 0c9c849` ; anonymat
+  levé ensuite.
+
 ## Release v0.42.0 (12/12/2026) : Qwen4 plus rapide, son Q8 servi à côté du Q4, essai de la musique YuE2
 
 Montée décidée le 12/12/2026 (choix de l'utilisateur). Aucun poids changé

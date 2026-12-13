@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-label="Revue de 0c9c849 : défauts connus trouvés, sur 6">
+<rect x="0" y="0" width="900" height="430" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#3c4043" text-anchor="start" font-weight="600">Revue de 0c9c849 : défauts connus trouvés, sur 6</text>
+<text x="24.0" y="56.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">un point par essai, barre = moyenne ; notation à l'aveugle par agy contre la grille</text>
+<text x="24.0" y="72.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start">des 6 défauts corrigés ensuite (d985a06, 6d7eb38), chaque constat vérifié dans 0c9c849.</text>
+<rect x="24" y="100" width="11" height="11" fill="#2f6fdd"/>
+<text x="41.0" y="109.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">Qwen4 Q4</text>
+<rect x="127" y="100" width="11" height="11" fill="#0b8043"/>
+<text x="144.0" y="109.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">Qwen4 Q8</text>
+<rect x="230" y="100" width="11" height="11" fill="#e8710a"/>
+<text x="247.0" y="109.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start">Flash-Next</text>
+<line x1="120" y1="370.0" x2="860" y2="370.0" stroke="#e4e6e9" stroke-width="1.0"/>
+<text x="110.0" y="374.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="end">0</text>
+<line x1="120" y1="330.0" x2="860" y2="330.0" stroke="#e4e6e9" stroke-width="1.0"/>
+<text x="110.0" y="334.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="end">1</text>
+<line x1="120" y1="290.0" x2="860" y2="290.0" stroke="#e4e6e9" stroke-width="1.0"/>
+<text x="110.0" y="294.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="end">2</text>
+<line x1="120" y1="250.0" x2="860" y2="250.0" stroke="#e4e6e9" stroke-width="1.0"/>
+<text x="110.0" y="254.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="end">3</text>
+<line x1="120" y1="210.0" x2="860" y2="210.0" stroke="#e4e6e9" stroke-width="1.0"/>
+<text x="110.0" y="214.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="end">4</text>
+<line x1="120" y1="170.0" x2="860" y2="170.0" stroke="#e4e6e9" stroke-width="1.0"/>
+<text x="110.0" y="174.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="end">5</text>
+<line x1="120" y1="130.0" x2="860" y2="130.0" stroke="#e4e6e9" stroke-width="1.0"/>
+<text x="110.0" y="134.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="end">6</text>
+<rect x="188.3" y="236.7" width="110" height="133.3" fill="#2f6fdd" fill-opacity="0.25"/>
+<line x1="188.3" y1="236.7" x2="298.3" y2="236.7" stroke="#2f6fdd" stroke-width="2"/>
+<circle cx="213.3" cy="250.0" r="6" fill="#2f6fdd"/>
+<text x="213.3" y="240.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">3</text>
+<circle cx="243.3" cy="170.0" r="6" fill="#2f6fdd"/>
+<text x="243.3" y="160.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">5</text>
+<circle cx="273.3" cy="290.0" r="6" fill="#2f6fdd"/>
+<text x="273.3" y="280.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">2</text>
+<text x="243.3" y="390.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="middle" font-weight="600">Qwen4 Q4</text>
+<text x="243.3" y="406.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle">3,3 en moyenne, 262 s</text>
+<text x="243.3" y="420.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle">3 faux, 13 hors grille</text>
+<rect x="435.0" y="236.7" width="110" height="133.3" fill="#0b8043" fill-opacity="0.25"/>
+<line x1="435.0" y1="236.7" x2="545.0" y2="236.7" stroke="#0b8043" stroke-width="2"/>
+<circle cx="460.0" cy="250.0" r="6" fill="#0b8043"/>
+<text x="460.0" y="240.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">3</text>
+<circle cx="490.0" cy="210.0" r="6" fill="#0b8043"/>
+<text x="490.0" y="200.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">4</text>
+<circle cx="520.0" cy="250.0" r="6" fill="#0b8043"/>
+<text x="520.0" y="240.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">3</text>
+<text x="490.0" y="390.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="middle" font-weight="600">Qwen4 Q8</text>
+<text x="490.0" y="406.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle">3,3 en moyenne, 445 s</text>
+<text x="490.0" y="420.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle">1 faux, 20 hors grille</text>
+<rect x="681.7" y="203.3" width="110" height="166.7" fill="#e8710a" fill-opacity="0.25"/>
+<line x1="681.7" y1="203.3" x2="791.7" y2="203.3" stroke="#e8710a" stroke-width="2"/>
+<circle cx="706.7" cy="170.0" r="6" fill="#e8710a"/>
+<text x="706.7" y="160.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">5</text>
+<circle cx="736.7" cy="290.0" r="6" fill="#e8710a"/>
+<text x="736.7" y="280.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">2</text>
+<circle cx="766.7" cy="150.0" r="6" fill="#e8710a"/>
+<text x="766.7" y="140.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#3c4043" text-anchor="middle">5,5</text>
+<text x="736.7" y="390.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="middle" font-weight="600">Flash-Next</text>
+<text x="736.7" y="406.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle">4,2 en moyenne, 900 s</text>
+<text x="736.7" y="420.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle">2 faux, 21 hors grille</text>
+</svg>

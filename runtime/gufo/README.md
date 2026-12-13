@@ -117,6 +117,7 @@ en-tête.
 | `bench/enquetes/capture.py <sortie.jsonl> [port]` | Relais d'enregistrement (`:8019` vers `:8009`) qui garde les corps JSON pour capter l'enveloppe exacte d'un client |
 | `bench/enquetes/rejeu.py <session> <motif> <N> <sortie> <bras>...` | Rejoue N fois par bras une requête d'une session pi avec son enveloppe capturée (`docs/HISTORIQUE-GUFO.md`, gufo#388) |
 | `bench/enquetes/table-ngram.sh <table>...` | Compare les variantes de la table n-gram de Flash-Next (`iq4_nl`, `q8_0`, `bf16`) en divergence ou boucle agentique (`docs/GUFO.md`) |
+| `bench/enquetes/qualite.sh [cas...]` | Qualité comparée sur tâches réelles du dépôt : cinq corrections de vrais commits (verdict par les tests) et une revue de 0c9c849 notée à l'aveugle (`ESSAIS`, `TACHES`, `PI_THINKING`, `ORDRE`, `PREPARER_SEUL` ; `docs/GUFO.md`) |
 | `bench/enquetes/divergence.py collecte\|compare …` | Collecte en glouton (logprobs sans cache, `prompts/divergence.txt`) et mesure la divergence KL contre une référence |
 
 Note : `tools/gufo-amont.sh` était à la racine (`tools/`) avant le 09/10/2026 ;
