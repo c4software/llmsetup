@@ -71,6 +71,17 @@ par défaut). Les clients agentiques doivent faire pointer tous leurs rôles
 (principal et tâches annexes, le « Haiku » de Claude Code) sur le même modèle,
 sinon chaque requête annexe déclenche une bascule.
 
+Pour le code, mesuré le 13/12/2026 sur des tâches réelles du dépôt
+(`bench/enquetes/qualite.sh`, gufo 0.42.0) : Qwen4 Q4, Q8 et Flash-Next
+réussissent les mêmes corrections, le Q4 le plus vite ; en revue, le Q8 est
+le plus régulier et Flash-Next le plus irrégulier et le plus lent. Q4 pour
+le code courant, Q8 pour une revue où la fiabilité prime ; méthode, limites
+et chiffres dans `docs/GUFO.md` (« Qualité sur tâches réelles »).
+
+![Temps médian par tâche](../../docs/graphs/qualite-temps.svg)
+
+![Revue de 0c9c849 : défauts connus trouvés](../../docs/graphs/qualite-revue.svg)
+
 Au-delà du texte, le même llama-swap sert les autres modèles de gufo sous les
 routes OpenAI habituelles :
 
