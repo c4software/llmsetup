@@ -8,20 +8,26 @@
 # Options : ESSAIS=3, TACHES="restart stop-sans-env ..." (défaut : toutes),
 #           PI_THINKING=medium (vide : profil du serveur ; gufo ramène medium à high
 #           pour Qwen4, cf. son bloc du yaml), PI_GARDE=1200 (s par essai),
-#           PREPARER_SEUL=1 (prépare et vérifie les tâches, service non touché).
+#           PREPARER_SEUL=1 (prépare et vérifie les tâches, service non touché),
+#           ORDRE=alterne (défaut : modèles alternés tâche par tâche, ordre inversé
+#           un essai sur deux, cache de prompt restauré du disque à chaque essai)
+#           ou modele (tous les essais d'un modèle d'affilée : ~25 s de
+#           chargement de moins par essai, mais cache de prompt chaud, temps non
+#           comparables à une campagne alternée).
 #
 # Tâches de correction : l'arbre au parent d'un vrai commit de correction, ses
 # tests déjà posés (ils échouent, vérifié avant tout essai) ; verdict = la
 # suite de tests passe, tests/ intact, garde-temps non atteint. Revue : HEAD =
 # 0c9c849 sans les commits suivants ; revues anonymisées dans revues/, à noter
-# à l'aveugle contre la grille (grille.md). Ordre des cas inversé un essai sur
-# deux. Le code écrit par le modèle ne s'exécute que dans le conteneur
+# à l'aveugle contre la grille (grille.md). Le code écrit par le modèle ne s'exécute que dans le conteneur
 # (verdict sans réseau). Sorties dans GUFO_DATA/resultats/qualite/<date>/.
 set -euo pipefail
 DEPOT="$(realpath "$(dirname "$(realpath "$0")")/../../../..")"
 source "$DEPOT/runtime/gufo/bench/common.sh"
 
 ESSAIS="${ESSAIS:-3}"
+ORDRE="${ORDRE:-alterne}"
+[[ "$ORDRE" == alterne || "$ORDRE" == modele ]] || { echo "ORDRE inconnu : $ORDRE (alterne ou modele)" >&2; exit 2; }
 PI_GARDE="${PI_GARDE:-1200}"
 PI_THINKING="${PI_THINKING-medium}"
 IMAGE_PI=llm-qualite-pi
@@ -76,9 +82,9 @@ mkdir -p "$PREP" "$RES/essais" "$RES/revues"
 TSV="$RES/resultats.tsv"
 printf 'essai\ttache\tcas\tverdict\tmur_s\trequetes\tgeneres\tcontexte_max\n' > "$TSV"
 printf '%s\n' "$GRILLE" > "$RES/revues/grille.md"
-printf 'dépôt %s\nimage %s\ncas %s\ntâches %s\nessais %s\nPI_THINKING=%s\nPI_GARDE=%s\n' \
+printf 'dépôt %s\nimage %s\ncas %s\ntâches %s\nessais %s\nordre %s\nPI_THINKING=%s\nPI_GARDE=%s\n' \
   "$(git -C "$DEPOT" rev-parse --short HEAD)" "$(cat "$DEPOT/runtime/gufo/IMAGE")" \
-  "${CAS[*]}" "${TACHES[*]}" "$ESSAIS" "$PI_THINKING" "$PI_GARDE" > "$RES/meta.txt"
+  "${CAS[*]}" "${TACHES[*]}" "$ESSAIS" "$ORDRE" "$PI_THINKING" "$PI_GARDE" > "$RES/meta.txt"
 ERREURS=0
 URL="http://127.0.0.1:$PORT"
 UID_GID="$(id -u):$(id -g)"
@@ -240,6 +246,13 @@ rm -rf -- "$CACHE_BANC"
 banc --start "${CAS[0]}" >"$RES/lancement.log" 2>&1 \
   || { echo "ÉCHEC du démarrage du banc :" >&2; tail -25 "$RES/lancement.log" >&2; exit 1; }
 
+if [[ "$ORDRE" == modele ]]; then
+  for cas in "${CAS[@]}"; do
+    for ((n = 1; n <= ESSAIS; n++)); do
+      for t in "${TACHES[@]}"; do essai "$n" "$t" "$cas"; done
+    done
+  done
+else
 for ((n = 1; n <= ESSAIS; n++)); do
   ordre=("${CAS[@]}")
   if ((n % 2 == 0)); then
@@ -249,6 +262,7 @@ for ((n = 1; n <= ESSAIS; n++)); do
     for cas in "${ordre[@]}"; do essai "$n" "$t" "$cas"; done
   done
 done
+fi
 
 python3 -I - "$TSV" <<'PY'
 import csv, statistics, sys
