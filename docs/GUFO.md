@@ -72,7 +72,7 @@ sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 
 | Ticket | Sujet | État |
 |---|---|---|
-| #1233 | Génération de musique YuE2 3B (PR ouverte) : premier fournisseur de `audio_generation` (`/v1/audio/music`, livrée sans modèle en 0.42.0) | Suivi depuis le 12/12/2026 (à réécrire sur `audio_generation` avant merge ; essai concluant le 12/12, bug manifeste signalé). Une fois livré : `gufo model install` et entrée dans le groupe « gros » de `gufo-llama-swap.yaml`. |
+| #1233 | Génération de musique YuE2 3B : premier fournisseur de `audio_generation` (`/v1/audio/music`, livrée sans modèle en 0.42.0) | Mergée le 13/12/2026, attend une release (absente de l'image `edge` du 13/12). Une fois livrée : `gufo model install` et entrée dans le groupe « gros » de `gufo-llama-swap.yaml`. |
 
 ### Checklist de montée de version
 
