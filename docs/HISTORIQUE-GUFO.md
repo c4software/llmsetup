@@ -51,6 +51,34 @@ Montée décidée le 17/12/2026 (choix de l'utilisateur).
   de plus (une trentaine d'essais en 5 min), empreinte finale conforme.
   Correctif dcf8811f63af dans le noyau 7.4-rc1.
 
+**Remesure** (`remesure.sh qwen4 flashnext`, 17/12/2026, 16:33 à 16:47) :
+pas de régression. Débits du moteur en t/s, micro-bancs sur une requête.
+
+| | Qwen4 Q4, 0.42.0 | Qwen4 Q4, 0.43.0 | Flash-Next, 0.42.0 | Flash-Next, 0.43.0 |
+|---|---|---|---|---|
+| Prefill 52k tokens | 3 446 | 3 452 | 1 902 | 1 866 et 1 865 (A/B) |
+| Décode, refactor (code) | - | 207 | 107 à 110 | 108 à 111 |
+| Agentique, réussites | 16/16 | 16/16 | 15/16 | 16/16 |
+| Agentique, décode | 134,1 | 141,1 | - | 83,8 |
+| Agentique, prompt repris du cache | - | 94,1 % | - | 94,9 % |
+
+- **Fausse alerte sur le prefill de Flash-Next** : 1 457 à 1 495 t/s à 6,5k
+  tokens au premier passage (1 885 à 1 897 en 0.42.0), 1 713 à 52k. A/B
+  alterné 0.42.0 / 0.43.0, deux passages chacun, aussitôt après : 1 890 à
+  1 897 contre 1 878 à 1 898 à 6,5k, 1 837 et 1 854 contre 1 866 et 1 865 à
+  52k. Écart passager de la machine, cause inconnue.
+- **Une génération YuE2 de l'utilisateur est passée pendant le banc** (le
+  banc sert aussi `/upstream/`) : groupe exclusif, donc sans calcul
+  simultané ; seul le débit horloge de `cache_t1` de Qwen4 est faussé (156
+  t/s, attente comprise ; moteur 3 514).
+- DeepSeek V4.1 Flash 1017 non remesuré en 0.43.0.
+- **YuE2** : 171 s de musique en 141 s (environ 1,2 fois le temps réel). Pas
+  de réponse en flux : l'étape acoustique attend le squelette complet. Sans
+  paroles, il écrit quand même une mélodie chantée : partition demandée par
+  `plan_only`, chant passé à l'instrument, puis `score` (fait par
+  llm-proxy) ; plus de voix en piano et funk (1 essai chacun), encore en
+  rock 2 fois sur 3 (voix cherchée par qwen3-asr).
+
 ## Divergence de Qwen4 Q4 contre Q8 (13/12/2026) : KL 0,0196 nat/token, 1 prompt identique sur 40
 
 Suite du banc de qualité, à la question de l'utilisateur (« ça m'étonne de
