@@ -20,19 +20,26 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
-## Release v0.43.0 (17/12/2026) : musique YuE2, DeepSeek V4.1 Flash 1214 reportée
+## Release v0.43.0 (17/12/2026) : musique YuE2, DeepSeek V4.1 Flash 1214
 
 Montée décidée le 17/12/2026 (choix de l'utilisateur).
 
-- **DeepSeek V4.1 Flash 1214** (#2053) : retenue à la place de la 1017 (même
-  quant UD-IQ2_XXS d'Unsloth d84dcdef, DSpark de Lucebox 8b218357 et mmproj
-  1214, 306,4 Go), mais **reportée** par l'utilisateur le jour même,
-  téléchargement mis en pause ; la 1017 reste servie. UD-Q2_K_XL (recommandée
-  par gufo à partir de 192 Gio) et UD-Q4_K_XL écartées. Réserve de l'amont :
-  avec un texte et plusieurs images, la 1214 se trompe sur « la dernière
-  image », là où la 1017 répondait juste. Fichiers 1017 gardés aussi par liens
-  en dur dans `~/models/gufo/deepseek41-1017-sauvegarde` (`--setup deepseek`
-  installe désormais la 1214).
+- **DeepSeek V4.1 Flash 1214** (#2053) : servie à la place de la 1017 depuis
+  le 17/12/2026 au soir (choix de l'utilisateur, après un report le jour
+  même) : même quant UD-IQ2_XXS d'Unsloth d84dcdef, DSpark de Lucebox
+  8b218357 et mmproj 1214, 306,4 Go. UD-Q2_K_XL (recommandée par gufo à
+  partir de 192 Gio) et UD-Q4_K_XL écartées. Réserve de l'amont : avec un
+  texte et plusieurs images, la 1214 se trompe sur « la dernière image », là
+  où la 1017 répondait juste. Fichiers 1017 gardés par liens en dur dans
+  `~/models/gufo/deepseek41-1017-sauvegarde`.
+- **Mesure de la 1214** (`remesure.sh deepseek`, plafond 90 Gio,
+  `resultats/agentic/2026-12-17-2221-0.43.0`) : chargement 171 s ; justesse
+  OK (sanity, aiguilles à 5k et 42k, cache au tour 2 100 %) ; agentique
+  16/16, décode 28,2 contre 29,4 t/s pour la 1017 à 90 Gio (soit -4 %),
+  prompt repris 92,5 %, acceptance 91,7 %, médiane par passe 71 s contre
+  61,5. Banc HTTP : décode 32,7 t/s en prose et 49,9 en code (1017 : 26,0
+  et 34,5, mais au plafond de 80 Gio, non comparable) ; prefill à 42k **870
+  t/s contre 1 172** (-26 %), version de gufo et modèle changés ensemble.
 - **Cache** : point de reprise à la fin du message système pour les modèles
   Qwen (#1672 ; annoncé 0,45 à 0,13 s de premier token sur Flash-Next à 33k
   tokens partagés).
@@ -71,7 +78,6 @@ pas de régression. Débits du moteur en t/s, micro-bancs sur une requête.
   banc sert aussi `/upstream/`) : groupe exclusif, donc sans calcul
   simultané ; seul le débit horloge de `cache_t1` de Qwen4 est faussé (156
   t/s, attente comprise ; moteur 3 514).
-- DeepSeek V4.1 Flash 1017 non remesuré en 0.43.0.
 - **YuE2** : 171 s de musique en 141 s (environ 1,2 fois le temps réel). Pas
   de réponse en flux : l'étape acoustique attend le squelette complet. Sans
   paroles, il écrit quand même une mélodie chantée : partition demandée par
