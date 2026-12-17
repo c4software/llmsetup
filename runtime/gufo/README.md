@@ -33,13 +33,14 @@ export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DFlash2 et mmproj (18,6 Go), si voulu
 ./setup-llm.sh --setup qwen4           # Qwen4-35B-A3B UD-Q4_K_XL (tête MTP incluse), drafter DFlash2 et mmproj (37,4 Go), si voulu
 ./setup-llm.sh --setup qwen4q8         # le même en UD-Q8_K_XL (63,4 Go), servi à côté du Q4, si voulu
-./setup-llm.sh --setup deepseek        # DeepSeek V4.1 Flash UD-IQ2_XXS (table Engram comprise), DSpark et mmproj (306,4 Go), si voulu
+./setup-llm.sh --setup deepseek        # DeepSeek V4.1 Flash 1214 UD-IQ2_XXS (table Engram comprise), DSpark et mmproj (306,4 Go), si voulu
 ./setup-llm.sh --setup tts             # synthèse vocale, trois variantes (13,5 Go), si voulu
 ./setup-llm.sh --setup asr             # transcription (4,7 Go), si voulu
 ./setup-llm.sh --setup qwen-image      # génération d'images (33 Go, licence non commerciale), si voulu
 ./setup-llm.sh --setup qwen-image-heretic  # son encodeur « abliterated » (16,3 Go), la variante 40 étapes servie
 ./setup-llm.sh --setup qwen-image-turbo    # Qwen-Image-2.1-Turbo, 8 étapes (32,5 Go, même licence), si voulu
 ./setup-llm.sh --setup qwen-image-turbo-heretic  # le même encodeur monté sur Turbo, la variante Turbo servie
+./setup-llm.sh --setup yue2            # YuE2 3B, génération de musique (7,8 Go, poids CC BY-NC 4.0), si voulu
 unset LLM_RUNTIME
 ./setup-llm.sh --runtime gufo          # BASCULE : arrête le service, démarre gufo (Flash-Next préchargé)
 ./setup-llm.sh --runtime gufo 27b      # la même, 27B préchargé
@@ -95,10 +96,24 @@ routes OpenAI habituelles :
 | `qwen3-tts-12hz-1.7b-customvoice`, `-voice-design`, `-base` | `/v1/audio/speech`, `/v1/audio/voices` | groupe « voix » : une variante à la fois, à côté du modèle de texte, jamais déchargée |
 | `qwen3-asr-1.7b` | `/v1/audio/transcriptions` | groupe « transcription » : à côté de tout, déchargé après 60 s sans requête (gufo-org/gufo#272) |
 | `Qwen-Image-2.1-heretic`, `Qwen-Image-2.1-Turbo-heretic` (8 étapes, `steps` absent ou 8) | `/v1/images/generations`, `/v1/images/edits` | groupe « gros » avec les LLM : une image décharge le LLM en cours, et l'inverse |
+| `yue2-3b` (expérimental en amont) | `/upstream/yue2-3b/v1/audio/music` (pas de route directe dans llama-swap) | groupe « gros » : même bascule que l'image |
 
 Le flux WebSocket de la synthèse (`/v1/audio/speech/stream`) n'est pas une
 route de llama-swap : passer par `/upstream/<modèle>/v1/audio/speech/stream`.
 Mesures de bascule, d'audio et d'image dans `docs/HISTORIQUE-GUFO.md`.
+
+Un morceau prend plusieurs minutes (360 s d'audio au plus). Garder la requête
+ouverte avec `Prefer: wait`, qui rend le WAV : en tâche de fond, la demande
+d'un autre modèle du groupe « gros » arrêterait YuE2 et perdrait le morceau.
+
+```bash
+curl -sS http://localhost:8009/upstream/yue2-3b/v1/audio/music \
+  -H 'Content-Type: application/json' -H 'Prefer: wait' -o morceau.wav \
+  -d '{"model":"yue2-3b","prompt":"French, warm piano pop, female voice, 88 BPM","lyrics":"[Verse]\n...\n[Chorus]\n..."}'
+```
+
+Les morceaux sont aussi gardés une heure dans `GUFO_CACHE/yue2-morceaux`,
+vidé au démarrage suivant de YuE2.
 
 Par le proxy (`http://llmproxy`), les mêmes modèles sont préfixés
 `silentchuck/` ; pour pi et omp,

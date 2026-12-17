@@ -20,6 +20,35 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Release v0.43.0 (17/12/2026) : DeepSeek V4.1 Flash 1214, musique YuE2
+
+Montée décidée le 17/12/2026 (choix de l'utilisateur).
+
+- **DeepSeek V4.1 Flash 1214** (#2053) à la place de la 1017 : même quant
+  UD-IQ2_XXS (Unsloth d84dcdef), DSpark de Lucebox 8b218357 et mmproj 1214,
+  306,4 Go. UD-Q2_K_XL (recommandée par gufo à partir de 192 Gio) et
+  UD-Q4_K_XL écartées. Réserve de l'amont : avec un texte et plusieurs
+  images, la 1214 se trompe sur « la dernière image », là où la 1017
+  répondait juste. Fichiers 1017 gardés par liens en dur dans
+  `~/models/gufo/deepseek41-1017-sauvegarde` le temps des mesures.
+- **Cache** : point de reprise à la fin du message système pour les modèles
+  Qwen (#1672 ; annoncé 0,45 à 0,13 s de premier token sur Flash-Next à 33k
+  tokens partagés).
+- **Appels d'outils Qwen** : appels compacts perdus ou fusionnés (#2023),
+  ordre des appels en streaming (#1974).
+- **Options** (`--help` des deux images comparés) : `--cache-disk-max-age`,
+  `--steering-*` et `--tp-*` ajoutées, non posées ; `--max-request-bytes`
+  passe de 8 à 128 Mio par défaut pour le serveur de texte (#2021).
+- **YuE2** (#1233, mergée le 13/12) : `yue2-3b` ajouté au groupe « gros »,
+  `--setup yue2`. llama-swap v282 n'a pas de route `/v1/audio/music`, d'où
+  `/upstream/yue2-3b/`. #1233 sort du suivi, qui est vide.
+- **Pull de l'image en échec sur silentchuck** (« input/output error » sur
+  une couche) : même signature fs-verity que le 17/11 et le 12/12 (hash d'un
+  bloc de zéros), noyau 7.3.6, compteurs d'erreurs btrfs à 0. Réglé sans
+  sudo en relançant `docker pull` : chaque essai finit par passer une couche
+  de plus (une trentaine d'essais en 5 min), empreinte finale conforme.
+  Correctif dcf8811f63af dans le noyau 7.4-rc1.
+
 ## Divergence de Qwen4 Q4 contre Q8 (13/12/2026) : KL 0,0196 nat/token, 1 prompt identique sur 40
 
 Suite du banc de qualité, à la question de l'utilisateur (« ça m'étonne de

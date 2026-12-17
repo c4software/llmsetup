@@ -240,20 +240,20 @@ for m in $(grep -oE '^  "[^"]+":' <<<"$LSY_MODELES" | tr -d ' ":'); do
     || { echo "[FAIL] llama-swap : $m dans aucun groupe"; rc=1; }
 done
 [[ $rc -eq $avant ]] && echo "[OK]   llama-swap : $(grep -cE '^  "[^"]+":' <<<"$LSY_MODELES") modèles, chacun nommé comme gufo le sert et rangé dans un groupe"
-# Groupes : les gros (chaque LLM de GUFO_MODELES et les deux Qwen-Image)
+# Groupes : les gros (chaque LLM de GUFO_MODELES, les deux Qwen-Image et YuE2)
 # exclusifs, un à la fois ; la voix et la transcription persistantes, jamais
 # déchargées par un gros modèle. Un LLM rangé par erreur dans « voix » y
 # cohabiterait avec un autre gros modèle.
 grp() { awk -v g="        $1:" '$0==g{f=1;next} f&&/^        [a-z]/{f=0} f' <<<"$LSY"; }
 GROS_OK=1
-for m in $GUFO_LLM Qwen-Image-2.1-heretic Qwen-Image-2.1-Turbo-heretic; do
+for m in $GUFO_LLM Qwen-Image-2.1-heretic Qwen-Image-2.1-Turbo-heretic yue2-3b; do
   grep -qE "^            - \"$m\"$" <<<"$(grp gros)" \
     || { echo "[FAIL] llama-swap : $m hors du groupe gros"; GROS_OK=0; }
 done
 if ((GROS_OK)) && grep -q 'exclusive: true' <<<"$(grp gros)" && grep -q 'swap: true' <<<"$(grp gros)" \
    && grep -q 'persistent: true' <<<"$(grp voix)" && grep -q 'exclusive: false' <<<"$(grp voix)" \
    && grep -q 'persistent: true' <<<"$(grp transcription)"; then
-  echo "[OK]   llama-swap : gros exclusifs (chaque LLM, les deux Qwen-Image), voix et transcription persistantes"
+  echo "[OK]   llama-swap : gros exclusifs (chaque LLM, les deux Qwen-Image, YuE2), voix et transcription persistantes"
 else
   echo "[FAIL] llama-swap : groupes gros / voix / transcription mal réglés"; rc=1
 fi
@@ -479,12 +479,12 @@ fi
 : > "$SVC/etat/docker.log"
 if out="$(env -i HOME="$SVC/home" PATH="$SVC/bin:/usr/bin:/bin" MODELS_BASE="$DLP" bash "$RT_DIR/download.sh" all 2>&1 </dev/null)"; then
   ordre="$(sed -nE 's/^pull .*/image/p; s/^run .* model install (.*)/\1/p; s/^hf download ([^ ]+).*/\1/p' "$SVC/etat/docker.log" | tr '\n' ' ')"
-  attendu="image qwen27-q4 flash-next-q4 --component dflash --component mtp inkling-2-mini qwen4-35b-a3b-q4 qwen4-35b-a3b-q8 deepseek41 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic "
+  attendu="image qwen27-q4 flash-next-q4 --component dflash --component mtp inkling-2-mini qwen4-35b-a3b-q4 qwen4-35b-a3b-q8 deepseek41 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic yue2-3b "
   if [[ "$ordre" == "$attendu" ]] && grep -qx "pull $(<"$RT_DIR/IMAGE")" "$SVC/etat/docker.log" \
      && ! grep '^hf download' "$SVC/etat/docker.log" | grep -qvE -- '--revision [0-9a-f]{40}' \
      && grep -q '"a.weight"' "$DLP/gufo/Qwen-Image-2.1-heretic/text_encoder/model.safetensors.index.json" \
      && [[ -L "$DLP/gufo/Qwen-Image-2.1-Turbo-heretic/model_index.json" ]]; then
-    echo "[OK]   download.sh all : ordre (image, LLM, voix, transcription, Qwen-Image puis chaque Heretic après son pipeline), image de IMAGE, révisions HF épinglées, encodeur indexé"
+    echo "[OK]   download.sh all : ordre (image, LLM, voix, transcription, Qwen-Image puis chaque Heretic après son pipeline, YuE2), image de IMAGE, révisions HF épinglées, encodeur indexé"
   else
     echo "[FAIL] download.sh all : ordre « $ordre »"; rc=1
   fi

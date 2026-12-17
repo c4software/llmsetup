@@ -183,13 +183,24 @@ models:
       --served-model-name Qwen-Image-2.1-Turbo-heretic
     checkEndpoint: /health
 
+  # Pas de route llama-swap pour /v1/audio/music : passer par /upstream/yue2-3b/v1/audio/music,
+  # avec « Prefer: wait » (sans requête ouverte, une bascule de modèle perd le morceau en cours).
+  "yue2-3b":
+    name: "YuE2 3B, musique (gufo, expérimental)"
+    cmd: >-
+      gufo serve audio-generation --host 127.0.0.1 --port ${PORT}
+      --model ${env.MODELS_BASE}/gufo/models/yue2-3b
+      --served-model-name yue2-3b
+      --root ${env.GUFO_CACHE}/yue2-morceaux
+    checkEndpoint: /health
+
 routing:
   router:
     use: group
     settings:
       groups:
         gros:
-          # Un seul LLM ou modèle d'image à la fois (exclusif).
+          # Un seul LLM, modèle d'image ou de musique à la fois (exclusif).
           swap: true
           exclusive: true
           members:
@@ -201,6 +212,7 @@ routing:
             - "deepseek-v4.1-flash"
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"
+            - "yue2-3b"
         voix:
           # Une variante TTS à la fois, persistante à côté du groupe gros.
           swap: true

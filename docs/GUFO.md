@@ -27,15 +27,15 @@ exclusif avec le service `llama-cpp-rocm-strix` sur `:8009`.
   rapide), `qwen4-35b-a3b-q8` pour une revue où la fiabilité prime ;
   `qwen3.8-flash-next`, `qwen3.8-27b`, `inkling-2-mini` et
   `deepseek-v4.1-flash` (experts lus sur le SSD) disponibles à la demande, plus
-  TTS, ASR et Qwen-Image sur le même `llama-swap` (détail et graphes dans
+  TTS, ASR, Qwen-Image et YuE2 (musique) sur le même `llama-swap` (détail et graphes dans
   `runtime/gufo/README.md`).
 
 ## Paramètres de gufo et leur origine
 
 Dernière confrontation à la doc amont et à `gufo serve llm --help` :
-**12/12/2026 (`v0.42.0`)**. Aucun défaut d'option posée ici n'a changé ; les
-nouvelles options (`--lora*`, `cache_capture`, modalités expérimentales) sont
-sans usage ici.
+**17/12/2026 (`v0.43.0`)**. Aucun défaut d'option posée ici n'a changé ; les
+nouvelles options (`--cache-disk-max-age`, `--steering-*`, `--tp-*`) sont sans
+usage ici.
 
 | Paramètre | `gufo-llama-swap.yaml` | Défaut gufo | Origine |
 |---|---|---|---|
@@ -72,7 +72,8 @@ sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 
 | Ticket | Sujet | État |
 |---|---|---|
-| #1233 | Génération de musique YuE2 3B : premier fournisseur de `audio_generation` (`/v1/audio/music`, livrée sans modèle en 0.42.0) | Mergée le 13/12/2026, attend une release (absente de l'image `edge` du 13/12). Une fois livrée : `gufo model install` et entrée dans le groupe « gros » de `gufo-llama-swap.yaml`. |
+
+Aucun ticket suivi en ce moment.
 
 ### Checklist de montée de version
 
