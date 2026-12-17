@@ -114,14 +114,14 @@ models:
 
   # Experts lus sur SSD ; --expert-cache-bytes 90 Gio pour laisser de la marge aux groupes persistants.
   "deepseek-v4.1-flash":
-    name: "DeepSeek V4.1 Flash 1214 (gufo, UD-IQ2_XXS, DSpark)"
+    name: "DeepSeek V4.1 Flash (gufo, UD-IQ2_XXS, DSpark)"
     cmd: >-
       ${gufo} --served-model-name deepseek-v4.1-flash --context 262144 --sessions ${env.GUFO_SESSIONS_DEEPSEEK}
       --cache-disk ${env.GUFO_CACHE}/deepseek-v4.1-flash --cache-disk-bytes 17179869184
-      --model ${env.MODELS_BASE}/gufo/models/deepseek41/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf
+      --model ${env.MODELS_BASE}/gufo/models/deepseek41/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf
       --expert-cache-bytes 96636764160
       --speculative dspark
-      --dspark-model ${env.MODELS_BASE}/gufo/models/deepseek41/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf
+      --dspark-model ${env.MODELS_BASE}/gufo/models/deepseek41/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf
       --mmproj ${env.MODELS_BASE}/gufo/models/deepseek41/mmproj-BF16.gguf
       --think off
     checkEndpoint: /health

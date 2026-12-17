@@ -20,17 +20,19 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
-## Release v0.43.0 (17/12/2026) : DeepSeek V4.1 Flash 1214, musique YuE2
+## Release v0.43.0 (17/12/2026) : musique YuE2, DeepSeek V4.1 Flash 1214 reportée
 
 Montée décidée le 17/12/2026 (choix de l'utilisateur).
 
-- **DeepSeek V4.1 Flash 1214** (#2053) à la place de la 1017 : même quant
-  UD-IQ2_XXS (Unsloth d84dcdef), DSpark de Lucebox 8b218357 et mmproj 1214,
-  306,4 Go. UD-Q2_K_XL (recommandée par gufo à partir de 192 Gio) et
-  UD-Q4_K_XL écartées. Réserve de l'amont : avec un texte et plusieurs
-  images, la 1214 se trompe sur « la dernière image », là où la 1017
-  répondait juste. Fichiers 1017 gardés par liens en dur dans
-  `~/models/gufo/deepseek41-1017-sauvegarde` le temps des mesures.
+- **DeepSeek V4.1 Flash 1214** (#2053) : retenue à la place de la 1017 (même
+  quant UD-IQ2_XXS d'Unsloth d84dcdef, DSpark de Lucebox 8b218357 et mmproj
+  1214, 306,4 Go), mais **reportée** par l'utilisateur le jour même,
+  téléchargement mis en pause ; la 1017 reste servie. UD-Q2_K_XL (recommandée
+  par gufo à partir de 192 Gio) et UD-Q4_K_XL écartées. Réserve de l'amont :
+  avec un texte et plusieurs images, la 1214 se trompe sur « la dernière
+  image », là où la 1017 répondait juste. Fichiers 1017 gardés aussi par liens
+  en dur dans `~/models/gufo/deepseek41-1017-sauvegarde` (`--setup deepseek`
+  installe désormais la 1214).
 - **Cache** : point de reprise à la fin du message système pour les modèles
   Qwen (#1672 ; annoncé 0,45 à 0,13 s de premier token sur Flash-Next à 33k
   tokens partagés).
