@@ -30,10 +30,7 @@ Montée décidée le 17/12/2026 (choix de l'utilisateur).
   8b218357 et mmproj 1214, 306,4 Go. UD-Q2_K_XL (recommandée par gufo à
   partir de 192 Gio) et UD-Q4_K_XL écartées. Réserve de l'amont : avec un
   texte et plusieurs images, la 1214 se trompe sur « la dernière image », là
-  où la 1017 répondait juste. La copie des fichiers 1017
-  (`~/models/gufo/deepseek41-1017-sauvegarde`, 286 Go, seule copie une fois
-  la 1214 installée) a été supprimée le soir même après la mesure, à la
-  demande de l'utilisateur.
+  où la 1017 répondait juste.
 - **Mesure de la 1214** (`remesure.sh deepseek`, plafond 90 Gio,
   `resultats/agentic/2026-12-17-2221-0.43.0`) : chargement 171 s ; justesse
   OK (sanity, aiguilles à 5k et 42k, cache au tour 2 100 %) ; agentique
