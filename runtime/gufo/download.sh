@@ -9,6 +9,7 @@
 #   runtime/gufo/download.sh inkling     Inkling 2 Mini UD-Q4_K_XL + DFlash2 + mmproj
 #   runtime/gufo/download.sh qwen4       Qwen4-35B-A3B UD-Q4_K_XL + DFlash2 + mmproj
 #   runtime/gufo/download.sh qwen4q8     Qwen4-35B-A3B UD-Q8_K_XL + DFlash2 + mmproj
+#   runtime/gufo/download.sh nemochonk   NemoChonk-Nano-95B-A7B UD-Q4_K_XL + MTP + mmproj
 #   runtime/gufo/download.sh deepseek    DeepSeek V4.1 Flash UD-IQ2_XXS + DSpark + mmproj
 #   runtime/gufo/download.sh tts         Qwen3-TTS 12Hz 1.7B, trois variantes (hf download)
 #   runtime/gufo/download.sh asr         Qwen3-ASR 1.7B
@@ -94,6 +95,8 @@ telecharge() {
       gufo_model qwen4-35b-a3b-q4 ;;
     qwen4q8)
       gufo_model qwen4-35b-a3b-q8 ;;
+    nemochonk)
+      gufo_model nemochonk-nano-95b-a7b-q4 ;;
     deepseek)
       gufo_model deepseek41 ;;
     tts)
@@ -124,7 +127,7 @@ telecharge() {
 
 mkdir -p "$DL"
 if [[ "${1:-}" == all ]]; then
-  for quoi in image 27b flashnext inkling qwen4 qwen4q8 deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic yue2; do telecharge "$quoi"; done
+  for quoi in image 27b flashnext inkling qwen4 qwen4q8 nemochonk deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic yue2; do telecharge "$quoi"; done
 else
   telecharge "${1:-}"
 fi

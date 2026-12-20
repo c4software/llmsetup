@@ -25,24 +25,24 @@ exclusif avec le service `llama-cpp-rocm-strix` sur `:8009`.
   30 à 65 s via `llama-swap`).
 - **Usage courant (code)** : `qwen4-35b-a3b` (Q4) pour le code courant (le plus
   rapide), `qwen4-35b-a3b-q8` pour une revue où la fiabilité prime ;
-  `qwen3.8-flash-next`, `qwen3.8-27b`, `inkling-2-mini` et
-  `deepseek-v4.1-flash` (experts lus sur le SSD) disponibles à la demande, plus
-  TTS, ASR, Qwen-Image et YuE2 (musique) sur le même `llama-swap` (détail et graphes dans
+  `qwen3.8-flash-next`, `qwen3.8-27b`, `inkling-2-mini`,
+  `nemochonk-nano-95b-a7b` (à qualifier) et `deepseek-v4.1-flash` (experts lus
+  sur le SSD) disponibles à la demande, plus TTS, ASR, Qwen-Image et YuE2 (musique) sur le même `llama-swap` (détail et graphes dans
   `runtime/gufo/README.md`).
 
 ## Paramètres de gufo et leur origine
 
 Dernière confrontation à la doc amont et à `gufo serve llm --help` :
-**17/12/2026 (`v0.43.0`)**. Aucun défaut d'option posée ici n'a changé ; les
-nouvelles options (`--cache-disk-max-age`, `--steering-*`, `--tp-*`) sont sans
-usage ici.
+**20/12/2026 (`v0.44.0`)**. Aucun défaut d'option posée ici n'a changé ; les
+options sans usage ici (`--cache-disk-max-age`, `--steering-*`, `--tp-*`) ne
+sont pas posées.
 
 | Paramètre | `gufo-llama-swap.yaml` | Défaut gufo | Origine |
 |---|---|---|---|
-| `--context` | `262144` (27B, Flash-Next, DeepSeek V4.1) ; `524288` (Inkling, Qwen4) | contexte natif | nous (explicite pour rester aligné sur `capabilities.context`) |
-| `--sessions` | `2` (27B, Inkling, Qwen4), `3` (Flash-Next), `1` (DeepSeek V4.1) | `1` | 2 évite l'éviction par les requêtes annexes ; 3 pour les sous-agents sur Flash-Next ; 1 sur DeepSeek pour maximiser son cache d'experts |
-| `--think` | `off` | `xhigh` (Qwen) / `high` (DeepSeek) | nous (équivalent nothink, activable par requête côté client) |
-| `--reasoning-budget` | `32768` (Qwen), `512` (Inkling), non posé (DeepSeek V4.1) | `-1` (illimité) | nous (borne les requêtes qui activent la réflexion ; `512` car Inkling réfléchit même en `--think off`) |
+| `--context` | `262144` (27B, Flash-Next, DeepSeek V4.1) ; `524288` (Inkling, Qwen4, NemoChonk) | contexte natif | nous (explicite pour rester aligné sur `capabilities.context`) |
+| `--sessions` | `2` (27B, Inkling, Qwen4, NemoChonk), `3` (Flash-Next), `1` (DeepSeek V4.1) | `1` | 2 évite l'éviction par les requêtes annexes ; 3 pour les sous-agents sur Flash-Next ; 1 sur DeepSeek pour maximiser son cache d'experts |
+| `--think` | `off` | `xhigh` (Qwen) / `high` (DeepSeek, NemoChonk) | nous (équivalent nothink, activable par requête côté client ; NemoChonk ne coupe jamais la réflexion, `off` vaut `low`) |
+| `--reasoning-budget` | `32768` (Qwen, NemoChonk), `512` (Inkling), non posé (DeepSeek V4.1) | `-1` (illimité) | nous (borne les requêtes qui activent la réflexion ; `512` car Inkling réfléchit même en `--think off`) |
 | `--cache-disk` | activé, 16 Gio par modèle (dossier dédié sous `GUFO_CACHE`) | désactivé | nous (survit aux bascules et redémarrages ; dossiers créés par `rt_gufo_avant_demarrage`) |
 | `--expert-cache-bytes` | `90 Gio` (DeepSeek V4.1 seul) | défaut gufo | nous (compromis débit / marge mémoire ~9 Gio) |
 | échantillonnage, `--max-tokens`, spéculatif | non posés (défauts gufo) | profil officiel, `-1` (EOS), adaptatif | gufo (surchargeable par requête) |

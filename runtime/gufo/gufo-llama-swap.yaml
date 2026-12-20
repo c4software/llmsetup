@@ -112,6 +112,25 @@ models:
     metadata:
       reasoning_efforts: [none, low, high, xhigh]
 
+  # Aucun effort ne coupe la réflexion (--think off = low) ; budget 32k pour la borner.
+  "nemochonk-nano-95b-a7b":
+    name: "NemoChonk-Nano-95B-A7B (gufo, MTP)"
+    cmd: >-
+      ${gufo} --served-model-name nemochonk-nano-95b-a7b --context 524288 --sessions ${env.GUFO_SESSIONS}
+      --cache-disk ${env.GUFO_CACHE}/nemochonk-nano-95b-a7b --cache-disk-bytes 17179869184
+      --model ${env.MODELS_BASE}/gufo/models/nemochonk-nano-95b-a7b-q4/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
+      --speculative mtp
+      --mtp-model ${env.MODELS_BASE}/gufo/models/nemochonk-nano-95b-a7b-q4/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf
+      --mmproj ${env.MODELS_BASE}/gufo/models/nemochonk-nano-95b-a7b-q4/mmproj-BF16.gguf
+      --think off --reasoning-budget 32768
+    checkEndpoint: /health
+    capabilities:
+      context: 524288
+      in: [text, image]
+      out: [text]
+    metadata:
+      reasoning_efforts: [none, low, high, max]
+
   # Experts lus sur SSD ; --expert-cache-bytes 90 Gio pour laisser de la marge aux groupes persistants.
   "deepseek-v4.1-flash":
     name: "DeepSeek V4.1 Flash 1214 (gufo, UD-IQ2_XXS, DSpark)"
@@ -209,6 +228,7 @@ routing:
             - "inkling-2-mini"
             - "qwen4-35b-a3b"
             - "qwen4-35b-a3b-q8"
+            - "nemochonk-nano-95b-a7b"
             - "deepseek-v4.1-flash"
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"

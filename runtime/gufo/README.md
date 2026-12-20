@@ -33,6 +33,7 @@ export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DFlash2 et mmproj (18,6 Go), si voulu
 ./setup-llm.sh --setup qwen4           # Qwen4-35B-A3B UD-Q4_K_XL (tête MTP incluse), drafter DFlash2 et mmproj (37,4 Go), si voulu
 ./setup-llm.sh --setup qwen4q8         # le même en UD-Q8_K_XL (63,4 Go), servi à côté du Q4, si voulu
+./setup-llm.sh --setup nemochonk       # NemoChonk-Nano-95B-A7B UD-Q4_K_XL, tête MTP et mmproj (~57 Go), si voulu
 ./setup-llm.sh --setup deepseek        # DeepSeek V4.1 Flash 1214 UD-IQ2_XXS (table Engram comprise), DSpark et mmproj (306,4 Go), si voulu
 ./setup-llm.sh --setup tts             # synthèse vocale, trois variantes (13,5 Go), si voulu
 ./setup-llm.sh --setup asr             # transcription (4,7 Go), si voulu
@@ -63,7 +64,8 @@ Le démarrage passe par le pilotage commun (`lib/svc.sh`,
 
 gufo démarre **toujours derrière llama-swap** (la voie que gufo recommande) :
 le client choisit `qwen3.8-27b`, `qwen3.8-flash-next`,
-`inkling-2-mini`, `qwen4-35b-a3b`, `qwen4-35b-a3b-q8` ou `deepseek-v4.1-flash`
+`inkling-2-mini`, `qwen4-35b-a3b`, `qwen4-35b-a3b-q8`, `nemochonk-nano-95b-a7b`
+ou `deepseek-v4.1-flash`
 (experts lus sur le SSD) par le champ `model` (noms distincts des sections du service),
 et llama-swap arrête un gufo pour lancer l'autre. Un seul LLM est chargé à la
 fois ; l'argument de `--start` ne choisit que le modèle préchargé (Flash-Next

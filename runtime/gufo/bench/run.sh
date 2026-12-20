@@ -6,7 +6,7 @@
 #   runtime/gufo/bench/run.sh gufo  <cas>...   gufo sur :8009 (service arrêté/relancé)
 #   runtime/gufo/bench/run.sh llama <cas>...   section équivalente de llama-cpp-rocm-strix
 #
-# Cas gufo : 27b, flashnext, inkling, qwen4, qwen4q8, deepseek
+# Cas gufo : 27b, flashnext, inkling, qwen4, qwen4q8, nemochonk, deepseek
 # Cas llama : 27b, flashnext, flashnext-large-ub, deepseek
 # Options : SESSIONS=N, SUFFIXE=…, MESURE=divergence DIVERGENCE_SORTIE=<f.jsonl>
 # Codes : 0 OK, 1 échec démarrage, 3 sanity KO (arrête remesure.sh).

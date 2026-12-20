@@ -6,7 +6,7 @@
 #   runtime/gufo/bench/agentic.sh gufo  <cas>...   gufo sur :8009 (service arrêté/relancé)
 #   runtime/gufo/bench/agentic.sh llama <cas>...   section équivalente de llama-cpp-rocm-strix
 #
-# Cas gufo : 27b, flashnext, inkling, qwen4, qwen4q8, deepseek
+# Cas gufo : 27b, flashnext, inkling, qwen4, qwen4q8, nemochonk, deepseek
 # Cas llama : 27b, flashnext, flashnext-large-ub, deepseek
 # Options : PASSES=3, SESSIONS=1, DEBUG=1 (gufo -v via copie yaml),
 #           CACHE_CHAUD=1 (ne vide pas cache-banc), PI_SESSIONS=1,

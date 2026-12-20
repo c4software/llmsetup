@@ -23,6 +23,7 @@ declare -A GUFO_MODELES=(
   [inkling]=inkling-2-mini
   [qwen4]=qwen4-35b-a3b
   [qwen4q8]=qwen4-35b-a3b-q8
+  [nemochonk]=nemochonk-nano-95b-a7b
   [deepseek]=deepseek-v4.1-flash
 )
 
@@ -213,16 +214,16 @@ Runtime gufo : gufo derrière llama-swap (docs/GUFO.md, runtime/gufo/README.md)
 Commandes du runtime :
   --setup <quoi>           Image et poids de gufo (runtime/gufo/download.sh) :
                            image, 27b, flashnext, inkling, qwen4, qwen4q8,
-                           deepseek, tts, asr, qwen-image, qwen-image-heretic,
+                           nemochonk, deepseek, tts, asr, qwen-image, qwen-image-heretic,
                            qwen-image-turbo, qwen-image-turbo-heretic,
                            yue2 ou all
   --start [modèle]         (commande commune) [modèle] = préchargé : flashnext,
-                           27b, inkling, qwen4, qwen4q8, deepseek ; sans
+                           27b, inkling, qwen4, qwen4q8, nemochonk, deepseek ; sans
                            argument,
                            celui du .env en place, sinon flashnext. Le client
                            choisit ensuite qwen3.8-27b, qwen3.8-flash-next,
                            inkling-2-mini, qwen4-35b-a3b, qwen4-35b-a3b-q8,
-                           deepseek-v4.1-flash,
+                           nemochonk-nano-95b-a7b, deepseek-v4.1-flash,
                            Qwen-Image-2.1-heretic,
                            Qwen-Image-2.1-Turbo-heretic ou yue2-3b
                            (musique, par /upstream/yue2-3b) par le champ
