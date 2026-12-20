@@ -187,7 +187,7 @@ Le reste est hors du dépôt et hors de `~/models`, dans `GUFO_DATA`, par défau
   dans `gufo-<cas>[<suffixe>].echec.log`, jamais dans `.log`.
 
 Variables : `GUFO_DATA`, `GUFO_CACHE`, `MODELS_BASE` (téléchargement seul),
-`GUFO_IMAGE`, `GUFO_SESSIONS` (27B, Inkling et Qwen4, défaut 2 ; `SESSIONS`
+`GUFO_IMAGE`, `GUFO_SESSIONS` (27B, Inkling, Qwen4 et NemoChonk, défaut 2 ; `SESSIONS`
 pour les bancs, défaut 1), `GUFO_SESSIONS_FLASHNEXT` (défaut 3 ; `SESSIONS`
 aussi pour les bancs), `GUFO_SESSIONS_DEEPSEEK` (défaut 1 ; `SESSIONS` aussi
 pour les bancs), `PASSES` (banc agentique). Les bancs posent eux-mêmes

@@ -26,8 +26,9 @@ exclusif avec le service `llama-cpp-rocm-strix` sur `:8009`.
 - **Usage courant (code)** : `qwen4-35b-a3b` (Q4) pour le code courant (le plus
   rapide), `qwen4-35b-a3b-q8` pour une revue où la fiabilité prime ;
   `qwen3.8-flash-next`, `qwen3.8-27b`, `inkling-2-mini`,
-  `nemochonk-nano-95b-a7b` (à qualifier) et `deepseek-v4.1-flash` (experts lus
-  sur le SSD) disponibles à la demande, plus TTS, ASR, Qwen-Image et YuE2 (musique) sur le même `llama-swap` (détail et graphes dans
+  `nemochonk-nano-95b-a7b` (MTP, images ; 16/16 en agentique, plus lent que
+  Qwen4 sur le code) et `deepseek-v4.1-flash` (experts lus sur le SSD)
+  disponibles à la demande, plus TTS, ASR, Qwen-Image et YuE2 (musique) sur le même `llama-swap` (détail et graphes dans
   `runtime/gufo/README.md`).
 
 ## Paramètres de gufo et leur origine

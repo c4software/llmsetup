@@ -20,6 +20,56 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Release v0.44.0 (20/12/2026) : NemoChonk-Nano-95B-A7B ajouté
+
+Montée décidée le 20/12/2026 avec l'ajout de NemoChonk (choix de
+l'utilisateur : contexte 524288, 2 sessions ; DeepSeek non remesuré).
+
+- **NemoChonk-Nano-95B-A7B** (#2176, extension native) : UD-Q4_K_XL
+  d'Unsloth 25d0e957, tête MTP Q8_0 et mmproj BF16 (images, #2242), 60,3 Go
+  par `gufo model install` (`--setup nemochonk`). Aucun effort ne coupe sa
+  réflexion (`--think off` = `low`) ; échantillonnage de la model card
+  (température 1, min-p 0,005) laissé à gufo. MTP ne vérifie de brouillons
+  qu'à 2 sessions au plus en décodage.
+- **Autres changements** : pré-découpage de DeepSeek V4.1 aligné sur
+  `tokenizer.json` (#2228 : ponctuation et symboles non ASCII, emoji, CJK) ;
+  branche partagée écrite sur disque (#2238, sans effet sur nos modèles Qwen
+  selon l'amont) ; prefill de Qwen4 à 512k et 1M, DFlash2 en lot ; nouveaux
+  champs `usage.gufo` de cache (`cache_hit`, `cache_miss_reason`,
+  `cache_disk_hit`…). Poids de nos modèles inchangés. `--help` : seules
+  `--tp-transport` et `--tp-rdma-device` changent de défaut (non posées).
+
+**Remesure** (`remesure.sh nemochonk qwen4 qwen4q8 flashnext 27b inkling`,
+21:20 à 21:57, `resultats/agentic/2026-12-20-2120-0.44.0`) : justesse,
+aiguilles à 4k et 32k et cache au tour 2 (100 %) OK partout, agentique 16/16
+partout. Banc HTTP à l'horloge du client, médianes des trois passes ;
+agentique relu dans le journal de gufo, cache disque.
+
+| | NemoChonk | Qwen4 Q4 | Qwen4 Q8 | Flash-Next | 27B | Inkling |
+|---|---|---|---|---|---|---|
+| Chargement | 40 s | 34 s | 61 s | 114 s | 39 s | 53 s |
+| Mémoire utilisée (banc HTTP) | 76,1 Gio | 52,4 Gio | 68,3 Gio | 106,8 Gio | 58,5 Gio | 51,2 Gio |
+| Prefill, bench / prompt de 32k (t/s) | 1 878 / 2 373 | 3 235 / 3 437 | 2 932 / 3 327 | 1 677 / 1 728 | 542 / 526 | 2 302 / 2 493 |
+| Décode, prose / code (t/s) | 58,2 / 66,6 | 157,0 / 215,9 | 118,3 / 160,8 | 80,1 / 105,4 | 47,7 / 70,2 | 83,1 / 124,0 |
+| Agentique, décode (t/s) | 70,7 | 142,3 | 107,9 | 71,7 | 46,8 | 87,2 |
+| Agentique, prompt repris | 93,8 % | 94,2 % | 94,4 % | 95,0 % | 95,2 % | 93,2 % |
+| Agentique, acceptance | 69,3 % | 68,3 % | 71,8 % | 85,6 % | 70,5 % | 77,7 % |
+| Agentique, `stats.js` (médiane) | 10,7 s | 6,0 s | 8,4 s | 10,0 s | 21,2 s | 13,9 s |
+
+- **Qwen4 Q4 contre 0.43.0** : prefill court 3 235 contre 3 127 (+3,5 %),
+  décode du code 215,9 contre 207,2 (+4,2 %), prefill à 32k inchangé (le gain
+  annoncé vise 512k et 1M) ; agentique 142,3 contre 141,1 t/s.
+- **Flash-Next contre 0.43.0** : temps mur total 78 contre 56 s, mais
+  médianes par scénario identiques (`hello.txt` 1,5 s, `calc.py` 2,2 s,
+  `stats.js` 10,0 contre 9,4 s), sauf `slugify.js` 5,9 contre 4,3 s ; l'écart
+  vient de la première passe (appel froid 6,9 contre 1,4 s, `hello.txt` 9,5
+  contre 1,9 s) et d'un `stats.js` à 14,3 s. Décode agentique 71,7 contre
+  83,8 t/s pour 4 215 tokens générés contre 3 731. Non tranché.
+- **NemoChonk** : décode au niveau du 27B en prose, au-dessus en code,
+  prefill entre Flash-Next et Inkling et qui monte avec le contexte ; en
+  agentique, plus lent que Qwen4 sur chaque scénario (`slugify.js` 9,5 contre
+  4,2 s).
+
 ## Release v0.43.0 (17/12/2026) : musique YuE2, DeepSeek V4.1 Flash 1214
 
 Montée décidée le 17/12/2026 (choix de l'utilisateur).
