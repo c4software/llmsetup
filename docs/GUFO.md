@@ -73,8 +73,10 @@ sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 
 | Ticket | Sujet | État |
 |---|---|---|
-
-Aucun ticket suivi en ce moment.
+| #2263 | NemoChonk : décodage plus rapide (PR) | brouillon ; +20 % sans MTP, +15 % avec, selon l'auteur ; change les textes échantillonnés à graine égale : remesurer |
+| #2295 | NemoChonk : mémoire du prefill large rendue avant le décodage (PR) | ouverte ; environ 9,5 Gio, débit égal |
+| #2302 | NemoChonk : `device_lost` avec MTP dès 186 000 tokens environ | ouvert ; dépend du contenu ; notre configuration (MTP, contexte 524288) est exposée |
+| #2306 | NemoChonk : prefill bloqué après reprise directe du préfixe de la session | ouvert ; longues sessions agent alternées, `--sessions 2` |
 
 ### Checklist de montée de version
 
