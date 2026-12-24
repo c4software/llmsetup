@@ -20,6 +20,59 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Release v0.45.0 (24/12/2026) : NemoChonk plus rapide, crash MTP corrigé
+
+Montée décidée le 24/12/2026 (choix de l'utilisateur ; DeepSeek, Inkling et
+Qwen4 Q8 non remesurés).
+
+- **NemoChonk** : perte du GPU avec MTP au-delà de 186k tokens environ
+  corrigée (#2302, par #2331 : plus de 4 096 clés à égalité au seuil de
+  sélection) ; #2306 (prefill bloqué) clos par l'amont sur une
+  non-reproduction, avec une cause corrigée par #2336 (pages du mmproj
+  déplacées par le noyau, files GPU suspendues). #2263 et #2295 incluses. Les
+  quatre sortent du suivi.
+- **Experts de NemoChonk lus sur le SSD** (#2267) : automatique si le modèle ne
+  tient pas en mémoire ; pas de signe d'activation ici (mémoire utilisée
+  inchangée, débits en hausse).
+- **Cache** : évictions qui ne rendaient aucune mémoire aux sessions
+  supprimées (#2353). Le service réel en 0.44.0 avait écrit 269
+  `capture_refused reason=byte_capacity` en 4 jours ; lien non établi, à
+  recompter à l'usage.
+- **Ruptures** sans effet ici : paquets Loom (non servis), flux TTS par
+  WebSocket qui parle dès le premier mot (non utilisé par `llm-proxy`).
+- **Options** (`--help` comparés) : `--no-download` et `--cache-events`
+  ajoutées, non posées ; aucun défaut changé. Poids inchangés.
+- **Pull de l'image** : même échec fs-verity que le 17/12, passé en relançant
+  `docker pull` (10 essais), empreinte conforme.
+
+**Remesure** (`remesure.sh qwen4 flashnext nemochonk 27b`, 23:32 à 23:59,
+`resultats/agentic/2026-12-24-2332-0.45.0`) : justesse, aiguilles et cache au
+tour 2 (100 %) OK partout, agentique 16/16 partout. Mêmes conditions que la
+0.44.0 (entre parenthèses).
+
+| | Qwen4 Q4 | Flash-Next | NemoChonk | 27B |
+|---|---|---|---|---|
+| Chargement | 42 s (34) | 126 s (114) | 58 s (40) | 27 s (39) |
+| Mémoire utilisée (banc HTTP) | 51,6 Gio (52,4) | 106,8 Gio (106,8) | 76,3 Gio (76,1) | 58,7 Gio (58,5) |
+| Prefill, bench (t/s) | 3 479 (3 235) | 1 730 (1 677) | 2 167 (1 878) | 548 (542) |
+| Prefill, prompt de 32k (t/s) | 3 791 (3 437) | 1 746 (1 728) | 2 708 (2 373) | 531 (526) |
+| Décode, prose (t/s) | 177,2 (157,0) | 100,8 (80,1) | 80,0 (58,2) | 47,8 (47,7) |
+| Décode, code (t/s) | 230,8 (215,9) | 113,9 (105,4) | 86,2 (66,6) | 70,2 (70,2) |
+| Agentique, décode (t/s) | 157,2 (142,3) | 71,6 (71,7) | 99,4 (70,7) | 47,4 (46,8) |
+| Agentique, prompt repris | 94,3 % (94,2) | 94,9 % (95,0) | 93,9 % (93,8) | 95,2 % (95,2) |
+| Agentique, acceptance | 71,9 % (68,3) | 82,7 % (85,6) | 68,4 % (69,3) | 70,5 % (70,5) |
+| Agentique, `stats.js` (médiane) | 5,8 s (6,0) | 8,8 s (10,0) | 7,2 s (10,7) | 16,2 s (21,2) |
+
+- **Flash-Next** : prose à prendre avec prudence (réponses de 140 tokens
+  environ). En agentique, la première passe reste lente juste après le
+  chargement, comme en 0.44.0 (appel froid 10,5 s, `hello.txt` 9,7 s,
+  `calc.py` 8,2 s, puis 1,4 et 2,1 s aux passes suivantes) : elle pèse
+  sur le décode agentique (71,6 t/s). Cause non cherchée.
+- **27B** : le -7 % de prefill annoncé à 16k n'apparaît pas à 1,4k, 6,5k ni
+  52k ; 16k non mesuré.
+- **Voix et transcription** (service relancé) : aller-retour TTS puis ASR
+  exact, 1,1 s pour 4,4 s d'audio, transcription en 0,13 s, modèles chargés.
+
 ## Release v0.44.0 (20/12/2026) : NemoChonk-Nano-95B-A7B ajouté
 
 Montée décidée le 20/12/2026 avec l'ajout de NemoChonk (choix de

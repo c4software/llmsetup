@@ -34,8 +34,9 @@ exclusif avec le service `llama-cpp-rocm-strix` sur `:8009`.
 ## Paramètres de gufo et leur origine
 
 Dernière confrontation à la doc amont et à `gufo serve llm --help` :
-**20/12/2026 (`v0.44.0`)**. Aucun défaut d'option posée ici n'a changé ; les
-options sans usage ici (`--cache-disk-max-age`, `--steering-*`, `--tp-*`) ne
+**24/12/2026 (`v0.45.0`)**. Aucun défaut d'option posée ici n'a changé ; les
+options sans usage ici (`--cache-disk-max-age`, `--cache-events`,
+`--no-download`, `--steering-*`, `--tp-*`) ne
 sont pas posées.
 
 | Paramètre | `gufo-llama-swap.yaml` | Défaut gufo | Origine |
@@ -73,10 +74,8 @@ sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 
 | Ticket | Sujet | État |
 |---|---|---|
-| #2263 | NemoChonk : décodage plus rapide (PR) | brouillon ; +20 % sans MTP, +15 % avec, selon l'auteur ; change les textes échantillonnés à graine égale : remesurer |
-| #2295 | NemoChonk : mémoire du prefill large rendue avant le décodage (PR) | ouverte ; environ 9,5 Gio, débit égal |
-| #2302 | NemoChonk : `device_lost` avec MTP dès 186 000 tokens environ | ouvert ; dépend du contenu ; notre configuration (MTP, contexte 524288) est exposée |
-| #2306 | NemoChonk : prefill bloqué après reprise directe du préfixe de la session | ouvert ; longues sessions agent alternées, `--sessions 2` |
+
+Aucun ticket suivi en ce moment.
 
 ### Checklist de montée de version
 
