@@ -55,6 +55,28 @@ URL ou un téléchargement, compte approché.
   ciblées, quatre fois chacune, NemoChonk (0.44.0 et 0.45.0) et Qwen4 Q4 au
   nombre d'appels nécessaire.
 
+**Autres leviers essayés** (même tâche, NemoChonk en 0.45.0, effort `high`,
+sans la consigne ; appels et réseau comptent les sous-agents, contexte max :
+session principale) :
+
+| Agent et réglage | Appels | dont réseau | Durée (s) | Contexte max | Défauts connus |
+|---|---|---|---|---|---|
+| pi 1.11.0 | 127 / 93 / 99 | 27 / 26 / 7 | 739 / 582 / 788 | 305k / 267k / 242k | 6 / 5 / 5 |
+| omp 19.8.14, par défaut | 299 | 84 | 1 728 | 239k | 5 |
+| opencode 2.6.7, par défaut | 333 | 132 | 1 801 (arrêt forcé) | 375k | 5 |
+| opencode, `steps: 40` | 225 | 75 | 1 056 | 364k | 5 |
+| opencode, `steps: 15`, sans sous-agents ni outils web | 48 | 0 | 110 | 114k | pas de revue |
+
+- **`high` au lieu de `max`** : environ 20 % plus rapide, presque autant
+  d'appels.
+- **L'excès ne vient pas de pi** : omp et opencode l'aggravent par leurs
+  sous-agents (200 appels sur 299, 196 sur 333). Ceux d'opencode n'avaient pas
+  rendu leur résultat à la fin de la session.
+- **`steps` d'opencode** compte les tours, pas les appels, et ne limitait que
+  l'agent principal. À 15, les outils sont coupés avant l'écriture de la revue.
+- Un seul essai par réglage pour omp et opencode ; durées avec sous-agents
+  gonflées, le banc n'ouvrant qu'une session gufo.
+
 **Compléments à la remesure de la 0.45.0** :
 
 - **Crash #2302** : reproduit en 0.44.0 (1 requête longue sur 4), absent en
@@ -70,7 +92,8 @@ URL ou un téléchargement, compte approché.
   réflexion ; OK en 0.44.0, cause non cherchée. Agentique non rejoué, DeepSeek
   non mesuré (choix de l'utilisateur).
 
-Données : `resultats/qualite/2026-12-25-{102007,110839,122730,130655}`,
+Données :
+`resultats/qualite/2026-12-25-{102007,110839,122730,130655,150258,170742,180438}`,
 scripts dans `revue-outils/`, `outils/` et `nemochonk-long/` de
 `~/llm/gufo-test`.
 
