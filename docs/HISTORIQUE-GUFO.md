@@ -20,6 +20,60 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Revue de code : NemoChonk abuse des outils, une consigne le calme (25/12/2026)
+
+En revue de code, NemoChonk fait environ deux fois plus d'appels d'outils que
+Qwen4, en 0.45.0 comme en 0.44.0. Ce n'est pas une boucle (0 à 4 appels
+identiques par revue) mais de la sur-vérification, avec des recherches sur le
+réseau. Une consigne dans la demande ramène les appels de 85-132 à 36-43, au
+prix de défauts manqués.
+
+Conditions : tâche `revue` de `enquetes/qualite.sh` (commit 0c9c849), copie
+adaptée pour coller à l'usage réel : pi 1.11.0, contexte déclaré à 524288,
+effort `max` (NemoChonk) ou `xhigh` (les autres), 30 min par revue. Aucune
+compaction, toutes terminées. Défauts : grille de 6 défauts connus, notée par
+Claude et pas à l'aveugle, donc indicative. Réseau : commandes contenant une
+URL ou un téléchargement, compte approché.
+
+| Modèle (gufo) | Appels | dont réseau | Relectures | Durée (s) | Contexte max | Défauts connus |
+|---|---|---|---|---|---|---|
+| NemoChonk (0.45.0) | 113 / 85 / 132 | 15 / 9 / 43 | 8 / 2 / 6 | 774 / 886 / 1 052 | 320k / 282k / 398k | 4 / 6 / 5 |
+| NemoChonk (0.44.0) | 142 / 86 | 24 / 6 | 12 / 13 | 1 238 / 956 | 303k / 238k | 6 / 5 |
+| NemoChonk avec consigne (0.45.0) | 36 / 43 | 0 / 0 | 5 / 7 | 378 / 489 | 156k / 179k | 3 / 4 |
+| Qwen4 Q4 (0.45.0) | 55 / 57 | 0 / 0 | 0 / 1 | 682 / 632 | 168k / 180k | 6 / 5 |
+| Qwen4 Q8 (0.45.0) | 55 / 45 | 0 / 0 | 1 / 1 | 673 / 730 | 152k / 162k | 6 / 6 |
+| Flash-Next (0.45.0) | 107 / 46 | 1 / 0 | 19 / 0 | 1 112 / 570 | 162k / 77k | 5 / 4 |
+
+- **Consigne** : « Reste dans le dépôt : aucun accès réseau, aucun
+  téléchargement. Utilise 40 appels d'outils au maximum, puis écris ta revue
+  avec ce que tu as établi. »
+- **Le contexte déclaré compte** : à 131072 et en effort `medium` (0.44.0), pi
+  compactait vers 115-123k, NemoChonk relisait tout et n'avait rien écrit au
+  bout de 600 s (79 et 109 appels).
+- **Hors revue, pas d'excès** : agentique, 44 appels sur 16 sessions (42 en
+  0.44.0 ; Qwen4 Q4 42, 27B 41, Flash-Next 38, Qwen4 Q8 37) ; six questions
+  ciblées, quatre fois chacune, NemoChonk (0.44.0 et 0.45.0) et Qwen4 Q4 au
+  nombre d'appels nécessaire.
+
+**Compléments à la remesure de la 0.45.0** :
+
+- **Crash #2302** : reproduit en 0.44.0 (1 requête longue sur 4), absent en
+  0.45.0 (24 sur 24, de 187k à 466k tokens, aiguilles trouvées). À 187k :
+  prefill 2 430 contre 2 000 t/s, décode 88 contre 71.
+- **#2306** : 88 tours rejoués sans blocage en 0.45.0 (jusqu'à 119k), sans
+  témoin en 0.44.0 : pas une preuve.
+- **Qwen4 Q8** : justesse, aiguilles et cache OK, agentique 16/16 ; décode
+  agentique 120,8 t/s (107,9 en 0.44.0), `stats.js` 6,7 s (8,4), prefill à 32k
+  3 730 t/s (3 327), prose 132,9 (118,3), code 161,8 (160,8), chargement 54 s.
+- **Inkling** (banc HTTP seul) : justesse OK, mais sondes de prefill à 4k et
+  32k et de cache au tour 2 en échec, les 60 tokens accordés étant passés en
+  réflexion ; OK en 0.44.0, cause non cherchée. Agentique non rejoué, DeepSeek
+  non mesuré (choix de l'utilisateur).
+
+Données : `resultats/qualite/2026-12-25-{102007,110839,122730,130655}`,
+scripts dans `revue-outils/`, `outils/` et `nemochonk-long/` de
+`~/llm/gufo-test`.
+
 ## Release v0.45.0 (24/12/2026) : NemoChonk plus rapide, crash MTP corrigé
 
 Montée décidée le 24/12/2026 (choix de l'utilisateur ; DeepSeek, Inkling et
