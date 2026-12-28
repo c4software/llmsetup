@@ -67,15 +67,26 @@ Contraintes actives :
 
 Suivi en lecture seule par [`runtime/gufo/tools/gufo-amont.sh`](../runtime/gufo/tools/gufo-amont.sh)
 (compte `c4software`). Les lignes `| #NNN |` de la section « À surveiller »
-ci-dessous sont la liste lue par le script ; les tickets clos ou abandonnés en
+ci-dessous sont la liste lue par le script. Une PR mergée y reste jusqu'à la
+montée dans une version qui la contient ; les tickets clos ou abandonnés en
 sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 
 ### À surveiller
 
 | Ticket | Sujet | État |
 |---|---|---|
+| #2662 | Qwen4 Q4 : poids Unsloth Dynamic v3.5 (PR) | ouverte, tests amont en échec (dont appels d'outils). Q8 non inclus. Si elle est livrée : `--setup qwen4`, puis comparer ancien et nouveau Q4 sur nos tâches (`bench/enquetes/qualite.sh`) ; garder l'ancien fichier jusque-là |
+| #2596 | Ligne de commande plus stricte (PR, rupture) | mergée ; option répétée ou valeur vide refusée, valeur commençant par un tiret à écrire avec `=` : vérifier `gufo-llama-swap.yaml` rendu avec le `.env`, `download.sh` et les bancs avant de monter |
+| #2542 | Cache : deux plantages rares, dont un avec `--cache-disk` (PR) | mergée ; relire les journaux du cache après la montée |
+| #2649 | Cache disque : point de reprise perdu quand la mémoire manque (PR) | mergée ; même contrôle |
+| #2560 | Mémoire annoncée, avertissement avant un chargement qui ne tient pas (PR) | mergée ; lire les avertissements avec voix et transcription chargées |
+| #2583 | NemoChonk : prefill (PR) | mergée ; +8 à +10 % annoncés, à remesurer |
+| #2652 | NemoChonk : décodage (PR) | mergée ; +1 % en discussion, +5 à +7,5 % en réécriture de fichier annoncés, à remesurer |
+| #2656 | Qwen4 et Flash-Next : décodage (PR) | mergée ; avec DFlash2, +4,8 % (Q8), +1,5 % (Q4), +1,1 % (Flash-Next) annoncés, à remesurer |
+| #2586 | Flash-Next et Qwen4 : longs prompts (PR) | mergée ; +1 à +3 % annoncés, à remesurer |
 
-Aucun ticket suivi en ce moment.
+Serveur, ordonnanceur et ligne de commande largement réécrits en Rust depuis la
+0.45.0 : remesure complète à prévoir (justesse, appels d'outils, cache).
 
 ### Checklist de montée de version
 
