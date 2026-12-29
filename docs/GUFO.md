@@ -80,11 +80,15 @@ sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 | #2596 | Ligne de commande plus stricte (PR, rupture) | mergée ; option répétée ou valeur vide refusée, valeur commençant par un tiret à écrire avec `=` : vérifier `gufo-llama-swap.yaml` rendu avec le `.env`, `download.sh` et les bancs avant de monter |
 | #2542 | Cache : deux plantages rares, dont un avec `--cache-disk` (PR) | mergée ; relire les journaux du cache après la montée |
 | #2649 | Cache disque : point de reprise perdu quand la mémoire manque (PR) | mergée ; même contrôle |
+| #2541 | Cache disque : fichier abîmé accepté à la restauration (PR) | mergée ; défaut présent depuis la 0.36.0, l'état faux peut être réenregistré comme valide : vider le cache disque à la montée (`GUFO_CACHE`, un dossier par modèle, sauf `yue2-morceaux`) |
 | #2560 | Mémoire annoncée, avertissement avant un chargement qui ne tient pas (PR) | mergée ; lire les avertissements avec voix et transcription chargées |
 | #2583 | NemoChonk : prefill (PR) | mergée ; +8 à +10 % annoncés, à remesurer |
 | #2652 | NemoChonk : décodage (PR) | mergée ; +1 % en discussion, +5 à +7,5 % en réécriture de fichier annoncés, à remesurer |
 | #2656 | Qwen4 et Flash-Next : décodage (PR) | mergée ; avec DFlash2, +4,8 % (Q8), +1,5 % (Q4), +1,1 % (Flash-Next) annoncés, à remesurer |
 | #2586 | Flash-Next et Qwen4 : longs prompts (PR) | mergée ; +1 à +3 % annoncés, à remesurer |
+| #2688 | Flash-Next : décodage avec DFlash2 (PR) | mergée ; environ +4 % en prose, +1,9 % en greedy annoncés, à remesurer ; les tirages à graine fixe peuvent changer |
+| #2618 | Voix et transcription : blocage à côté d'un autre processus GPU (PR) | mergée ; tester les deux avec un LLM chargé |
+| #2588 | Images : encodage 2,3 à 3,4 fois plus rapide (PR) | mergée ; Qwen4, Flash-Next et 27B : justesse sur une image, puis délai du premier token |
 
 Serveur, ordonnanceur et ligne de commande largement réécrits en Rust depuis la
 0.45.0 : remesure complète à prévoir (justesse, appels d'outils, cache).
