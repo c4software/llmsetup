@@ -75,7 +75,8 @@ sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 
 | Ticket | Sujet | État |
 |---|---|---|
-| #2662 | Qwen4 Q4 : poids Unsloth Dynamic v3.5 (PR) | ouverte, tests amont en échec (dont appels d'outils). Q8 non inclus. Si elle est livrée : `--setup qwen4`, puis comparer ancien et nouveau Q4 sur nos tâches (`bench/enquetes/qualite.sh`) ; garder l'ancien fichier jusque-là |
+| #2662 | Qwen4 Q4 et Q8 : poids Unsloth Dynamic v3.5 (PR) | mergée ; `--setup qwen4` et `--setup qwen4q8` à relancer (premier fichier de chaque quant, 25,1 et 41,7 Go), puis comparer anciens et nouveaux poids sur nos tâches (`bench/enquetes/qualite.sh`) ; garder les anciens fichiers jusque-là. Annoncé : Q8 plus fidèle, -1 % avec DFlash2 ; Q4 à débit égal, fidélité partagée |
+| #2664 | NemoChonk : copie des fichiers lus avec numéros de ligne (PR) | mergée ; débit doublé annoncé en réécriture de fichier, mesuré sur un autre quant sous Windows : à remesurer |
 | #2596 | Ligne de commande plus stricte (PR, rupture) | mergée ; option répétée ou valeur vide refusée, valeur commençant par un tiret à écrire avec `=` : vérifier `gufo-llama-swap.yaml` rendu avec le `.env`, `download.sh` et les bancs avant de monter |
 | #2542 | Cache : deux plantages rares, dont un avec `--cache-disk` (PR) | mergée ; relire les journaux du cache après la montée |
 | #2649 | Cache disque : point de reprise perdu quand la mémoire manque (PR) | mergée ; même contrôle |
