@@ -20,6 +20,48 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Qwen4 Q8 dans pi ou dans Claude Code : même vitesse, revue meilleure avec pi (30/12/2026)
+
+Qwen4 Q8 n'est pas plus rapide dans Claude Code : 3 042 s contre 3 259 s avec
+pi pour les 12 essais de chaque outil, 3 % d'écart en moyenne géométrique des
+six tâches. Corrections de bugs à égalité (10/10 chacun), revue de code
+meilleure avec pi (6 et 5 défauts connus sur 6, contre 4 et 4).
+
+Conditions : gufo 0.45.0, `qwen4-35b-a3b-q8`, contexte 524288, effort `high`,
+pi 1.11.0 et Claude Code 2.1.358 en conteneur, tous deux par llm-proxy, un
+essai à la fois. Tâches de `enquetes/qualite.sh`, deux essais par case.
+
+| Tâche | pi (s) | Claude Code (s) | Durée CC / pi | Tokens générés CC / pi |
+|---|---|---|---|---|
+| restart | 572 / 391 | 470 / 403 | 0,91 | 0,98 |
+| stop-sans-env | 121 / 219 | 134 / 47 | 0,53 | 0,50 |
+| models-max | 61 / 79 | 74 / 138 | 1,51 | 1,49 |
+| degenerescence | 258 / 83 | 399 / 159 | 1,64 | 1,71 |
+| etiquette | 132 / 180 | 121 / 155 | 0,88 | 0,93 |
+| revue | 805 / 358 | 457 / 485 | 0,81 | 0,76 |
+| Moyenne géométrique | | | 0,97 | 0,98 |
+
+- **La durée suit les tokens générés** : 78 tok/s de temps mur avec pi, 79 avec
+  Claude Code. Leur nombre varie jusqu'à trois fois entre deux essais d'une
+  même case.
+- **Revue** (commit 0c9c849) : grille des 6 défauts connus, notée par Claude à
+  l'aveugle, sur un seul commit.
+- **Portée** : descriptive. Trois répétitions et deux tâches de développement
+  étaient prévues ; la campagne a été réduite pour sa durée, après lecture des
+  premiers temps. Un écart de 10 à 20 % ne se verrait pas.
+
+**Réflexion perdue par llm-proxy jusqu'à sa v2026.12.30.2** : ses routes
+`/v1/messages` (Claude Code) et `/v1/responses` (Codex) jetaient la réflexion
+des tours passés, et Qwen4 cessait vite de réfléchir (rejoué : 1 réponse sur 18
+avec réflexion, contre 16 sur 18 quand elle est rendue). Les premiers essais
+avec Claude Code, faussés, sont écartés ; ceux du tableau réfléchissent dans
+presque toutes leurs réponses. Les revues de NemoChonk par codex du 29/12/2026
+(entrée suivante) ont subi le même défaut : à refaire avant d'en conclure sur
+codex.
+
+Données et protocole : `harnais/` (`PROTOCOLE.md`, `essais/`,
+`sans-reflexion/`) de `~/llm/gufo-test`.
+
 ## NemoChonk : bon en correction de bugs, toujours excessif en revue, codex compris (30/12/2026)
 
 En correction de bugs, NemoChonk réussit 10 essais sur 10, sans excès
