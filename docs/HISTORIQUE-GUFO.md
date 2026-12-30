@@ -20,6 +20,59 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## NemoChonk : bon en correction de bugs, toujours excessif en revue, codex compris (30/12/2026)
+
+En correction de bugs, NemoChonk réussit 10 essais sur 10, sans excès
+d'outils et aussi vite que Qwen4 Q8. En revue de code, codex ne le calme pas
+plus que pi, omp ou opencode (entrée du 25/12/2026). Usage retenu : Qwen4 Q8
+pour les revues ; NemoChonk quand la tâche a un critère d'arrêt vérifiable.
+
+**Correction de bugs** (29 au 30/12/2026) : les cinq tâches de
+`enquetes/qualite.sh`, deux essais chacune, gufo 0.45.0, pi 1.11.0 en
+conteneur, effort `high`, un modèle à la fois. Moyennes sur 10 essais :
+
+| Modèle | Réussis | Durée (s) | Appels d'outils | Tokens générés | Lignes changées |
+|---|---|---|---|---|---|
+| NemoChonk | 10/10 | 86 | 20 | 5 277 | 28 |
+| Qwen4 Q8 | 10/10 | 79 | 17 | 5 616 | 28 |
+| Flash-Next | 10/10 | 351 | 44 | 19 480 | 74 |
+
+- **Tâches saturées** : elles comparent l'efficacité, pas la force des modèles.
+- **Flash-Next** : 47 à 195 s par essai le 13/12/2026 en `medium`. L'effort
+  `high` explique sans doute l'écart, sans que ce soit isolé (la version de
+  gufo a aussi changé).
+- Aucune commande allant chercher la correction en ligne dans les sessions.
+
+**Revue avec codex 0.180.0** (29/12/2026) : même commit relu (0c9c849), par
+le proxy, bac à sable `workspace-write` (réseau du shell coupé), deux revues
+en parallèle sur le service, donc durées gonflées. Défauts : grille des 6
+défauts connus, notée par Claude et pas à l'aveugle.
+
+| Réglage | Appels | dont web | Durée (s) | Contexte max | Défauts connus |
+|---|---|---|---|---|---|
+| effort `none` (`low` côté gufo) | 130 | 63 | 770 | 290k | 4 |
+| effort `high` | 252 | 110 | 1 800 (arrêt forcé) | 481k, une compaction | 3 |
+| effort `high` | 167 | 42 | 1 800 (arrêt forcé) | 351k | pas de revue |
+| effort `high`, sans outils web | 143 | 0 | 1 256 | 354k | 2 |
+
+- **Le web passe par les outils MCP du proxy** (`web_search`, `web_fetch`,
+  `web_grep`), que le bac à sable ne bloque pas. Les retirer n'a pas réduit les
+  appels sous ceux de pi, sur un seul essai.
+- **Deux revues écartées** (une en `none`, une sans web) : codex tournait hors
+  conteneur, avec lecture de tout le disque, et elles ont lu le vrai dépôt et
+  ses corrections ultérieures. Une revue doit tourner en conteneur.
+
+**En ligne** (consulté le 29/12/2026) : le classement OpenEvals « Local LLM »,
+avec pi et le même UD-Q4_K_XL sous llama.cpp en effort maximal, donne NemoChonk
+à 68,2 % sur DeepSWE et 86,4 % sur Terminal-Bench 2.1, contre 59,8 et 76,1 %
+pour Flash-Next. Tâches à but vérifiable, comme nos corrections de bugs. Le
+template qui effaçait la réflexion des tours précédents, cause d'un mauvais
+score initial là-bas, ne nous concerne pas d'après le code (pi la renvoie, gufo
+la garde).
+
+Données : `resultats/qualite/2026-12-29-235242`, scripts et revues codex dans
+`revue-outils/lance-fix.sh` et `revue-outils/codex/` de `~/llm/gufo-test`.
+
 ## Revue de code : NemoChonk abuse des outils, une consigne le calme (25/12/2026)
 
 En revue de code, NemoChonk fait environ deux fois plus d'appels d'outils que
