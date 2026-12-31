@@ -151,7 +151,7 @@ models:
     metadata:
       reasoning_efforts: [none, low, high, max]
 
-  # ── Audio et image ──
+  # ── Audio, image et décision ──
   "qwen3-tts-12hz-1.7b-customvoice":
     name: "Qwen3-TTS 1.7B CustomVoice (gufo)"
     cmd: >-
@@ -213,13 +213,28 @@ models:
       --root ${env.GUFO_CACHE}/yue2-morceaux
     checkEndpoint: /health
 
+  # Décision (POST /v1/systemone) : probabilités par option, pas de texte. Un état trop
+  # long pour --context est coupé sans erreur.
+  "clef-2":
+    name: "Clef-2, décision (gufo)"
+    cmd: >-
+      gufo serve decision --host 127.0.0.1 --port ${PORT}
+      --model ${env.MODELS_BASE}/gufo/models/clef-2-q4/Clef-2-Q4_K_M.gguf
+      --mmproj ${env.MODELS_BASE}/gufo/models/clef-2-q4/mmproj-Clef-2-BF16.gguf
+      --served-model-name clef-2 --context 16384
+    checkEndpoint: /health
+    capabilities:
+      context: 16384
+      in: [text, image]
+      out: [decisions]
+
 routing:
   router:
     use: group
     settings:
       groups:
         gros:
-          # Un seul LLM, modèle d'image ou de musique à la fois (exclusif).
+          # Un seul LLM, modèle d'image, de musique ou de décision à la fois (exclusif).
           swap: true
           exclusive: true
           members:
@@ -233,6 +248,7 @@ routing:
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"
             - "yue2-3b"
+            - "clef-2"
         voix:
           # Une variante TTS à la fois, persistante à côté du groupe gros.
           swap: true

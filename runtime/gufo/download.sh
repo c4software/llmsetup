@@ -18,6 +18,7 @@
 #   runtime/gufo/download.sh qwen-image-turbo          Qwen-Image-2.1-Turbo BF16 (8 étapes)
 #   runtime/gufo/download.sh qwen-image-turbo-heretic  encodeur Heretic sur Turbo
 #   runtime/gufo/download.sh yue2        YuE2 3B (musique) et son décodeur audio
+#   runtime/gufo/download.sh clef2       Clef-2 Q4_K_M (décision) + mmproj
 #   runtime/gufo/download.sh all         tout ce qui précède
 set -euo pipefail
 IMG="${GUFO_IMAGE:-$(<"$(dirname "$(realpath "$0")")/IMAGE")}"
@@ -121,13 +122,15 @@ telecharge() {
       gufo_model qwen-image-2.1-turbo "$DL/Qwen-Image-2.1-Turbo" ;;
     yue2)
       gufo_model yue2-3b ;;
+    clef2)
+      gufo_model clef-2-q4 ;;
     *) sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2; exit 2 ;;
   esac
 }
 
 mkdir -p "$DL"
 if [[ "${1:-}" == all ]]; then
-  for quoi in image 27b flashnext inkling qwen4 qwen4q8 nemochonk deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic yue2; do telecharge "$quoi"; done
+  for quoi in image 27b flashnext inkling qwen4 qwen4q8 nemochonk deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic yue2 clef2; do telecharge "$quoi"; done
 else
   telecharge "${1:-}"
 fi

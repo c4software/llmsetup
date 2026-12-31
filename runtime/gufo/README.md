@@ -42,6 +42,7 @@ export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup qwen-image-turbo    # Qwen-Image-2.1-Turbo, 8 étapes (32,5 Go, même licence), si voulu
 ./setup-llm.sh --setup qwen-image-turbo-heretic  # le même encodeur monté sur Turbo, la variante Turbo servie
 ./setup-llm.sh --setup yue2            # YuE2 3B, génération de musique (7,8 Go, poids CC BY-NC 4.0), si voulu
+./setup-llm.sh --setup clef2           # Clef-2 Q4_K_M, modèle de décision, et mmproj (33,9 Go), si voulu
 unset LLM_RUNTIME
 ./setup-llm.sh --runtime gufo          # BASCULE : arrête le service, démarre gufo (Flash-Next préchargé)
 ./setup-llm.sh --runtime gufo 27b      # la même, 27B préchargé
@@ -90,8 +91,8 @@ tâches réelles » et « Divergence de Qwen4 Q4 contre Q8 »).
 
 ![Écart à Qwen4 Q8, token par token](../../docs/graphs/qualite-divergence.svg)
 
-Au-delà du texte, le même llama-swap sert les autres modèles de gufo sous les
-routes OpenAI habituelles :
+Au-delà du texte, le même llama-swap sert les autres modèles de gufo, sous les
+routes OpenAI quand elles existent :
 
 | Modèle (`model`) | Route | Chargement |
 |---|---|---|
@@ -99,6 +100,7 @@ routes OpenAI habituelles :
 | `qwen3-asr-1.7b` | `/v1/audio/transcriptions` | groupe « transcription » : à côté de tout, déchargé après 60 s sans requête (gufo-org/gufo#272) |
 | `Qwen-Image-2.1-heretic`, `Qwen-Image-2.1-Turbo-heretic` (8 étapes, `steps` absent ou 8) | `/v1/images/generations`, `/v1/images/edits` | groupe « gros » avec les LLM : une image décharge le LLM en cours, et l'inverse |
 | `yue2-3b` (expérimental en amont) | `/upstream/yue2-3b/v1/audio/music` (pas de route directe dans llama-swap) | groupe « gros » : même bascule que l'image |
+| `clef-2` (décision) | `/v1/systemone` | groupe « gros » : une décision décharge le LLM en cours, et l'inverse |
 
 Le flux WebSocket de la synthèse (`/v1/audio/speech/stream`) n'est pas une
 route de llama-swap : passer par `/upstream/<modèle>/v1/audio/speech/stream`.
@@ -116,6 +118,26 @@ curl -sS http://localhost:8009/upstream/yue2-3b/v1/audio/music \
 
 Les morceaux sont aussi gardés une heure dans `GUFO_CACHE/yue2-morceaux`,
 vidé au démarrage suivant de YuE2.
+
+Clef-2 ne converse pas : il lit un état (`state`, texte ou JSON, et `images` en
+data URL) et rend des probabilités pour des questions typées, `noul` (vrai ou
+faux), `choice` (une option) ou `score` (une échelle). État, questions et
+images tiennent dans 16 384 tokens ; un état trop long est coupé **sans
+erreur**, des questions trop longues sont refusées (400).
+
+```bash
+curl -sS http://localhost:8009/v1/systemone -H 'Content-Type: application/json' -d '{
+  "model": "clef-2",
+  "state": "Le paiement échoue depuis ce matin, les commandes sont bloquées.",
+  "questions": {
+    "equipe": {"type": "choice", "instructions": "Quelle équipe doit traiter ce message ?",
+               "criteria": {"facturation": "Paiements, factures", "technique": "Panne, bug"}},
+    "urgence": {"type": "score", "instructions": "Sous quel délai faut-il répondre ?",
+                "criteria": ["Peut attendre", "Cette semaine", "Dans la journée"]},
+    "panne": {"type": "noul", "instructions": "Un service est-il en panne ?"}
+  }
+}'
+```
 
 Par le proxy (`http://llmproxy`), les mêmes modèles sont préfixés
 `silentchuck/` ; pour pi et omp,

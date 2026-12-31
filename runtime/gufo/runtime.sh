@@ -106,7 +106,7 @@ _gufo_wait_precharge() {
 
 RT_CONTENEUR[gufo]="$GUFO_CONTENEUR"
 RT_ENV_FILE[gufo]="$GUFO_ENV_FILE"
-RT_DESCRIPTION[gufo]="gufo derrière llama-swap : Qwen3.8-27B, Flash-Next, Inkling 2 Mini, Qwen4-35B-A3B, DeepSeek V4.1 Flash, voix, transcription, image, musique"
+RT_DESCRIPTION[gufo]="gufo derrière llama-swap : Qwen3.8-27B, Flash-Next, Inkling 2 Mini, Qwen4-35B-A3B, DeepSeek V4.1 Flash, voix, transcription, image, musique, décision"
 # Flash-Next ou DeepSeek à froid : ~80 s, plus la construction de l'image du
 # routeur au premier passage ; marge pour un disque chargé.
 RT_DELAI_DEMARRAGE[gufo]=600
@@ -216,7 +216,7 @@ Commandes du runtime :
                            image, 27b, flashnext, inkling, qwen4, qwen4q8,
                            nemochonk, deepseek, tts, asr, qwen-image, qwen-image-heretic,
                            qwen-image-turbo, qwen-image-turbo-heretic,
-                           yue2 ou all
+                           yue2, clef2 ou all
   --start [modèle]         (commande commune) [modèle] = préchargé : flashnext,
                            27b, inkling, qwen4, qwen4q8, nemochonk, deepseek ; sans
                            argument,
@@ -225,8 +225,9 @@ Commandes du runtime :
                            inkling-2-mini, qwen4-35b-a3b, qwen4-35b-a3b-q8,
                            nemochonk-nano-95b-a7b, deepseek-v4.1-flash,
                            Qwen-Image-2.1-heretic,
-                           Qwen-Image-2.1-Turbo-heretic ou yue2-3b
-                           (musique, par /upstream/yue2-3b) par le champ
+                           Qwen-Image-2.1-Turbo-heretic, yue2-3b
+                           (musique, par /upstream/yue2-3b) ou clef-2
+                           (décision, /v1/systemone) par le champ
                            « model » (un seul chargé à la fois,
                            bascule automatique), plus la
                            synthèse vocale Qwen3-TTS (trois variantes) et la

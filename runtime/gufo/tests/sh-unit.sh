@@ -202,7 +202,7 @@ fi
 # stop_sequences (gérés par gufo depuis #260), pose ses --sessions (GUFO_SESSIONS, Flash-Next
 # GUFO_SESSIONS_FLASHNEXT, DeepSeek GUFO_SESSIONS_DEEPSEEK), annonce le --context de sa ligne de commande (capabilities.context, lu
 # par le proxy), ses niveaux de réflexion (metadata.reasoning_efforts, parmi ceux du
-# proxy), ne pointe que sous le parc (MODELS_BASE, dont MODELS_BASE/gufo) ; groupe exclusif ; chaque
+# proxy) ; groupe exclusif ; chaque
 # nom court de runtime.sh existe ; llama-swap épinglé par somme.
 LSY="$(cat "$RT_DIR/gufo-llama-swap.yaml")"
 # Section models: seule (coupée à routing:), et bloc d'un modèle sans ses
@@ -222,15 +222,17 @@ for m in $GUFO_LLM; do
   if grep -qE -- "--served-model-name $m( |\$)" <<<"$bloc" && ! grep -q 'stripParams' <<<"$bloc" \
      && [[ -n "$LSY_CTX" ]] && grep -qE "^      context: $LSY_CTX$" <<<"$bloc" \
      && [[ $(grep -oF -- "--sessions $LSY_SES" <<<"$bloc" | wc -l) -eq 1 ]] && [[ $(grep -c -- '--sessions' <<<"$bloc") -eq 1 ]] \
-     && grep -qE '^      reasoning_efforts: \[(none|minimal|low|medium|high|xhigh|max)(, (none|minimal|low|medium|high|xhigh|max))*\]$' <<<"$bloc" \
-     && ! grep -oE '[^ ]+\.gguf' <<<"$bloc" | grep -vqE '^\$\{env\.MODELS_BASE\}/'; then
-    echo "[OK]   llama-swap : $m nommé comme gufo le sert, stop transmis, contexte annoncé ($LSY_CTX), sessions ($LSY_SES), niveaux de réflexion, fichiers sous le parc"
+     && grep -qE '^      reasoning_efforts: \[(none|minimal|low|medium|high|xhigh|max)(, (none|minimal|low|medium|high|xhigh|max))*\]$' <<<"$bloc"; then
+    echo "[OK]   llama-swap : $m nommé comme gufo le sert, stop transmis, contexte annoncé ($LSY_CTX), sessions ($LSY_SES), niveaux de réflexion"
   else
     echo "[FAIL] llama-swap : bloc $m incohérent dans gufo-llama-swap.yaml"; rc=1
   fi
 done
-# Tous les modèles (LLM, voix, transcription, image) : nom = --served-model-name,
-# et chacun dans un groupe (sinon llama-swap le laisse coexister avec tout).
+# Tous les modèles (LLM, voix, transcription, image, musique, décision) :
+# nom = --served-model-name, chacun dans un groupe (sinon llama-swap le laisse
+# coexister avec tout), --context annoncé quand il est posé, .gguf sous le parc
+# (MODELS_BASE, dont MODELS_BASE/gufo), et un modèle de décision annoncé comme
+# tel (sinon le proxy le propose au chat).
 avant=$rc
 for m in $(grep -oE '^  "[^"]+":' <<<"$LSY_MODELES" | tr -d ' ":'); do
   bloc="$(bloc_de "$m")"
@@ -238,22 +240,34 @@ for m in $(grep -oE '^  "[^"]+":' <<<"$LSY_MODELES" | tr -d ' ":'); do
     || { echo "[FAIL] llama-swap : $m servi sous un autre nom"; rc=1; }
   grep -qE "^            - \"$m\"$" <<<"$LSY" \
     || { echo "[FAIL] llama-swap : $m dans aucun groupe"; rc=1; }
+  if grep -q -- '--context' <<<"$bloc"; then
+    ctx="$(grep -oE -- '--context [^ ]+' <<<"$bloc" | cut -d' ' -f2)"
+    if [[ ! "$ctx" =~ ^[0-9]+$ ]] || ! grep -qxF "      context: $ctx" <<<"$bloc"; then
+      echo "[FAIL] llama-swap : $m, --context '$ctx' invalide ou non annoncé dans capabilities"; rc=1
+    fi
+  fi
+  if [[ -n "$(grep -oE '[^ ]+\.gguf' <<<"$bloc" | grep -vE '^\$\{env\.MODELS_BASE\}/')" ]]; then
+    echo "[FAIL] llama-swap : $m, fichier .gguf hors du parc"; rc=1
+  fi
+  if grep -q 'gufo serve decision' <<<"$bloc" && ! grep -qxF '      out: [decisions]' <<<"$bloc"; then
+    echo "[FAIL] llama-swap : $m, modèle de décision sans out: [decisions]"; rc=1
+  fi
 done
-[[ $rc -eq $avant ]] && echo "[OK]   llama-swap : $(grep -cE '^  "[^"]+":' <<<"$LSY_MODELES") modèles, chacun nommé comme gufo le sert et rangé dans un groupe"
-# Groupes : les gros (chaque LLM de GUFO_MODELES, les deux Qwen-Image et YuE2)
+[[ $rc -eq $avant ]] && echo "[OK]   llama-swap : $(grep -cE '^  "[^"]+":' <<<"$LSY_MODELES") modèles, chacun nommé comme gufo le sert, rangé dans un groupe, contexte et décision annoncés, fichiers sous le parc"
+# Groupes : les gros (chaque LLM de GUFO_MODELES, les deux Qwen-Image, YuE2 et Clef-2)
 # exclusifs, un à la fois ; la voix et la transcription persistantes, jamais
 # déchargées par un gros modèle. Un LLM rangé par erreur dans « voix » y
 # cohabiterait avec un autre gros modèle.
 grp() { awk -v g="        $1:" '$0==g{f=1;next} f&&/^        [a-z]/{f=0} f' <<<"$LSY"; }
 GROS_OK=1
-for m in $GUFO_LLM Qwen-Image-2.1-heretic Qwen-Image-2.1-Turbo-heretic yue2-3b; do
+for m in $GUFO_LLM Qwen-Image-2.1-heretic Qwen-Image-2.1-Turbo-heretic yue2-3b clef-2; do
   grep -qE "^            - \"$m\"$" <<<"$(grp gros)" \
     || { echo "[FAIL] llama-swap : $m hors du groupe gros"; GROS_OK=0; }
 done
 if ((GROS_OK)) && grep -q 'exclusive: true' <<<"$(grp gros)" && grep -q 'swap: true' <<<"$(grp gros)" \
    && grep -q 'persistent: true' <<<"$(grp voix)" && grep -q 'exclusive: false' <<<"$(grp voix)" \
    && grep -q 'persistent: true' <<<"$(grp transcription)"; then
-  echo "[OK]   llama-swap : gros exclusifs (chaque LLM, les deux Qwen-Image, YuE2), voix et transcription persistantes"
+  echo "[OK]   llama-swap : gros exclusifs (chaque LLM, les deux Qwen-Image, YuE2, Clef-2), voix et transcription persistantes"
 else
   echo "[FAIL] llama-swap : groupes gros / voix / transcription mal réglés"; rc=1
 fi
@@ -479,12 +493,12 @@ fi
 : > "$SVC/etat/docker.log"
 if out="$(env -i HOME="$SVC/home" PATH="$SVC/bin:/usr/bin:/bin" MODELS_BASE="$DLP" bash "$RT_DIR/download.sh" all 2>&1 </dev/null)"; then
   ordre="$(sed -nE 's/^pull .*/image/p; s/^run .* model install (.*)/\1/p; s/^hf download ([^ ]+).*/\1/p' "$SVC/etat/docker.log" | tr '\n' ' ')"
-  attendu="image qwen27-q4 flash-next-q4 --component dflash --component mtp inkling-2-mini qwen4-35b-a3b-q4 qwen4-35b-a3b-q8 nemochonk-nano-95b-a7b-q4 deepseek41 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic yue2-3b "
+  attendu="image qwen27-q4 flash-next-q4 --component dflash --component mtp inkling-2-mini qwen4-35b-a3b-q4 qwen4-35b-a3b-q8 nemochonk-nano-95b-a7b-q4 deepseek41 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign Qwen/Qwen3-TTS-12Hz-1.7B-Base qwen3-asr qwen-image-2.1 catplusplus/Qwen21_Text_Encoder_Heretic qwen-image-2.1-turbo catplusplus/Qwen21_Text_Encoder_Heretic yue2-3b clef-2-q4 "
   if [[ "$ordre" == "$attendu" ]] && grep -qx "pull $(<"$RT_DIR/IMAGE")" "$SVC/etat/docker.log" \
      && ! grep '^hf download' "$SVC/etat/docker.log" | grep -qvE -- '--revision [0-9a-f]{40}' \
      && grep -q '"a.weight"' "$DLP/gufo/Qwen-Image-2.1-heretic/text_encoder/model.safetensors.index.json" \
      && [[ -L "$DLP/gufo/Qwen-Image-2.1-Turbo-heretic/model_index.json" ]]; then
-    echo "[OK]   download.sh all : ordre (image, LLM, voix, transcription, Qwen-Image puis chaque Heretic après son pipeline, YuE2), image de IMAGE, révisions HF épinglées, encodeur indexé"
+    echo "[OK]   download.sh all : ordre (image, LLM, voix, transcription, Qwen-Image puis chaque Heretic après son pipeline, YuE2, Clef-2), image de IMAGE, révisions HF épinglées, encodeur indexé"
   else
     echo "[FAIL] download.sh all : ordre « $ordre »"; rc=1
   fi
