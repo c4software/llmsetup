@@ -20,6 +20,58 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Release v0.46.0 (31/12/2026) : décode en hausse, poids Qwen4 v3.5, noyau 7.3.11
+
+Montée décidée le 31/12/2026 (choix de l'utilisateur ; Inkling et DeepSeek non
+remesurés). Justesse, aiguilles, cache au tour 2 (100 %) et agentique 16/16
+sur les cinq modèles mesurés.
+
+- **Noyau changé le même jour** (7.3.6 à 7.3.11, machine redémarrée après
+  19 jours) : une référence en 0.45.0 a été prise d'abord. À version de gufo
+  égale, Flash-Next gagne 13 % de prefill à 32k (1 971 t/s contre 1 746) et
+  24 % de décode agentique (88,6 contre 71,6) ; Qwen4 Q4 ne bouge pas. Noyau ou
+  redémarrage, non départagés.
+- **Poids Qwen4** (#2662) : premier fichier de Q4 et de Q8 remplacé (révision
+  `b068eecc`). Comparaison de qualité avec les anciens à faire.
+- **Cache disque** des sept LLM vidé (#2541 : état abîmé accepté depuis la
+  0.36.0). Aucun `capture_refused` ni avertissement pendant les bancs.
+- **Ligne de commande stricte** (#2596) : les 14 commandes passent sans
+  changement. `--help` : seuls `--stream-experts=false` (texte précisé) et
+  `--lora-sigmas` (images) sont nouveaux, non posés.
+- **Pull de l'image** : même échec fs-verity que le 24/12, sous 7.3.6 ; passé
+  en relançant, empreinte conforme.
+- **Suivi vidé** : #2541, #2542, #2560, #2583, #2586, #2588, #2596, #2618,
+  #2649, #2652, #2656, #2662, #2664 et #2688, toutes dans la 0.46.0.
+
+**Remesure** (`remesure.sh qwen4 qwen4q8 flashnext nemochonk 27b`, 14:55 à
+15:22, `resultats/agentic/2026-12-31-1455-0.46.0`), médianes. Entre
+parenthèses, la 0.45.0 : référence du jour sur le même noyau pour Qwen4 Q4 et
+Flash-Next (`2026-12-31-1424-0.45.0-noyau-7.3.11`), séries des 24 et 25/12 sur
+l'ancien noyau pour les autres.
+
+| | Qwen4 Q4 | Flash-Next | Qwen4 Q8 | NemoChonk | 27B |
+|---|---|---|---|---|---|
+| Chargement | 26 s (44) | 110 s (116) | 41 s (54) | 60 s (58) | 33 s (27) |
+| Prefill, bench (t/s) | 3 508 (3 513) | 1 722 (1 711) | 3 135 (3 162) | 2 207 (2 167) | 542 (548) |
+| Prefill, prompt de 32k (t/s) | 3 848 (3 796) | 2 000 (1 971) | 3 864 (3 730) | 2 815 (2 708) | 527 (531) |
+| Décode, prose (t/s) | 181,5 (169,8) | 105,6 (94,7) | 140,6 (132,9) | 87,2 (80,0) | 50,1 (47,8) |
+| Décode, code (t/s) | 235,1 (231,0) | 120,1 (112,2) | 183,4 (161,8) | 91,4 (86,2) | 70,2 (70,2) |
+| Agentique, décode (t/s) | 168,6 (157,5) | 94,6 (88,6) | 130,0 (120,8) | 106,9 (99,4) | 48,7 (47,4) |
+| Agentique, prompt repris | 94,5 % (94,1) | 94,9 % (94,9) | 94,3 % | 93,9 % (93,9) | 95,4 % (95,2) |
+| Agentique, acceptance | 73,6 % (71,3) | 87,5 % (87,5) | 71,3 % | 69,3 % (68,4) | 71,0 % (70,5) |
+| Agentique, `stats.js` (médiane) | 4,8 s (4,9) | 8,2 s (8,8) | 6,2 s (6,7) | 8,4 s (7,2) | 17,6 s (16,2) |
+
+- **Qwen4** : version et poids changés ensemble, gain non attribué ; loin des
+  +12 à +44 % de décode annoncés jusqu'à 64k. Le recul annoncé à 128k et 512k
+  n'a pas été mesuré.
+- **NemoChonk** : #2664 (copie de fichiers) non démontrée, le banc `refactor`
+  n'atteint pas le code en 1 500 tokens, comme en 0.45.0.
+- **Usage réel** (service relancé) : image de formes colorées lue juste par
+  Qwen4 Q4, 27B et Flash-Next (0,4, 1,3 et 0,6 s, réponse comprise), `stop`
+  respecté, aller-retour TTS puis ASR exact à côté de Flash-Next (0,7 s puis
+  0,1 s, modèles chargés). Mémoire annoncée juste à 82 Mio près, aucun
+  avertissement ; 9 Gio disponibles avec les trois chargés.
+
 ## NemoChonk par codex, réflexion conservée : revues menées à terme, toujours deux fois plus d'appels que Qwen4 (31/12/2026)
 
 Les essais du 29/12/2026 désavantageaient codex : llm-proxy jetait la réflexion
