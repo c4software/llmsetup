@@ -32,7 +32,7 @@ sur les cinq modèles mesurés.
   24 % de décode agentique (88,6 contre 71,6) ; Qwen4 Q4 ne bouge pas. Noyau ou
   redémarrage, non départagés.
 - **Poids Qwen4** (#2662) : premier fichier de Q4 et de Q8 remplacé (révision
-  `b068eecc`). Comparés aux anciens le soir même : pas d'écart démontré
+  `b068eecc`). Comparés aux anciens le soir même : même qualité sur nos tâches
   (« Anciens et nouveaux poids Qwen4 », ci-dessous).
 - **Cache disque** des sept LLM vidé (#2541 : état abîmé accepté depuis la
   0.36.0). Aucun `capture_refused` ni avertissement pendant les bancs.
@@ -73,38 +73,42 @@ l'ancien noyau pour les autres.
   0,1 s, modèles chargés). Mémoire annoncée juste à 82 Mio près, aucun
   avertissement ; 9 Gio disponibles avec les trois chargés.
 
-## Anciens et nouveaux poids Qwen4 : pas d'écart démontré, l'ancien Q8 devant en revue (31/12/2026)
+## Anciens et nouveaux poids Qwen4 : même qualité sur nos tâches (31/12/2026)
 
-Les nouveaux poids (`b068eecc`) ne font pas échouer de tâche. En revue, le
-nouveau Q4 fait un peu mieux que l'ancien (`400b9113`) et le nouveau Q8 un peu
-moins bien : trois essais ne suffisent pas à trancher, dans un sens ni dans
-l'autre.
+Les nouveaux poids (`b068eecc`) valent les anciens (`400b9113`) sur nos tâches :
+aucune correction ratée, et en revue le Q8 fait 3,7 sur 6 avec les deux jeux,
+sur neuf essais chacun. Nouveaux poids gardés.
 
 | | Q4 nouveau | Q4 ancien | Q8 nouveau | Q8 ancien |
 |---|---|---|---|---|
 | Corrections réussies (1 essai) | 5/5 | 5/5 | 5/5 | 5/5 |
 | Corrections, temps cumulé | 414 s | 306 s | 318 s | 438 s |
-| Revue, défauts connus sur 6 | 5 ; 3,5 ; 3,5 | 3,5 ; 4,5 ; 2 | 4,5 ; 3 ; 3,5 | 5 ; 4,5 ; 5 |
-| Revue, moyenne | 4,0 | 3,3 | 3,7 | 4,8 |
-| Revue, vrais constats hors grille | 14 | 19 | 22 | 18 |
-| Revue, constats faux | 3 | 1 | 2 | 3 |
-| Revue, temps médian | 207 s | 206 s | 265 s | 286 s |
+| Revue, série 1, défauts connus sur 6 | 5 ; 3,5 ; 3,5 | 3,5 ; 4,5 ; 2 | 4,5 ; 3 ; 3,5 | 5 ; 4,5 ; 5 |
+| Revue, série 2 | | | 4 ; 2 ; 4 ; 4,5 ; 3 ; 5 | 3,5 ; 3 ; 2 ; 3,5 ; 4 ; 3 |
+| Revue, moyenne série 1 puis série 2 | 4,0 | 3,3 | 3,7 puis 3,8 | 4,8 puis 3,2 |
+| **Revue, moyenne** | **4,0** | **3,3** | **3,7** | **3,7** |
+| Revue, vrais constats hors grille | 14 | 19 | 64 | 41 |
+| Revue, constats faux | 3 | 1 | 4 | 13 |
+| Revue, temps médian | 207 s | 206 s | 273 s | 265 s |
 
-- **Q8** : l'ancien est devant, avec des notes qui se touchent (4,5 des deux
-  côtés). Un tirage au hasard donne un écart au moins aussi grand 4 fois sur
-  20 : indice, pas preuve. L'amont annonce l'inverse (#2662, KL moyen 0,01031
-  contre 0,01258).
+- **Q8** : l'avance de l'ancien dans la série 1 (4,8 contre 3,7) était du
+  hasard ; la série 2, lancée pour la vérifier, s'inverse. Le nouveau fait moins
+  de constats faux et plus de vrais hors grille : bon signe, compté par agy seul
+  et non prévu au départ, donc pas une conclusion.
+- **Dispersion** : 2 à 5 pour un même modèle. Trois revues ne suffisent pas à
+  départager deux modèles proches ; les classements à trois essais des
+  13 et 25/12 sont à lire avec cette réserve.
 - **Protocole** : `enquetes/qualite.sh` en 0.46.0, thinking medium (high pour
-  Qwen4), ordre alterné, 15:57 à 17:23,
-  `resultats/qualite/2026-12-31-155743` (corrections) et
-  `2026-12-31-163048` (revues). Anciens poids servis depuis une copie du dépôt
-  avec deux modèles de plus ; seul le fichier 00001 change entre deux
-  versions (contrôlé dans `gufo.log`).
-- **Notation** : à l'aveugle, par Claude et par agy séparément, identiques sur
-  les 72 cases de la grille. Point 6 compté 0,5 quand seule la liste « Le
-  client choisit » est relevée : moyennes à ne pas comparer au dixième avec
-  celles du 13/12. Constats hors grille et faux comptés par agy seul.
-- **Limites** : un seul commit relu, trois essais par version ; les
+  Qwen4), ordre alterné ; `resultats/qualite/2026-12-31-155743` (corrections),
+  `2026-12-31-163048` (série 1) et `2026-12-31-173851` (série 2). Anciens poids
+  servis depuis une copie du dépôt avec deux modèles de plus ; seul le fichier
+  00001 change entre deux versions (contrôlé dans `gufo.log`).
+- **Notation** : à l'aveugle, par Claude et par agy séparément. Série 1
+  identique ; série 2 identique à un demi-point près, après correction de deux
+  revues interverties par agy (vérifié dans leur texte). Notes de Claude dans le
+  tableau. Point 6 compté 0,5 quand seule la liste « Le client choisit » est
+  relevée : moyennes à ne pas comparer au dixième avec celles du 13/12.
+- **Limites** : un seul commit relu, Q4 à trois essais seulement ; les
   corrections, toutes réussies depuis le début, ne départagent rien.
 
 ## NemoChonk par codex, réflexion conservée : revues menées à terme, toujours deux fois plus d'appels que Qwen4 (31/12/2026)
