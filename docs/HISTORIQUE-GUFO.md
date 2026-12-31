@@ -45,8 +45,22 @@ détourner un assistant ? », cinq avec, sept sans dont des pièges).
 - Chargement : 34,5 s la première fois, 7,8 s fichiers déjà en mémoire. Il décharge
   le LLM en place (groupe « gros »), à recharger ensuite.
 
+Vitesse selon le nombre de questions oui / non, état toujours nouveau (court :
+une phrase ; long : environ 3 900 tokens), médiane de sept requêtes, en ms :
+
+| Modèle | court, 1 / 3 / 10 questions | long, 1 / 3 / 10 questions |
+|---|---|---|
+| Clef-2 Q4 | 118 / 163 / 330 | 1 191 / 1 261 / 1 464 |
+| Qwen4 Q4 | 163 / 213 / 420 | 1 051 / 1 134 / 1 371 |
+| Flash-Next | 284 / 521 / 1 060 | 2 048 / 2 298 / 2 820 |
+
+Clef-2 n'écrit rien : il devance nettement Flash-Next (x1,7 à x3,2). Face à Qwen4
+Q4, il gagne 21 à 28 % du temps sur un état court et en perd 7 à 13 % sur un état
+long, où la lecture domine. Ces durées ne se comparent pas à la colonne « médiane »
+plus haut (autres requêtes, autre texte autour de l'état).
+
 Limites : petit jeu, écrit par nous, une formulation par question ; un écart de
-deux cas n'est pas significatif. Images et questions multiples non mesurées.
+deux cas n'est pas significatif. Images non mesurées.
 
 ## Release v0.46.0 (31/12/2026) : décode en hausse, poids Qwen4 v3.5, noyau 7.3.11
 
