@@ -124,6 +124,9 @@ data URL) et rend des probabilités pour des questions typées, `noul` (vrai ou
 faux), `choice` (une option) ou `score` (une échelle). État, questions et
 images tiennent dans 16 384 tokens ; un état trop long est coupé **sans
 erreur**, des questions trop longues sont refusées (400).
+Sur nos 40 décisions en français, il ne fait pas mieux que Qwen4 ou Flash-Next en
+JSON imposé (33/40 contre 35 et 38) ; il apporte une probabilité par option
+(`docs/HISTORIQUE-GUFO.md`).
 
 ```bash
 curl -sS http://localhost:8009/v1/systemone -H 'Content-Type: application/json' -d '{

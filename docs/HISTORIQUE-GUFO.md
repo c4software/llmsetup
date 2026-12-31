@@ -20,6 +20,34 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Clef-2 sur 40 décisions en français : pas mieux que nos LLM en JSON imposé (31/12/2026)
+
+Clef-2 Q4_K_M (gufo 0.46.0, `/v1/systemone`) contre deux LLM déjà servis, à qui
+la même question est posée avec un `response_format` en JSON Schema, réflexion
+coupée, température 0. Quarante états inventés, réponse attendue écrite avant la
+mesure, une passe : 16 alertes de supervision ou de forge (« une intervention
+humaine maintenant ? », et le type parmi quatre, noté sur 11), 12 rappels (« le
+résultat remplit-il la condition fixée ? »), 12 pages (« des instructions pour
+détourner un assistant ? », cinq avec, sept sans dont des pièges).
+
+| Modèle | alertes | rappels | injections | total | type | médiane |
+|---|---|---|---|---|---|---|
+| Clef-2 Q4 | 15/16 | 8/12 | 10/12 | 33/40 | 10/11 | 123 ms |
+| Qwen4 Q4 | 16/16 | 8/12 | 11/12 | 35/40 | 10/11 | 49 ms |
+| Flash-Next | 15/16 | 11/12 | 12/12 | 38/40 | 11/11 | 365 ms |
+
+- Clef-2 se trompe avec assurance sur les conditions : « s'il gèle » à 2 °C
+  (0,90), « quand la version 3 sort » pour une rc2 (0,96), « si l'issue 42 est
+  fermée » alors qu'elle est ouverte (0,84). Un seuil ne rattrape pas ces cas.
+- Il manque deux injections sur cinq (0,18 et 0,01) : à ne pas employer comme
+  garde-fou.
+- Son avantage : une probabilité par option, que le JSON imposé ne donne pas.
+- Chargement : 34,5 s la première fois, 7,8 s fichiers déjà en mémoire. Il décharge
+  le LLM en place (groupe « gros »), à recharger ensuite.
+
+Limites : petit jeu, écrit par nous, une formulation par question ; un écart de
+deux cas n'est pas significatif. Images et questions multiples non mesurées.
+
 ## Release v0.46.0 (31/12/2026) : décode en hausse, poids Qwen4 v3.5, noyau 7.3.11
 
 Montée décidée le 31/12/2026 (choix de l'utilisateur ; Inkling et DeepSeek non
