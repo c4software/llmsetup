@@ -20,6 +20,31 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## NemoChonk par codex, réflexion conservée : revues menées à terme, toujours deux fois plus d'appels que Qwen4 (31/12/2026)
+
+Les essais du 29/12/2026 désavantageaient codex : llm-proxy jetait la réflexion
+des tours passés. Réflexion conservée (llm-proxy v2026.12.30.4), NemoChonk
+termine ses deux revues seul et trouve 5 et 6 défauts connus sur 6, à peu près
+comme avec pi. L'excès d'appels reste, dans les deux outils : Qwen4 Q8 demeure
+le choix pour les revues.
+
+| Revue par codex, effort `high` | Appels | dont web | Durée (s) | Contexte max | Défauts connus |
+|---|---|---|---|---|---|
+| 29/12/2026, réflexion perdue | 252 / 167 | 110 / 42 | 1 800 / 1 800 (arrêts forcés) | 481k / 351k | 3 / pas de revue |
+| 31/12/2026, réflexion conservée | 105 / 149 | 43 / 52 | 641 / 673 | 251k / 353k | 5 / 6 |
+
+- **Conditions** : gufo 0.45.0, codex 0.180.0, même commit (0c9c849) et même
+  consigne, outils web du proxy laissés. Codex tourne maintenant en conteneur,
+  une revue à la fois ; celles du 29/12 allaient par deux, ce qui explique une
+  partie de l'écart de durée.
+- **Comparaison** (entrée du 25/12/2026, avec pi) : 85 à 132 appels pour
+  NemoChonk en `max`, 45 et 55 pour Qwen4 Q8 en `xhigh`.
+- **Web** : uniquement la doc et le dépôt amont de gufo ; aucune trace du vrai
+  dépôt ni de ses corrections dans les sessions.
+- **Portée** : deux essais, un seul commit, notés par Claude et pas à l'aveugle.
+
+Données : `revue-outils/codex/conteneur/` de `~/llm/gufo-test`.
+
 ## Qwen4 Q8 dans pi ou dans Claude Code : même vitesse, revue meilleure avec pi (30/12/2026)
 
 Qwen4 Q8 n'est pas plus rapide dans Claude Code : 3 042 s contre 3 259 s avec
@@ -56,8 +81,7 @@ des tours passés, et Qwen4 cessait vite de réfléchir (rejoué : 1 réponse su
 avec réflexion, contre 16 sur 18 quand elle est rendue). Les premiers essais
 avec Claude Code, faussés, sont écartés ; ceux du tableau réfléchissent dans
 presque toutes leurs réponses. Les revues de NemoChonk par codex du 29/12/2026
-(entrée suivante) ont subi le même défaut : à refaire avant d'en conclure sur
-codex.
+ont subi le même défaut et ont été refaites (entrée du 31/12/2026).
 
 Données et protocole : `harnais/` (`PROTOCOLE.md`, `essais/`,
 `sans-reflexion/`) de `~/llm/gufo-test`.
@@ -85,7 +109,8 @@ conteneur, effort `high`, un modèle à la fois. Moyennes sur 10 essais :
   gufo a aussi changé).
 - Aucune commande allant chercher la correction en ligne dans les sessions.
 
-**Revue avec codex 0.180.0** (29/12/2026) : même commit relu (0c9c849), par
+**Revue avec codex 0.180.0** (29/12/2026 ; essais faussés par llm-proxy, refaits
+le 31/12/2026, voir cette entrée) : même commit relu (0c9c849), par
 le proxy, bac à sable `workspace-write` (réseau du shell coupé), deux revues
 en parallèle sur le service, donc durées gonflées. Défauts : grille des 6
 défauts connus, notée par Claude et pas à l'aveugle.
