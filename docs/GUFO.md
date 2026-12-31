@@ -76,9 +76,9 @@ sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 | Ticket | Sujet | État |
 |---|---|---|
 
-Aucun ticket suivi en ce moment. Reste à faire : comparer les anciens et les nouveaux poids
-de Qwen4 (Q4 et Q8) sur nos tâches (`bench/enquetes/qualite.sh`) ; les anciens
-premiers fichiers sont gardés jusque-là dans
+Aucun ticket suivi en ce moment. À trancher : le Q8 de Qwen4, dont les anciens
+poids font mieux en revue sur trois essais, sans que l'écart soit démontré
+(journal du 31/12/2026). Anciens fichiers de Q4 et de Q8 gardés jusque-là dans
 `~/models/gufo/qwen4-anciens-poids-400b9113` de `silentchuck` (65 Go).
 
 ### Checklist de montée de version
