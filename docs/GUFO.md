@@ -76,9 +76,7 @@ sortent (leur bilan reste dans `docs/HISTORIQUE-GUFO.md`).
 | Ticket | Sujet | État |
 |---|---|---|
 
-Aucun ticket suivi en ce moment. Anciens poids de Qwen4 (Q4 et Q8), sans avantage
-mesuré sur les nouveaux, encore dans
-`~/models/gufo/qwen4-anciens-poids-400b9113` de `silentchuck` (65 Go).
+Aucun ticket suivi en ce moment.
 
 ### Checklist de montée de version
 
