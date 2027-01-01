@@ -44,7 +44,7 @@ sont pas posées.
 |---|---|---|---|
 | `--context` | `262144` (27B, Flash-Next, DeepSeek V4.1) ; `524288` (Inkling, Qwen4, NemoChonk) | contexte natif | nous (explicite pour rester aligné sur `capabilities.context`) |
 | `--sessions` | `2` (27B, Inkling, Qwen4, NemoChonk), `3` (Flash-Next), `1` (DeepSeek V4.1) | `1` | 2 évite l'éviction par les requêtes annexes ; 3 pour les sous-agents sur Flash-Next ; 1 sur DeepSeek pour maximiser son cache d'experts |
-| `--think` | `off` | `xhigh` (Qwen) / `high` (DeepSeek, NemoChonk) | nous (équivalent nothink, activable par requête côté client ; NemoChonk ne coupe jamais la réflexion, `off` vaut `low`) |
+| `--think`, `--reasoning-effort` | `off` ; `on` et `medium` (27B) | `xhigh` (Qwen) / `high` (DeepSeek, NemoChonk) | nous (équivalent nothink, activable par requête côté client ; 27B en `medium` car sans réflexion il peut boucler en agentique, désactivable par requête ; NemoChonk ne coupe jamais la réflexion, `off` vaut `low`) |
 | `--reasoning-budget` | `32768` (Qwen, NemoChonk), `512` (Inkling), non posé (DeepSeek V4.1) | `-1` (illimité) | nous (borne les requêtes qui activent la réflexion ; `512` car Inkling réfléchit même en `--think off`) |
 | `--cache-disk` | activé, 16 Gio par modèle (dossier dédié sous `GUFO_CACHE`) | désactivé | nous (survit aux bascules et redémarrages ; dossiers créés par `rt_gufo_avant_demarrage`) |
 | `--lora` | LoRA omp-v3 (`omp-qwen4-35b-a3b` seul), échelle 1 | aucune | nous (réflexion bien plus courte sous omp, décode -13 %) |

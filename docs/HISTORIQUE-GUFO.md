@@ -20,6 +20,29 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## 27B avec réflexion `medium` par défaut (01/01/2027)
+
+Décision de l'utilisateur, prise après des boucles vues sous pi 1.12.0 (gufo 0.46.0, tâches de
+`bench/enquetes/qualite.sh`). Le 27B passe de `--think off` à
+`--think on --reasoning-effort medium`, budget de 32 768 tokens gardé ; les autres
+modèles restent en `off`.
+
+| 27B, sans LoRA | Sans réflexion (1 essai) | Réflexion `medium` (2 essais) |
+|---|---|---|
+| `restart` | arrêté à 20 min, même commande 418 fois | réussi, 280 et 250 s |
+| `degenerescence` | même commande au moins 74 fois, arrêté à la main | réussi, 308 et 290 s |
+| `stop-sans-env`, `models-max` | réussis, 81 et 120 s | non essayés |
+
+- Dans `degenerescence`, la commande répétée réussit et rend chaque fois le même
+  résultat : le modèle n'en tient pas compte. Aucune répétition avec réflexion.
+- Un client qui coupe la réflexion dans sa requête (`enable_thinking: false`)
+  garde l'ancien comportement : c'est le cas de `bench/mesure.py`. La boucle
+  agentique (`bench/agentic.sh`) ne demande rien sans `PI_THINKING` : ses séries du
+  27B se font désormais avec réflexion, non comparables aux précédentes.
+
+Limites : peu d'essais, deux tâches. Résultats dans
+`GUFO_DATA/resultats/qualite/2027-01-01-133607/` et `2027-01-01-140959/`.
+
 ## LoRA pour agents de code (01/01/2027) : omp-v3 retenue pour Qwen4 sous omp, pi-adapted écartée
 
 Deux LoRA publiées sur Hugging Face, essayées avec et sans sur le banc de tâches

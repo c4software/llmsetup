@@ -16,11 +16,12 @@ globalTTL: 0
 macros:
   "gufo": >-
     gufo serve llm --host 127.0.0.1 --port ${PORT}
-  # Raisonnement coupé par défaut ; budget 32k si activé par le client.
+  # Raisonnement coupé par défaut (sauf le 27B) ; budget 32k si activé par le client.
   "qwen": >-
     --think off --reasoning-budget 32768
 
 models:
+  # Raisonnement medium par défaut : sans lui, le 27B peut répéter sans fin la même commande en agentique.
   "qwen3.8-27b":
     name: "Qwen3.8-27B (gufo, DFlash 2)"
     cmd: >-
@@ -30,7 +31,7 @@ models:
       --speculative dflash2
       --dflash-model ${env.MODELS_BASE}/gufo/models/qwen27-q4/Qwen3.8-27B-DFlash2-Q4_K_M.gguf
       --mmproj ${env.MODELS_BASE}/gufo/models/qwen27-q4/mmproj-BF16.gguf
-      ${qwen}
+      --think on --reasoning-effort medium --reasoning-budget 32768
     checkEndpoint: /health
     capabilities:
       context: 262144
