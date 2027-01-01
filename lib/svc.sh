@@ -69,6 +69,15 @@ _svc_compose() {
   _svc_compose_de "$RT" "$@"
 }
 
+# _svc_compose_lisible <runtime> - compose peut-il lire le projet de ce runtime ?
+# Non sans .env, ni avec un .env plus ancien que le compose versionné : une
+# variable obligatoire ajoutée depuis (git pull) y manque jusqu'au prochain
+# --start, et compose refuse alors TOUTE commande, stop et logs compris.
+_svc_compose_lisible() {
+  [[ -f "${RT_ENV_FILE[$1]}" ]] || return 1
+  _svc_compose_de "$1" config -q >/dev/null 2>&1
+}
+
 # _svc_installed - le service est-il montable ici ? Prérequis du runtime
 # réunis : le .env lui-même n'a pas à exister, il se régénère. Remplace le
 # `systemctl --user is-enabled` des mesures.
@@ -183,14 +192,14 @@ _svc_regen_env() {
 # supprimé : `docker compose ps -a` garde la trace du dernier code de sortie,
 # et _svc_start le recrée de toute façon. Un conteneur arrêté ne tient plus le
 # port et ne repart pas au démarrage de la machine (restart: unless-stopped).
-# Sans .env (machine jamais démarrée sur ce format, ou fichier retiré), compose
-# ne peut pas lire son projet : le conteneur, lui, existe et porte son nom ;
+# Quand compose ne peut pas lire son projet (_svc_compose_lisible : .env absent
+# ou incomplet), le conteneur, lui, existe et porte son nom ;
 # `docker stop` fait alors la même chose. C'est ce qui rend --restart possible
-# au premier passage, au lieu de sauter l'arrêt propre.
+# au premier passage, et --stop ou une bascule après un git pull.
 _svc_stop_de() {
   local n="$1" timeout="${2:-${RT_DELAI_ARRET[$1]:-10}}"
   _svc_actif_de "$n" || return 0
-  if [[ -f "${RT_ENV_FILE[$n]}" ]]; then
+  if _svc_compose_lisible "$n"; then
     _svc_compose_de "$n" stop -t "$timeout" || return 1
   else
     docker stop -t "$timeout" "${RT_CONTENEUR[$n]}" >/dev/null || return 1
@@ -253,9 +262,15 @@ _svc_restart() {
 }
 
 # _svc_logs [args...] - --no-color : les journaux sont lus dans un fichier ou
-# dans un tube aussi souvent qu'à l'écran.
+# dans un tube aussi souvent qu'à l'écran. Compose illisible : `docker logs` sur
+# le nom du conteneur, qui prend les mêmes options (--follow, --tail N).
 _svc_logs() {
-  _svc_compose logs --no-color "$@"
+  if _svc_compose_lisible "$RT"; then
+    _svc_compose logs --no-color "$@"
+  else
+    command -v docker >/dev/null 2>&1 || { warn "docker introuvable."; return 1; }
+    docker logs "$@" "${RT_CONTENEUR[$RT]}" 2>&1
+  fi
 }
 
 # =============================================================================

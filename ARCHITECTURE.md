@@ -57,7 +57,8 @@ fonction lui serait local.
   remplacé seulement si le contenu diffère), `_svc_wait_ready` (boucle
   `/health`, sortie anticipée si le conteneur est `exited`/`dead` avec son
   code de sortie, ou s'il redémarre en boucle), `_svc_stop` / `_svc_stop_de`
-  (`compose stop`, ou `docker stop` sur le nom sans `.env`),
+  (`compose stop`, ou `docker stop` sur le nom quand `_svc_compose_lisible` dit
+  que compose ne peut pas lire son projet : `.env` absent ou incomplet),
   `_svc_arreter_autres` (exclusivité), `_svc_start`, `_svc_restart`,
   `_svc_logs`, et les commandes `cmd_start`, `cmd_stop`, `cmd_restart`,
   `cmd_status`, `cmd_logs`, `cmd_en_marche`, `cmd_runtime`.
@@ -79,7 +80,7 @@ fonction lui serait local.
 | `--runtime <nom> [args]` | nom connu ? → `check` **avant tout** → `runtime.conf` → démarrage ; sur échec : nouveau arrêté, `runtime.conf` remis, ancien relancé s'il tournait |
 | `--setup [args]` | `setup` |
 | `--status` | `compose ps -a`, `/health`, `etat` ; ou « c'est tel autre runtime qui tient le port » |
-| `--logs [-f] [--tail N]` | `compose logs --no-color` |
+| `--logs [-f] [--tail N]` | `compose logs --no-color`, ou `docker logs` si compose est illisible |
 | `--en-marche` | code de retour seul, pour les scripts (les bancs savent ainsi s'il y avait quelque chose à relancer) |
 | autre `--xxx` | dans `RT_COMMANDES` du runtime visé : `commande` ; dans celles d'un autre : refus qui le nomme ; sinon : commande inconnue |
 

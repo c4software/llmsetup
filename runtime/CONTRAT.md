@@ -144,10 +144,10 @@ reprendre ce qui servait, pas retomber sur un défaut.
 | Commande | Déroulé (`lib/svc.sh`) |
 |---|---|
 | `--start [args]` | `check` ; `avant_demarrage` ; `.env` régénéré par `env` ; arrêt de tout autre runtime en marche ; `docker compose up -d --force-recreate --remove-orphans` ; attente de `/health` avec sortie anticipée si le conteneur est sorti ; `pret` |
-| `--stop` | `docker compose stop -t <RT_DELAI_ARRET>` : conteneur arrêté, pas supprimé |
+| `--stop` | `docker compose stop -t <RT_DELAI_ARRET>`, ou `docker stop` si le `.env` est absent ou incomplet : conteneur arrêté, pas supprimé |
 | `--restart [args]` | `--stop` puis `--start`. **Jamais `docker compose restart`**, qui garderait l'ancienne image, l'ancienne commande et l'ancien `.env` |
 | `--status` | runtime actif, `docker compose ps -a`, `/health`, puis `etat` |
-| `--logs [-f] [--tail N]` | `docker compose logs --no-color` |
+| `--logs [-f] [--tail N]` | `docker compose logs --no-color`, ou `docker logs` si le `.env` est absent ou incomplet |
 | `--runtime <nom> [args]` | `check` du nouveau **avant de toucher à quoi que ce soit** ; `runtime.conf` écrit ; démarrage ; en cas d'échec, `runtime.conf` remis et l'ancien runtime relancé |
 | `--setup [args]` | `setup` |
 | `--<sous-commande>` | `commande`, si elle est dans `RT_COMMANDES` du runtime visé ; refusée en le nommant si elle appartient à un autre |

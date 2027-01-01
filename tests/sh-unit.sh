@@ -36,7 +36,8 @@ mkdir -p "$TMP/bin" "$TMP/home" "$TMP/etat"
 # Faux docker. Journalise chaque appel, et tient l'état des conteneurs dans
 # etat/<conteneur>.running : `compose up` met en marche le conteneur nommé par
 # la ligne CONTENEUR= du --env-file, `compose stop` et `docker stop` l'arrêtent.
-# etat/up-echec (un nom de conteneur) fait échouer son `up`.
+# etat/up-echec (un nom de conteneur) fait échouer son `up` ; etat/env-incomplet
+# (idem) fait échouer toute commande compose, comme une variable obligatoire manquante.
 cat > "$TMP/bin/docker" <<EOF
 #!/usr/bin/env bash
 E="$TMP/etat"
@@ -61,8 +62,12 @@ case "$1" in
     esac
     exit 0 ;;
   stop) echo false > "$E/${@: -1}.running"; exit 0 ;;
+  logs) exit 0 ;;
   compose)
     c="$(conteneur_du_env "$@")"
+    if [[ -n "$c" && "$(cat "$E/env-incomplet" 2>/dev/null)" == "$c" ]]; then
+      echo "required variable X is missing a value" >&2; exit 1
+    fi
     case " $* " in
       *" up "*)
         [[ "$(cat "$E/up-echec" 2>/dev/null)" == "$c" ]] && exit 1
@@ -419,6 +424,31 @@ else
   fail "--stop sans .env : $(cat "$TMP/etat/docker.log")"
 fi
 mv "$TMP/home/deux/.env.garde" "$TMP/home/deux/.env"
+
+# .env plus ancien que le compose (variable obligatoire ajoutée par un git
+# pull) : compose refuse tout. --stop, --logs et l'arrêt de l'autre runtime à la
+# bascule passent par le nom du conteneur.
+_llm LLM_RUNTIME=deux -- --start >/dev/null
+echo c-deux > "$TMP/etat/env-incomplet"; _raz
+if _llm LLM_RUNTIME=deux -- --logs --tail 5 >/dev/null && grep -qx 'logs --tail 5 c-deux' "$TMP/etat/docker.log"; then
+  ok "--logs avec un .env incomplet : docker logs sur le nom du conteneur, --tail transmis"
+else
+  fail "--logs avec un .env incomplet : $(cat "$TMP/etat/docker.log")"
+fi
+if _llm LLM_RUNTIME=deux -- --stop >/dev/null && grep -qx 'stop -t 7 c-deux' "$TMP/etat/docker.log" && [[ "$(_marche deux)" == false ]]; then
+  ok "--stop avec un .env incomplet : docker stop sur le nom du conteneur"
+else
+  fail "--stop avec un .env incomplet : $(cat "$TMP/etat/docker.log")"
+fi
+echo true > "$TMP/etat/c-deux.running"; _raz
+if _llm LLM_RUNTIME=un -- --start >/dev/null && grep -qx 'stop -t 7 c-deux' "$TMP/etat/docker.log" \
+   && [[ "$(_marche deux)" == false && "$(_marche un)" == true ]]; then
+  ok "démarrage d'un autre runtime : celui qui tient le port s'arrête même avec un .env incomplet"
+else
+  fail "exclusivité avec un .env incomplet : un=$(_marche un) deux=$(_marche deux) : $(cat "$TMP/etat/docker.log")"
+fi
+_llm LLM_RUNTIME=un -- --stop >/dev/null
+rm -f "$TMP/etat/env-incomplet"
 
 # (f) Attente de /health : le conteneur est sorti, il ne répondra jamais. La
 #     boucle rend la main tout de suite en donnant le code de sortie, sans
