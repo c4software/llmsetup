@@ -21,6 +21,51 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Qwen4 deux à trois fois plus lent sous pi 1.12 : pi nomme le modèle (01/01/2027)
+
+Depuis sa version 1.9.1, pi ajoute à la consigne système une section `model` : « You are
+powered by the model qwen4-35b-a3b (provider: local). » Cette seule phrase fait
+réfléchir Qwen4 à chaque tour. Qwen4 Q4 sans LoRA, cinq corrections, 2 sessions,
+gufo 0.46.0 sauf la première ligne (0.42.0) :
+
+| pi | Modèle nommé | Profil | Niveau | Passages | Temps par passage | Tokens, dont réflexion |
+|---|---|---|---|---|---|---|
+| 0.87 | non | d'origine | `medium` | 3 | 282 / 333 / 388 s | 26 554, dont 12 758 |
+| 0.87 | non | d'origine | `medium` | 1 | 414 s | 45 137, dont 24 356 |
+| 0.87 | non | d'origine | `high` | 1 | 339 s | 29 420, dont 16 249 |
+| 1.12.0, section retirée | **non** | réel | `high` | 1 | **310 s** | 25 836, dont 14 333 |
+| 1.12.0 | oui | d'origine | `high` | 3 | 736 / 777 / 976 s | 88 836, dont 67 698 |
+| 1.12.0 | oui | réel | `high` | 4 | 798 / 916 / 941 / 1 007 s | 97 852, dont 75 550 |
+
+- **Cause établie** : même pi, même profil, même niveau, la section en moins suffit à
+  revenir aux temps de pi 0.87. Ni le profil ni le niveau n'expliquent l'écart.
+- **Mécanisme** : Qwen4 saute la réflexion sur 41 % de ses tours sans son nom (31 sur 75
+  et 28 sur 70), jamais avec (0 sur 85).
+- **Voulu par pi** ([pi#12969](https://github.com/earendil-works/pi/pull/12969)) : les
+  auteurs mesurent 48 % d'appels sans réflexion contre 10 % avec le nom, et un faux nom
+  n'y change rien. Réussite de Qwen4 42,9 contre 54,5 % sur une partie de Polyglot, écart
+  non significatif de leur propre aveu. Trois utilisateurs y demandent un réglage ; il n'y
+  en a pas, une extension peut retirer la section des requêtes.
+- **Rien de changé chez nous** : les cinq corrections réussissent dans les deux cas, mais
+  elles sont faciles, et les revues sans le nom n'ont pas été mesurées à conditions
+  égales. Flash-Next n'est pas touché (454 à 610 s sous 0.87 en gufo 0.42.0, 412 à
+  462 s sous 1.12.0).
+- **Erreur corrigée** : les campagnes du 29 et du 31/12/2026 (avant 20 h) étaient notées
+  pi 1.11.0 ou 1.12.0 ; leurs conversations montrent pi 0.87, celui de `bench-agentic`.
+- Le profil d'origine plafonne la sortie à 8 192 tokens : une réponse coupée, 14
+  corrections réussies sur 15.
+
+Résultats dans `GUFO_DATA/resultats/qualite/` : `2027-01-01-182848`, `-194357`, `-200317`,
+`-201151`.
+
+## LoRA pi-adapted pour NemoChonk, servie à part (01/01/2027)
+
+`nemochonk-nano-95b-a7b-lora` : mêmes poids et réglages que `nemochonk-nano-95b-a7b`, plus
+pi-adapted. Décision de l'utilisateur, pour l'excès d'appels d'outils en revue. Trois revues
+sous pi 1.11.0 en `high` : 93 appels en moyenne contre 106 sans LoRA, 549 contre 703 s,
+défauts trouvés 4, 5 et 6 sur 6 contre 6, 5 et 5. L'excès baisse sans disparaître. Détail
+dans [`HISTORIQUE-LORA-GUFO.md`](HISTORIQUE-LORA-GUFO.md).
+
 ## LoRA pour le 27B sous pi (01/01/2027) : think-pi-adapted servie, pi-adapted écartée
 
 Deux LoRA de harness-hub (319 Mo chacune), mêmes tâches que les entrées suivantes, pi
@@ -71,11 +116,8 @@ Suite de l'entrée « LoRA pour agents de code », mêmes tâches, pi 1.12.0, gu
   à égalité avec omp-v3 sur les corrections, revues plus courtes et moins
   fouillées, comme sur Flash-Next.
 - **Qwen4 seul n'est pas sobre ici** : 885 s par passage de cinq corrections, contre
-  414 s la veille avec les mêmes versions (`2026-12-31-155743`, un passage, niveau
-  `medium`) et 334 s le 13/12/2026. Le profil pi diffère : ces essais envoient le
-  niveau dans `chat_template_kwargs`, comme pi branché sur llm-proxy, l'ancien banc
-  dans `reasoning_effort`, avec 8 192 tokens de sortie au plus au lieu de 65 536.
-  Cause non isolée. Le gain de la LoRA vaut donc pour ce profil seulement.
+  414 s la veille sous pi 0.87 : voir l'entrée « Qwen4 deux à trois fois plus
+  lent sous pi 1.12 ». Le gain de la LoRA est mesuré sous pi 1.12.0.
 
 Limites : trois revues par version, sur un seul commit, notées à l'aveugle par un
 agent Claude ; corrections trop faciles pour départager la réussite. Résultats
@@ -354,7 +396,7 @@ plus que pi, omp ou opencode (entrée du 25/12/2026). Usage retenu : Qwen4 Q8
 pour les revues ; NemoChonk quand la tâche a un critère d'arrêt vérifiable.
 
 **Correction de bugs** (29 au 30/12/2026) : les cinq tâches de
-`enquetes/qualite.sh`, deux essais chacune, gufo 0.45.0, pi 1.11.0 en
+`enquetes/qualite.sh`, deux essais chacune, gufo 0.45.0, pi 0.87 en
 conteneur, effort `high`, un modèle à la fois. Moyennes sur 10 essais :
 
 | Modèle | Réussis | Durée (s) | Appels d'outils | Tokens générés | Lignes changées |

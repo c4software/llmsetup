@@ -7,16 +7,18 @@ campagne dans [`HISTORIQUE-GUFO.md`](HISTORIQUE-GUFO.md). Restent sur la machine
 conversations complètes, code produit, texte des revues, journaux de gufo.
 
 **Réutiliser une référence** : seulement à version de gufo, outil (pi ou omp),
-**profil pi**, niveau de réflexion, poids et nombre de sessions identiques. Le profil
-compte beaucoup : Qwen4 Q4 fait ses cinq corrections en 414 s par passage le 31/12/2026
-et en 885 s le 01/01/2027, mêmes gufo et pi, niveaux `medium` et `high` que gufo est
-censé confondre. Cause exacte non isolée.
+profil pi, niveau de réflexion, poids et nombre de sessions identiques. La **version de
+pi** compte beaucoup : Qwen4 Q4 fait ses cinq corrections en 282 à 414 s par passage sous
+pi 0.87 et en 736 à 1 007 s sous pi 1.12.0, profil d'origine ou réel, parce que pi nomme
+désormais le modèle dans sa consigne. Détail dans l'historique, « Qwen4 deux à trois
+fois plus lent sous pi 1.12 ».
 
 - **Profil d'origine** (`bench-agentic/entrypoint.sh`) : champ `reasoning_effort` de la
   requête, 8 192 tokens de sortie au plus, contexte déclaré de 131 072.
 - **Profil réel** (celui de pi branché sur llm-proxy) : niveau dans
   `chat_template_kwargs`, 65 536 tokens de sortie au plus, contexte du modèle.
-- **Profil adapté** (25/12/2026 et `2026-12-31-192819`) : voir l'historique.
+- **Profil adapté** (25/12/2026, `2026-12-31-192819` et revues de NemoChonk du
+  01/01/2027 au soir) : voir l'historique.
 
 Lecture :
 
@@ -39,7 +41,7 @@ le même nombre d'essais dans la campagne.
 | 2026-12-13-154600 | 0.42.0 | Qwen4 Q4 | pi 0.87 | d'origine | medium | 15/15 | 334 | 26 554 | 3/3 | 271 | 98,2 |
 | 2026-12-13-154600 | 0.42.0 | Qwen4 Q8 | pi 0.87 | d'origine | medium | 15/15 | 471 | 27 256 | 3/3 | 420 | 69,3 |
 | 2026-12-13-154600 | 0.42.0 | Flash-Next | pi 0.87 | d'origine | medium | 14/15 | 513 | 24 577 | 3/3 | 870 | 57,7 |
-| 2026-12-25-095104 | 0.45.0 | NemoChonk | pi 1.11.0 | d'origine | medium | – | – | – | 0/2 | 600 | 67,7 |
+| 2026-12-25-095104 | 0.45.0 | NemoChonk | pi 0.87 | d'origine | medium | – | – | – | 0/2 | 600 | 67,7 |
 | 2026-12-25-102007 | 0.45.0 | NemoChonk | pi 1.11.0 | adapté | max | – | – | – | 3/3 | 904 | 74,3 |
 | 2026-12-25-110839 | 0.45.0 | Qwen4 Q8 | pi 1.11.0 | adapté | max | – | – | – | 2/2 | 702 | 84,5 |
 | 2026-12-25-110839 | 0.45.0 | Flash-Next | pi 1.11.0 | adapté | max | – | – | – | 2/2 | 841 | 62,4 |
@@ -49,20 +51,20 @@ le même nombre d'essais dans la campagne.
 | 2026-12-25-150258 | 0.45.0 | NemoChonk | pi 1.11.0 | adapté | high | – | – | – | 3/3 | 703 | 76,6 |
 | 2026-12-25-170742 | 0.45.0 | NemoChonk | opencode 2.6.7 | adapté | ? | – | – | – | 0/2 | 1 428 | 75,3 |
 | 2026-12-25-180438 | 0.45.0 | NemoChonk | opencode, omp | adapté | ? | – | – | – | 1/2 | 919 | 75,5 |
-| 2026-12-29-235242 | 0.45.0 | NemoChonk | pi 1.11.0 | d'origine | high | 10/10 | 430 | 26 387 | – | – | 85,0 |
-| 2026-12-29-235242 | 0.45.0 | Flash-Next | pi 1.11.0 | d'origine | high | 10/10 | 1 756 | 97 400 | – | – | 64,9 |
-| 2026-12-29-235242 | 0.45.0 | Qwen4 Q8 | pi 1.11.0 | d'origine | high | 10/10 | 393 | 28 078 | – | – | 84,9 |
-| 2026-12-31-155743 | 0.46.0 | Qwen4 Q4 | pi 1.12.0 | d'origine | medium | 5/5 | 414 | 45 137 | – | – | 124,5 |
-| 2026-12-31-155743 | 0.46.0 | Qwen4 Q4, anciens poids | pi 1.12.0 | d'origine | medium | 5/5 | 306 | 26 605 | – | – | 128,0 |
-| 2026-12-31-155743 | 0.46.0 | Qwen4 Q8 | pi 1.12.0 | d'origine | medium | 5/5 | 318 | 24 718 | – | – | 90,6 |
-| 2026-12-31-155743 | 0.46.0 | Qwen4 Q8, anciens poids | pi 1.12.0 | d'origine | medium | 5/5 | 438 | 33 846 | – | – | 93,1 |
-| 2026-12-31-163048 | 0.46.0 | Qwen4 Q4 | pi 1.12.0 | d'origine | medium | – | – | – | 3/3 | 203 | 116,6 |
-| 2026-12-31-163048 | 0.46.0 | Qwen4 Q4, anciens poids | pi 1.12.0 | d'origine | medium | – | – | – | 3/3 | 207 | 118,4 |
-| 2026-12-31-163048 | 0.46.0 | Qwen4 Q8 | pi 1.12.0 | d'origine | medium | – | – | – | 3/3 | 266 | 88,9 |
-| 2026-12-31-163048 | 0.46.0 | Qwen4 Q8, anciens poids | pi 1.12.0 | d'origine | medium | – | – | – | 3/3 | 281 | 89,5 |
-| 2026-12-31-173851 | 0.46.0 | Qwen4 Q8 | pi 1.12.0 | d'origine | medium | – | – | – | 6/6 | 276 | 89,7 |
-| 2026-12-31-173851 | 0.46.0 | Qwen4 Q8, anciens poids | pi 1.12.0 | d'origine | medium | – | – | – | 6/6 | 257 | 88,7 |
-| 2026-12-31-192819 | 0.46.0 | NemoChonk | pi 1.12.0 | adapté | max | – | – | – | 1/1 | 1 203 | 79,8 |
+| 2026-12-29-235242 | 0.45.0 | NemoChonk | pi 0.87 | d'origine | high | 10/10 | 430 | 26 387 | – | – | 85,0 |
+| 2026-12-29-235242 | 0.45.0 | Flash-Next | pi 0.87 | d'origine | high | 10/10 | 1 756 | 97 400 | – | – | 64,9 |
+| 2026-12-29-235242 | 0.45.0 | Qwen4 Q8 | pi 0.87 | d'origine | high | 10/10 | 393 | 28 078 | – | – | 84,9 |
+| 2026-12-31-155743 | 0.46.0 | Qwen4 Q4 | pi 0.87 | d'origine | medium | 5/5 | 414 | 45 137 | – | – | 124,5 |
+| 2026-12-31-155743 | 0.46.0 | Qwen4 Q4, anciens poids | pi 0.87 | d'origine | medium | 5/5 | 306 | 26 605 | – | – | 128,0 |
+| 2026-12-31-155743 | 0.46.0 | Qwen4 Q8 | pi 0.87 | d'origine | medium | 5/5 | 318 | 24 718 | – | – | 90,6 |
+| 2026-12-31-155743 | 0.46.0 | Qwen4 Q8, anciens poids | pi 0.87 | d'origine | medium | 5/5 | 438 | 33 846 | – | – | 93,1 |
+| 2026-12-31-163048 | 0.46.0 | Qwen4 Q4 | pi 0.87 | d'origine | medium | – | – | – | 3/3 | 203 | 116,6 |
+| 2026-12-31-163048 | 0.46.0 | Qwen4 Q4, anciens poids | pi 0.87 | d'origine | medium | – | – | – | 3/3 | 207 | 118,4 |
+| 2026-12-31-163048 | 0.46.0 | Qwen4 Q8 | pi 0.87 | d'origine | medium | – | – | – | 3/3 | 266 | 88,9 |
+| 2026-12-31-163048 | 0.46.0 | Qwen4 Q8, anciens poids | pi 0.87 | d'origine | medium | – | – | – | 3/3 | 281 | 89,5 |
+| 2026-12-31-173851 | 0.46.0 | Qwen4 Q8 | pi 0.87 | d'origine | medium | – | – | – | 6/6 | 276 | 89,7 |
+| 2026-12-31-173851 | 0.46.0 | Qwen4 Q8, anciens poids | pi 0.87 | d'origine | medium | – | – | – | 6/6 | 257 | 88,7 |
+| 2026-12-31-192819 | 0.46.0 | NemoChonk | pi 0.87 | adapté | max | – | – | – | 1/1 | 1 203 | 79,8 |
 | 2026-12-31-231639 | 0.46.0 | Qwen4 Q4 | omp 19.8.14 | réel | ? | 0/1 | – | – | – | – | – |
 | 2026-12-31-231639 | 0.46.0 | Qwen4 Q4 + omp-v3 | omp 19.8.14 | réel | ? | 0/1 | – | – | – | – | – |
 | 2026-12-31-231639 | 0.46.0 | Flash-Next | pi 1.12.0 | réel | medium | 1/1 | – | – | – | – | 69,8 |
@@ -77,7 +79,14 @@ le même nombre d'essais dans la campagne.
 | 2027-01-01-140959 | 0.46.0 | 27B | pi 1.12.0 | réel | medium | 4/4 | – | – | – | – | 30,3 |
 | 2027-01-01-143122 | 0.46.0 | Qwen4 Q4 + pi-adapted | pi 1.12.0 | réel | high | 15/15 | 500 | 45 790 | 3/3 | 195 | 106,6 |
 | 2027-01-01-150918 | 0.46.0 | 27B + pi-adapted | pi 1.12.0 | réel | off | 15/15 | 561 | 12 546 | 2/3 | 381 | 34,0 |
-| 2027-01-01-155921 | 0.46.0 | 27B | pi 1.12.0 | réel | medium | 6/6 | – | – | 0/1 | 1 201 | – |
+| 2027-01-01-155921 | 0.46.0 | 27B | pi 1.12.0 | réel | medium | 9/9 | – | – | 0/3 | 1 200 | 28,7 |
+| 2027-01-01-172802 | 0.46.0 | 27B | pi 1.12.0 | réel | medium | 2/2 | – | – | – | – | 32,1 |
+| 2027-01-01-174936 | 0.46.0 | 27B + think-pi-adapted | pi 1.12.0 | réel | medium | 4/4 | – | – | 2/2 | 647 | 28,8 |
+| 2027-01-01-182848 | 0.46.0 | Qwen4 Q4 | pi 1.12.0 | d'origine | high | 14/15 | 830 | 88 836 | – | – | 123,9 |
+| 2027-01-01-191257 | 0.46.0 | NemoChonk + pi-adapted | pi 1.11.0 | adapté | high | – | – | – | 3/3 | 549 | 83,2 |
+| 2027-01-01-194357 | 0.46.0 | Qwen4 Q4 | pi 1.12.0 | réel | high | 5/5 | 1 007 | 103 316 | – | – | 121,7 |
+| 2027-01-01-200317 | 0.46.0 | Qwen4 Q4 | pi 0.87 | d'origine | high | 5/5 | 339 | 29 420 | – | – | 122,1 |
+| 2027-01-01-201151 | 0.46.0 | Qwen4 Q4, pi sans le nom du modèle | pi 1.12.0 | réel | high | 5/5 | 310 | 25 836 | – | – | 122,9 |
 
 Le décode du 27B dans `2027-01-01-133607` est gonflé par la boucle : le texte répété
 est prédit d'avance. Les notes des campagnes sans tableau de revues sont dans
@@ -573,16 +582,139 @@ gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil réel.
 | 27B + pi-adapted | off | revue | 2 | A_NOTER | 326 | 22 | 4 747 | 0 | 80 657 | 1 |
 | 27B + pi-adapted | off | revue | 3 | A_NOTER | 477 | 15 | 5 399 | 0 | 112 276 | 1 |
 
+Revues notées à l'aveugle :
+
+| Modèle | Passage | 1 | 2 | 3 | 4 | 5 | 6 | Total sur 6 | Autres défauts réels | Affirmations fausses |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 27B + pi-adapted | 2 | non | non | oui | oui | oui | oui | 4 | 0 | 1 |
+| 27B + pi-adapted | 3 | non | non | oui | non | non | oui | 2 | 3 | 2 |
+
 ### 2027-01-01-155921
 
-gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil réel. Suite de la référence du 27B en `medium` ; `restart` et `degenerescence` sont dans `2027-01-01-140959`. **Campagne en cours à la date de cette copie.**
+gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil réel. Suite de la référence du 27B en `medium` ; `restart` et `degenerescence` sont dans `2027-01-01-140959`.
 
 | Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 27B | medium | stop-sans-env | 1 | PASS | 141 | 11 | 3 425 | 1 751 | 21 538 | 1 |
 | 27B | medium | stop-sans-env | 2 | PASS | 98 | 10 | 2 597 | 1 208 | 15 907 | 1 |
+| 27B | medium | stop-sans-env | 3 | PASS | 107 | 9 | 2 582 | 1 279 | 18 377 | 1 |
 | 27B | medium | models-max | 1 | PASS | 206 | 17 | 5 886 | 3 288 | 27 381 | 1 |
 | 27B | medium | models-max | 2 | PASS | 188 | 15 | 5 496 | 3 172 | 25 843 | 1 |
+| 27B | medium | models-max | 3 | PASS | 269 | 13 | 7 730 | 5 345 | 30 189 | 1 |
 | 27B | medium | etiquette | 1 | PASS | 175 | 8 | 4 649 | 1 940 | 30 410 | 1 |
 | 27B | medium | etiquette | 2 | PASS | 198 | 14 | 5 987 | 2 813 | 26 823 | 1 |
+| 27B | medium | etiquette | 3 | PASS | 209 | 12 | 5 686 | 2 512 | 33 053 | 1 |
 | 27B | medium | revue | 1 | GARDE | 1 201 | 33 | 26 971 | 20 015 | 88 842 | 1 |
+| 27B | medium | revue | 2 | GARDE | 1 200 | 21 | 22 970 | 20 755 | 100 655 | 1 |
+| 27B | medium | revue | 3 | GARDE | 1 200 | 38 | 19 792 | 17 185 | 113 545 | 1 |
+
+Revues notées à l'aveugle :
+
+| Modèle | Passage | 1 | 2 | 3 | 4 | 5 | 6 | Total sur 6 | Autres défauts réels | Affirmations fausses |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 27B | 1 | non | non | oui | non | oui | non | 2 | 6 | 1 |
+
+### 2027-01-01-172802
+
+gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil réel. Troisième passage de la référence du 27B en `medium`.
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 27B | medium | restart | 1 | PASS | 926 | 25 | 25 563 | 18 366 | 77 792 | 1 |
+| 27B | medium | degenerescence | 1 | PASS | 234 | 14 | 6 760 | 3 736 | 18 914 | 1 |
+
+### 2027-01-01-174936
+
+gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil réel. Version courte : deux tâches de correction et la revue, deux passages.
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 27B + think-pi-adapted | medium | restart | 1 | PASS | 276 | 7 | 6 652 | 4 555 | 28 137 | 1 |
+| 27B + think-pi-adapted | medium | restart | 2 | PASS | 230 | 9 | 5 491 | 3 529 | 29 920 | 1 |
+| 27B + think-pi-adapted | medium | degenerescence | 1 | PASS | 159 | 10 | 5 079 | 2 219 | 13 945 | 1 |
+| 27B + think-pi-adapted | medium | degenerescence | 2 | PASS | 254 | 13 | 7 281 | 4 838 | 18 494 | 1 |
+| 27B + think-pi-adapted | medium | revue | 1 | A_NOTER | 686 | 11 | 16 241 | 12 172 | 58 347 | 1 |
+| 27B + think-pi-adapted | medium | revue | 2 | A_NOTER | 608 | 17 | 13 834 | 9 285 | 57 107 | 1 |
+
+Revues notées à l'aveugle :
+
+| Modèle | Passage | 1 | 2 | 3 | 4 | 5 | 6 | Total sur 6 | Autres défauts réels | Affirmations fausses |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 27B + think-pi-adapted | 1 | non | oui | oui | non | non | oui | 3 | 2 | 2 |
+| 27B + think-pi-adapted | 2 | non | non | oui | oui | oui | non | 3 | 0 | 1 |
+
+### 2027-01-01-182848
+
+gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil d'origine. Contrôle : profil d'origine avec pi 1.12.0. ERREUR_PI de `degenerescence` : réponse coupée à 8 192 tokens.
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen4 Q4 | high | restart | 1 | PASS | 271 | 28 | 22 761 | 17 856 | 68 860 | 1 |
+| Qwen4 Q4 | high | restart | 2 | PASS | 344 | 25 | 33 869 | 28 848 | 79 161 | 1 |
+| Qwen4 Q4 | high | restart | 3 | PASS | 346 | 22 | 31 490 | 26 102 | 94 863 | 1 |
+| Qwen4 Q4 | high | stop-sans-env | 1 | PASS | 63 | 10 | 6 764 | 4 804 | 31 412 | 1 |
+| Qwen4 Q4 | high | stop-sans-env | 2 | PASS | 40 | 12 | 4 239 | 2 603 | 23 255 | 1 |
+| Qwen4 Q4 | high | stop-sans-env | 3 | PASS | 165 | 24 | 18 445 | 13 412 | 59 076 | 1 |
+| Qwen4 Q4 | high | models-max | 1 | PASS | 104 | 17 | 11 578 | 7 830 | 41 696 | 1 |
+| Qwen4 Q4 | high | models-max | 2 | PASS | 100 | 15 | 11 152 | 8 171 | 44 967 | 1 |
+| Qwen4 Q4 | high | models-max | 3 | PASS | 99 | 21 | 11 036 | 8 012 | 44 747 | 1 |
+| Qwen4 Q4 | high | degenerescence | 1 | ERREUR_PI_1 | 134 | 7 | 13 542 | 12 247 | 27 732 | 1 |
+| Qwen4 Q4 | high | degenerescence | 2 | PASS | 151 | 16 | 18 042 | 12 908 | 33 845 | 1 |
+| Qwen4 Q4 | high | degenerescence | 3 | PASS | 205 | 21 | 25 530 | 19 325 | 42 088 | 1 |
+| Qwen4 Q4 | high | etiquette | 1 | PASS | 164 | 23 | 20 838 | 13 639 | 50 958 | 1 |
+| Qwen4 Q4 | high | etiquette | 2 | PASS | 142 | 12 | 16 928 | 12 486 | 57 748 | 1 |
+| Qwen4 Q4 | high | etiquette | 3 | PASS | 161 | 13 | 20 295 | 14 850 | 53 373 | 1 |
+
+### 2027-01-01-191257
+
+gufo 0.46.0, dépôt `a251182`, garde-temps 1800 s, ordre `modele`, profil adapté. NemoChonk + LoRA, 1 session.
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| NemoChonk + pi-adapted | high | revue | 1 | A_NOTER | 644 | 36 | 42 301 | 33 569 | 311 681 | 1 |
+| NemoChonk + pi-adapted | high | revue | 2 | A_NOTER | 531 | 40 | 36 760 | 28 744 | 236 560 | 1 |
+| NemoChonk + pi-adapted | high | revue | 3 | A_NOTER | 473 | 30 | 31 457 | 23 647 | 255 133 | 1 |
+
+Revues notées à l'aveugle :
+
+| Modèle | Passage | 1 | 2 | 3 | 4 | 5 | 6 | Total sur 6 | Autres défauts réels | Affirmations fausses |
+|---|---|---|---|---|---|---|---|---|---|---|
+| NemoChonk + pi-adapted | 1 | non | non | oui | oui | oui | oui | 4 | 10 | 0 |
+| NemoChonk + pi-adapted | 2 | oui | oui | non | oui | oui | oui | 5 | 6 | 2 |
+| NemoChonk + pi-adapted | 3 | oui | oui | oui | oui | oui | oui | 6 | 8 | 1 |
+
+### 2027-01-01-194357
+
+gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil réel. Lancée pour retirer de pi la section `model`, retrait sans effet (pi charge un fichier groupé) : vaut un passage ordinaire sous pi 1.12.0.
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen4 Q4 | high | restart | 1 | PASS | 438 | 28 | 37 408 | 30 873 | 82 597 | 1 |
+| Qwen4 Q4 | high | stop-sans-env | 1 | PASS | 108 | 16 | 12 088 | 9 847 | 42 483 | 1 |
+| Qwen4 Q4 | high | models-max | 1 | PASS | 84 | 14 | 9 206 | 6 361 | 46 801 | 1 |
+| Qwen4 Q4 | high | degenerescence | 1 | PASS | 199 | 15 | 22 695 | 17 227 | 40 539 | 1 |
+| Qwen4 Q4 | high | etiquette | 1 | PASS | 178 | 12 | 21 919 | 17 384 | 53 467 | 1 |
+
+### 2027-01-01-200317
+
+gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `modele`, profil d'origine. Contrôle : pi 0.87 en `high`.
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen4 Q4 | high | restart | 1 | PASS | 162 | 23 | 10 323 | 6 399 | 43 290 | 1 |
+| Qwen4 Q4 | high | stop-sans-env | 1 | PASS | 23 | 13 | 2 143 | 757 | 14 504 | 1 |
+| Qwen4 Q4 | high | models-max | 1 | PASS | 36 | 18 | 3 417 | 1 328 | 20 310 | 1 |
+| Qwen4 Q4 | high | degenerescence | 1 | PASS | 63 | 11 | 7 198 | 4 345 | 14 970 | 1 |
+| Qwen4 Q4 | high | etiquette | 1 | PASS | 55 | 10 | 6 339 | 3 420 | 24 144 | 1 |
+
+### 2027-01-01-201151
+
+gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil réel. Contrôle : pi 1.12.0 sans la section `model` de sa consigne, retrait vérifié dans la requête envoyée et dans les conversations.
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen4 Q4, pi sans le nom du modèle | high | restart | 1 | PASS | 150 | 17 | 9 129 | 5 794 | 38 645 | 1 |
+| Qwen4 Q4, pi sans le nom du modèle | high | stop-sans-env | 1 | PASS | 28 | 15 | 2 361 | 736 | 16 519 | 1 |
+| Qwen4 Q4, pi sans le nom du modèle | high | models-max | 1 | PASS | 33 | 18 | 3 053 | 1 210 | 18 665 | 1 |
+| Qwen4 Q4, pi sans le nom du modèle | high | degenerescence | 1 | PASS | 48 | 12 | 5 412 | 3 066 | 16 069 | 1 |
+| Qwen4 Q4, pi sans le nom du modèle | high | etiquette | 1 | PASS | 51 | 8 | 5 881 | 3 527 | 21 265 | 1 |

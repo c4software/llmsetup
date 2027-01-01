@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="546" viewBox="0 0 900 546" role="img" aria-label="Temps par correction, avec et sans LoRA">
+<rect x="0" y="0" width="900" height="546" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#3c4043" text-anchor="start" font-weight="600">Temps par correction, avec et sans LoRA</text>
+<text x="24.0" y="56.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start" font-weight="400">secondes, moyenne par correction réussie, chargement du modèle exclu ; gufo 0.46.0, 31/12/2026 et 01/01/2027.</text>
+<text x="24.0" y="72.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start" font-weight="400">* 27B : deux tâches sur cinq, à ne comparer qu'à lui-même. Autres modèles : cinq tâches, trois passages.</text>
+<rect x="24.0" y="92.0" width="11.0" height="11" fill="#9aa0a6"/>
+<text x="41.0" y="101.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">sans LoRA</text>
+<rect x="124.4" y="92.0" width="11.0" height="11" fill="#2f6fdd"/>
+<text x="141.4" y="101.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">LoRA servie</text>
+<rect x="238.0" y="92.0" width="11.0" height="11" fill="#e8710a"/>
+<text x="255.0" y="101.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">LoRA écartée</text>
+<line x1="190.0" y1="122.0" x2="190.0" y2="512.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="190.0" y="528.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">0 s</text>
+<line x1="295.0" y1="122.0" x2="295.0" y2="512.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="295.0" y="528.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">50 s</text>
+<line x1="400.0" y1="122.0" x2="400.0" y2="512.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="400.0" y="528.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">100 s</text>
+<line x1="505.0" y1="122.0" x2="505.0" y2="512.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="505.0" y="528.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">150 s</text>
+<line x1="610.0" y1="122.0" x2="610.0" y2="512.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="610.0" y="528.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">200 s</text>
+<line x1="715.0" y1="122.0" x2="715.0" y2="512.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="715.0" y="528.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">250 s</text>
+<line x1="820.0" y1="122.0" x2="820.0" y2="512.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="820.0" y="528.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">300 s</text>
+<text x="24.0" y="141.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">Qwen4 Q4 sous omp</text>
+<text x="178.0" y="162.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<path d="M190.0 150.0h469.3a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-469.3z" fill="#9aa0a6"/>
+<text x="669.3" y="162.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">225 s</text>
+<text x="178.0" y="186.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">omp-v3</text>
+<path d="M190.0 174.0h253.5a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-253.5z" fill="#2f6fdd"/>
+<text x="453.5" y="186.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">123 s</text>
+<text x="24.0" y="223.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">Qwen4 Q4 sous pi</text>
+<text x="178.0" y="244.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<path d="M190.0 232.0h367.7a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-367.7z" fill="#9aa0a6"/>
+<text x="567.7" y="244.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">177 s</text>
+<text x="178.0" y="268.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">omp-v3</text>
+<path d="M190.0 256.0h215.2a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-215.2z" fill="#2f6fdd"/>
+<text x="415.2" y="268.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">104 s</text>
+<text x="178.0" y="292.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">pi-adapted</text>
+<path d="M190.0 280.0h206.1a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-206.1z" fill="#e8710a"/>
+<text x="406.1" y="292.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">100 s</text>
+<text x="24.0" y="329.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">Flash-Next sous pi</text>
+<text x="178.0" y="350.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<path d="M190.0 338.0h182.6a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-182.6z" fill="#9aa0a6"/>
+<text x="382.6" y="350.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">89 s</text>
+<text x="178.0" y="374.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">pi-adapted</text>
+<path d="M190.0 362.0h169.0a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-169.0z" fill="#e8710a"/>
+<text x="369.0" y="374.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">82 s</text>
+<text x="24.0" y="411.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">27B sous pi *</text>
+<text x="178.0" y="432.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<path d="M190.0 420.0h588.2a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-588.2z" fill="#9aa0a6"/>
+<text x="788.2" y="432.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">282 s</text>
+<text x="178.0" y="456.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">think-pi-adapted</text>
+<path d="M190.0 444.0h478.5a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-478.5z" fill="#2f6fdd"/>
+<text x="678.5" y="456.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">230 s</text>
+<text x="178.0" y="480.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">pi-adapted</text>
+<path d="M190.0 468.0h281.6a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-281.6z" fill="#e8710a"/>
+<text x="481.6" y="480.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">136 s</text>
+</svg>

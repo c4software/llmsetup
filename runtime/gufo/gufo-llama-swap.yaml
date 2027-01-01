@@ -16,7 +16,7 @@ globalTTL: 0
 macros:
   "gufo": >-
     gufo serve llm --host 127.0.0.1 --port ${PORT}
-  # Raisonnement coupé par défaut (sauf le 27B et les variantes LoRA) ; budget 32k si activé par le client.
+  # Raisonnement coupé par défaut (sauf le 27B, sa variante LoRA et celle de Qwen4) ; budget 32k si activé par le client.
   "qwen": >-
     --think off --reasoning-budget 32768
 
@@ -173,6 +173,26 @@ models:
     metadata:
       reasoning_efforts: [none, low, high, max]
 
+  # Mêmes poids et réglages que nemochonk-nano-95b-a7b, plus une LoRA pour pi (un peu moins d'appels d'outils).
+  "nemochonk-nano-95b-a7b-lora":
+    name: "NemoChonk-Nano-95B-A7B + LoRA (gufo, LoRA pi-adapted, MTP)"
+    cmd: >-
+      ${gufo} --served-model-name nemochonk-nano-95b-a7b-lora --context 524288 --sessions ${env.GUFO_SESSIONS}
+      --cache-disk ${env.GUFO_CACHE}/nemochonk-nano-95b-a7b-lora --cache-disk-bytes 17179869184
+      --model ${env.MODELS_BASE}/gufo/models/nemochonk-nano-95b-a7b-q4/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
+      --speculative mtp
+      --mtp-model ${env.MODELS_BASE}/gufo/models/nemochonk-nano-95b-a7b-q4/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf
+      --mmproj ${env.MODELS_BASE}/gufo/models/nemochonk-nano-95b-a7b-q4/mmproj-BF16.gguf
+      --lora ${env.MODELS_BASE}/gufo/loras/NemoChonk-Nano-95B-A7B-pi-adapted-lora-F16.gguf
+      --think off --reasoning-budget 32768
+    checkEndpoint: /health
+    capabilities:
+      context: 524288
+      in: [text, image]
+      out: [text]
+    metadata:
+      reasoning_efforts: [none, low, high, max]
+
   # Experts lus sur SSD ; --expert-cache-bytes 90 Gio pour laisser de la marge aux groupes persistants.
   "deepseek-v4.1-flash":
     name: "DeepSeek V4.1 Flash 1214 (gufo, UD-IQ2_XXS, DSpark)"
@@ -288,6 +308,7 @@ routing:
             - "code-qwen4-35b-a3b-lora-high"
             - "qwen4-35b-a3b-q8"
             - "nemochonk-nano-95b-a7b"
+            - "nemochonk-nano-95b-a7b-lora"
             - "deepseek-v4.1-flash"
             - "Qwen-Image-2.1-heretic"
             - "Qwen-Image-2.1-Turbo-heretic"

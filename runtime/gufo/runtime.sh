@@ -26,6 +26,7 @@ declare -A GUFO_MODELES=(
   [qwen4omp]=code-qwen4-35b-a3b-lora-high
   [qwen4q8]=qwen4-35b-a3b-q8
   [nemochonk]=nemochonk-nano-95b-a7b
+  [nemochonklora]=nemochonk-nano-95b-a7b-lora
   [deepseek]=deepseek-v4.1-flash
 )
 
@@ -216,18 +217,20 @@ Runtime gufo : gufo derrière llama-swap (docs/GUFO.md, runtime/gufo/README.md)
 Commandes du runtime :
   --setup <quoi>           Image et poids de gufo (runtime/gufo/download.sh) :
                            image, 27b, 27blora, flashnext, inkling, qwen4, qwen4omp,
-                           qwen4q8, nemochonk, deepseek, tts, asr, qwen-image, qwen-image-heretic,
+                           qwen4q8, nemochonk, nemochonklora, deepseek, tts, asr,
+                           qwen-image, qwen-image-heretic,
                            qwen-image-turbo, qwen-image-turbo-heretic,
                            yue2, clef2 ou all
   --start [modèle]         (commande commune) [modèle] = préchargé : flashnext,
                            27b, 27blora, inkling, qwen4, qwen4omp, qwen4q8, nemochonk,
-                           deepseek ; sans argument,
+                           nemochonklora, deepseek ; sans argument,
                            celui du .env en place, sinon flashnext. Le client
                            choisit ensuite qwen3.8-27b, qwen3.8-27b-lora
                            (LoRA pour coder sous pi), qwen3.8-flash-next,
                            inkling-2-mini, qwen4-35b-a3b, code-qwen4-35b-a3b-lora-high
                            (LoRA pour coder, omp ou pi), qwen4-35b-a3b-q8,
-                           nemochonk-nano-95b-a7b, deepseek-v4.1-flash,
+                           nemochonk-nano-95b-a7b, nemochonk-nano-95b-a7b-lora
+                           (LoRA pour pi), deepseek-v4.1-flash,
                            Qwen-Image-2.1-heretic,
                            Qwen-Image-2.1-Turbo-heretic, yue2-3b
                            (musique, par /upstream/yue2-3b) ou clef-2

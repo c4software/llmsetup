@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700" role="img" aria-label="Revue de code : défauts connus trouvés">
+<rect x="0" y="0" width="900" height="700" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#3c4043" text-anchor="start" font-weight="600">Revue de code : défauts connus trouvés</text>
+<text x="24.0" y="56.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start" font-weight="400">un point par revue, sur une grille de 6 défauts ; même commit, même consigne, arrêt forcé à 20 min (30 min pour NemoChonk).</text>
+<text x="24.0" y="72.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#5f6368" text-anchor="start" font-weight="400">Notes à l'aveugle par Claude ; deux ou trois revues par version, donc indicatif. ** Sans LoRA : gufo 0.45.0, 25/12/2026.</text>
+<rect x="24.0" y="92.0" width="11.0" height="11" fill="#9aa0a6"/>
+<text x="41.0" y="101.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">sans LoRA</text>
+<rect x="124.4" y="92.0" width="11.0" height="11" fill="#2f6fdd"/>
+<text x="141.4" y="101.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">LoRA servie</text>
+<rect x="238.0" y="92.0" width="11.0" height="11" fill="#e8710a"/>
+<text x="255.0" y="101.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">LoRA écartée</text>
+<circle cx="390" cy="97.5" r="5" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+<text x="401.0" y="101.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">écrite, mais arrêtée à 20 min</text>
+<text x="600.0" y="102.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">✕</text>
+<text x="616.0" y="101.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="start" font-weight="400">pas de revue (arrêt ou boucle)</text>
+<line x1="190.0" y1="122.0" x2="190.0" y2="666.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="190.0" y="682.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">0</text>
+<line x1="275.0" y1="122.0" x2="275.0" y2="666.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="275.0" y="682.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">1</text>
+<line x1="360.0" y1="122.0" x2="360.0" y2="666.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="360.0" y="682.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">2</text>
+<line x1="445.0" y1="122.0" x2="445.0" y2="666.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="445.0" y="682.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">3</text>
+<line x1="530.0" y1="122.0" x2="530.0" y2="666.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="530.0" y="682.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">4</text>
+<line x1="615.0" y1="122.0" x2="615.0" y2="666.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="615.0" y="682.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">5</text>
+<line x1="700.0" y1="122.0" x2="700.0" y2="666.0" stroke="#e4e6e9" stroke-width="1"/>
+<text x="700.0" y="682.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">6</text>
+<text x="800.0" y="682.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#5f6368" text-anchor="middle" font-weight="400">pas de revue</text>
+<text x="24.0" y="141.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">Qwen4 Q4 sous omp</text>
+<text x="178.0" y="169.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<circle cx="530.0" cy="165.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="615.0" cy="165.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<text x="800.0" y="170.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="14" fill="#3c4043" text-anchor="middle" font-weight="600">✕</text>
+<text x="178.0" y="199.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">omp-v3</text>
+<circle cx="445.0" cy="195.0" r="6" fill="#2f6fdd" stroke="#ffffff" stroke-width="2"/>
+<circle cx="692.5" cy="195.0" r="6" fill="#2f6fdd" stroke="#ffffff" stroke-width="2"/>
+<circle cx="707.5" cy="195.0" r="6" fill="#2f6fdd" stroke="#ffffff" stroke-width="2"/>
+<text x="24.0" y="235.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">Qwen4 Q4 sous pi</text>
+<text x="178.0" y="263.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<circle cx="522.5" cy="259.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="537.5" cy="259.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="700.0" cy="259.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<text x="178.0" y="293.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">omp-v3</text>
+<circle cx="445.0" cy="289.0" r="6" fill="#2f6fdd" stroke="#ffffff" stroke-width="2"/>
+<circle cx="522.5" cy="289.0" r="6" fill="#2f6fdd" stroke="#ffffff" stroke-width="2"/>
+<circle cx="537.5" cy="289.0" r="6" fill="#2f6fdd" stroke="#ffffff" stroke-width="2"/>
+<text x="178.0" y="323.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">pi-adapted</text>
+<circle cx="352.5" cy="319.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<circle cx="367.5" cy="319.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<circle cx="530.0" cy="319.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<text x="24.0" y="359.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">Flash-Next sous pi</text>
+<text x="178.0" y="387.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<circle cx="402.5" cy="383.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="487.5" cy="383.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="615.0" cy="383.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<text x="178.0" y="417.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">pi-adapted</text>
+<circle cx="275.0" cy="413.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<circle cx="402.5" cy="413.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<circle cx="445.0" cy="413.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<text x="24.0" y="453.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">27B sous pi</text>
+<text x="178.0" y="481.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<circle cx="360.0" cy="477.0" r="6" fill="#ffffff" stroke="#9aa0a6" stroke-width="2"/>
+<text x="791.0" y="482.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="14" fill="#3c4043" text-anchor="middle" font-weight="600">✕</text>
+<text x="809.0" y="482.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="14" fill="#3c4043" text-anchor="middle" font-weight="600">✕</text>
+<text x="178.0" y="511.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">think-pi-adapted</text>
+<circle cx="437.5" cy="507.0" r="6" fill="#2f6fdd" stroke="#ffffff" stroke-width="2"/>
+<circle cx="452.5" cy="507.0" r="6" fill="#2f6fdd" stroke="#ffffff" stroke-width="2"/>
+<text x="178.0" y="541.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">pi-adapted</text>
+<circle cx="360.0" cy="537.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<circle cx="530.0" cy="537.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<text x="800.0" y="542.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="14" fill="#3c4043" text-anchor="middle" font-weight="600">✕</text>
+<text x="24.0" y="577.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#3c4043" text-anchor="start" font-weight="600">NemoChonk sous pi **</text>
+<text x="178.0" y="605.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">sans LoRA</text>
+<circle cx="607.5" cy="601.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="622.5" cy="601.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<circle cx="700.0" cy="601.0" r="6" fill="#9aa0a6" stroke="#ffffff" stroke-width="2"/>
+<text x="178.0" y="635.0" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#3c4043" text-anchor="end" font-weight="400">pi-adapted</text>
+<circle cx="530.0" cy="631.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<circle cx="615.0" cy="631.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+<circle cx="700.0" cy="631.0" r="6" fill="#e8710a" stroke="#ffffff" stroke-width="2"/>
+</svg>

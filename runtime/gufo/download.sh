@@ -12,6 +12,7 @@
 #   runtime/gufo/download.sh qwen4omp    LoRA omp-v3 pour Qwen4 Q4 (omp, pi), hf download
 #   runtime/gufo/download.sh qwen4q8     Qwen4-35B-A3B UD-Q8_K_XL + DFlash2 + mmproj
 #   runtime/gufo/download.sh nemochonk   NemoChonk-Nano-95B-A7B UD-Q4_K_XL + MTP + mmproj
+#   runtime/gufo/download.sh nemochonklora LoRA pi-adapted pour NemoChonk (pi), hf download
 #   runtime/gufo/download.sh deepseek    DeepSeek V4.1 Flash UD-IQ2_XXS + DSpark + mmproj
 #   runtime/gufo/download.sh tts         Qwen3-TTS 12Hz 1.7B, trois variantes (hf download)
 #   runtime/gufo/download.sh asr         Qwen3-ASR 1.7B
@@ -106,6 +107,9 @@ telecharge() {
       gufo_model qwen4-35b-a3b-q8 ;;
     nemochonk)
       gufo_model nemochonk-nano-95b-a7b-q4 ;;
+    nemochonklora)
+      hf download donghanasd/NemoChonk-Nano-95B-A7B-pi-adapted NemoChonk-Nano-95B-A7B-pi-adapted-lora-F16.gguf \
+        --revision 919eeb00bd70ff60823c6efadfa79bc96ea2e8d6 --local-dir "$DL/loras" ;;
     deepseek)
       gufo_model deepseek41 ;;
     tts)
@@ -138,7 +142,7 @@ telecharge() {
 
 mkdir -p "$DL"
 if [[ "${1:-}" == all ]]; then
-  for quoi in image 27b 27blora flashnext inkling qwen4 qwen4omp qwen4q8 nemochonk deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic yue2 clef2; do telecharge "$quoi"; done
+  for quoi in image 27b 27blora flashnext inkling qwen4 qwen4omp qwen4q8 nemochonk nemochonklora deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic yue2 clef2; do telecharge "$quoi"; done
 else
   telecharge "${1:-}"
 fi

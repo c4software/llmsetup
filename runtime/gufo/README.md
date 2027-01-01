@@ -36,6 +36,7 @@ export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup qwen4omp        # LoRA omp-v3 (50 Mo) pour coder sous omp ou pi, en plus de qwen4, si voulu
 ./setup-llm.sh --setup qwen4q8         # le même en UD-Q8_K_XL (63,4 Go), servi à côté du Q4, si voulu
 ./setup-llm.sh --setup nemochonk       # NemoChonk-Nano-95B-A7B UD-Q4_K_XL, tête MTP et mmproj (~57 Go), si voulu
+./setup-llm.sh --setup nemochonklora   # LoRA pi-adapted (34 Mo) pour NemoChonk sous pi, en plus de nemochonk, si voulu
 ./setup-llm.sh --setup deepseek        # DeepSeek V4.1 Flash 1214 UD-IQ2_XXS (table Engram comprise), DSpark et mmproj (306,4 Go), si voulu
 ./setup-llm.sh --setup tts             # synthèse vocale, trois variantes (13,5 Go), si voulu
 ./setup-llm.sh --setup asr             # transcription (4,7 Go), si voulu
@@ -67,7 +68,7 @@ Le démarrage passe par le pilotage commun (`lib/svc.sh`,
 
 gufo démarre **toujours derrière llama-swap** (la voie que gufo recommande) :
 le client choisit `qwen3.8-27b`, `qwen3.8-27b-lora`, `qwen3.8-flash-next`,
-`inkling-2-mini`, `qwen4-35b-a3b`, `code-qwen4-35b-a3b-lora-high`, `qwen4-35b-a3b-q8`, `nemochonk-nano-95b-a7b`
+`inkling-2-mini`, `qwen4-35b-a3b`, `code-qwen4-35b-a3b-lora-high`, `qwen4-35b-a3b-q8`, `nemochonk-nano-95b-a7b`, `nemochonk-nano-95b-a7b-lora`
 ou `deepseek-v4.1-flash`
 (experts lus sur le SSD) par le champ `model` (noms distincts des sections du service),
 et llama-swap arrête un gufo pour lancer l'autre. Un seul LLM est chargé à la
@@ -102,6 +103,15 @@ en réflexion `medium` par défaut comme le 27B, pour coder sous pi : environ 19
 temps en moins en correction, et des revues terminées en 10 à 11 minutes là où
 le 27B seul dépasse 20. Peu d'essais : chiffres dans `docs/HISTORIQUE-GUFO.md`
 (« LoRA pour le 27B sous pi »).
+
+`nemochonk-nano-95b-a7b-lora` est NemoChonk avec la LoRA pi-adapted
+([donghanasd](https://huggingface.co/donghanasd/NemoChonk-Nano-95B-A7B-pi-adapted)), mêmes
+réglages : en revue sous pi, 12 % d'appels d'outils et 22 % de temps en moins à qualité
+égale. L'excès d'appels reste (88 à 100 par revue) ; pour le limiter vraiment,
+ajouter la consigne « Reste dans le dépôt : aucun accès réseau, aucun
+téléchargement. Utilise 40 appels d'outils au maximum, puis écris ta revue avec ce
+que tu as établi. », au prix de défauts manqués. Comparaison de toutes les LoRA essayées dans
+`docs/HISTORIQUE-LORA-GUFO.md`.
 
 ![Temps médian par tâche](../../docs/graphs/qualite-temps.svg)
 
