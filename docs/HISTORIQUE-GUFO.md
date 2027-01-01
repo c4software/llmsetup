@@ -20,6 +20,48 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## LoRA pour agents de code (01/01/2027) : omp-v3 retenue pour Qwen4 sous omp, pi-adapted écartée
+
+Deux LoRA publiées sur Hugging Face, essayées avec et sans sur le banc de tâches
+réelles (`bench/enquetes/qualite.sh` adapté : cinq corrections et la revue de
+0c9c849, trois passages, 72 essais) en gufo 0.46.0, 2 sessions, 31/12/2026 23:26
+au 01/01/2027 3:31 :
+
+- **omp-v3** (`wolfiesch/Qwen4-35B-A3B-omp-v3-lora`, 50 Mo) sur Qwen4 Q4, dans
+  omp 19.8.14, effort high. Entraînée sur des sessions omp.
+- **pi-adapted** (`harness-hub/Qwen3.8-Flash-Next-pi-adapted-GGUF`, 23 Mo) sur
+  Flash-Next, dans pi 1.12.0, effort medium. Apprentissage par renforcement
+  dans pi.
+
+| Total de 18 essais | Qwen4, omp | + omp-v3 | Flash-Next, pi | + pi-adapted |
+|---|---|---|---|---|
+| Corrections réussies | 15/15 | 15/15 | 15/15 | 15/15 |
+| Temps | 5 773 s | 3 634 s (-37 %) | 2 691 s | 2 179 s (-19 %) |
+| dont corrections | 3 381 s | 1 839 s (-46 %) | 1 333 s | 1 236 s (-7 %) |
+| Tokens générés | 653 953 | 343 892 (-47 %) | 147 323 | 114 545 (-22 %) |
+| dont raisonnement | 562 798 | 248 760 | 96 251 | 71 513 |
+| Requêtes | 356 | 379 | 286 | 245 |
+| Revue : défauts trouvés (sur 6) | 4, non terminée, 5 | 6, 6, 3 | 2,5, 3,5, 5 | 2,5, 1, 3 |
+| Décode | 125,0 t/s | 108,3 t/s | 65,5 t/s | 61,3 t/s |
+| Acceptation DFlash2 | 61,1 % | 61,4 % | 62,7 % | 63,9 % |
+
+- **omp-v3 servie** comme modèle séparé, `omp-qwen4-35b-a3b`. Le gain vient de la
+  réflexion, divisée par 2,3. Il est net sur `restart`, `stop-sans-env` et
+  `etiquette` (temps x0,36 à x0,42), nul sur `models-max` et `degenerescence`.
+  Sans la LoRA, une revue a été arrêtée à 20 minutes après 132 706 tokens.
+- **pi-adapted écartée** : corrections à égalité, écarts dans les deux sens ; ses
+  revues sont plus courtes mais trouvent moins de défauts (2,2 en moyenne
+  contre 3,7).
+- **Qwen4 sans LoRA sous pi reste plus rapide** que sous omp avec elle : environ
+  605 s par passage le 13/12/2026 (gufo 0.42.0, pi 0.87) contre 1 211 s ici.
+  Ordre de grandeur seulement, versions et réglages différents.
+- **omp refuse un modèle local dont l'identifiant commence par `qwen4`**
+  (« Model not found »), d'où le préfixe du nom servi.
+
+Limites : trois revues par cas, sur un seul commit, notées à l'aveugle par Claude
+seul ; corrections trop faciles pour départager la réussite ; omp-v3 non essayée
+sous pi. Résultats dans `GUFO_DATA/resultats/qualite/2026-12-31-232554/`.
+
 ## Clef-2 sur 40 décisions en français : pas mieux que nos LLM en JSON imposé (31/12/2026)
 
 Clef-2 Q4_K_M (gufo 0.46.0, `/v1/systemone`) contre deux LLM déjà servis, à qui

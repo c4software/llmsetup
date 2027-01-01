@@ -94,6 +94,27 @@ models:
     metadata:
       reasoning_efforts: [none, low, high, xhigh]
 
+  # Mêmes poids que qwen4-35b-a3b, plus une LoRA pour l'agent omp. Le nom ne commence pas par
+  # « qwen4 » : omp refuse un modèle local ainsi nommé.
+  "omp-qwen4-35b-a3b":
+    name: "Qwen4-35B-A3B pour omp (gufo, LoRA omp-v3, DFlash2)"
+    cmd: >-
+      ${gufo} --served-model-name omp-qwen4-35b-a3b --context 524288 --sessions ${env.GUFO_SESSIONS}
+      --cache-disk ${env.GUFO_CACHE}/omp-qwen4-35b-a3b --cache-disk-bytes 17179869184
+      --model ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+      --speculative dflash2
+      --dflash-model ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q4/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf
+      --mmproj ${env.MODELS_BASE}/gufo/models/qwen4-35b-a3b-q4/mmproj-BF16.gguf
+      --lora ${env.MODELS_BASE}/gufo/loras/Qwen4-35B-A3B-omp-v3-lora-f16.gguf
+      ${qwen}
+    checkEndpoint: /health
+    capabilities:
+      context: 524288
+      in: [text, image]
+      out: [text]
+    metadata:
+      reasoning_efforts: [none, low, high, xhigh]
+
   "qwen4-35b-a3b-q8":
     name: "Qwen4-35B-A3B Q8 (gufo, DFlash2)"
     cmd: >-
@@ -242,6 +263,7 @@ routing:
             - "qwen3.8-flash-next"
             - "inkling-2-mini"
             - "qwen4-35b-a3b"
+            - "omp-qwen4-35b-a3b"
             - "qwen4-35b-a3b-q8"
             - "nemochonk-nano-95b-a7b"
             - "deepseek-v4.1-flash"

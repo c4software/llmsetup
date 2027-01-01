@@ -12,7 +12,7 @@ exclusif avec le service `llama-cpp-rocm-strix` sur `:8009`.
 
 ## État et verdict
 
-État au 31/12/2026 :
+État au 01/01/2027 :
 
 - **En service** : image épinglée dans [`runtime/gufo/IMAGE`](../runtime/gufo/IMAGE),
   derrière `llama-swap` (`runtime/gufo/gufo-llama-swap.yaml`, seul endroit où
@@ -24,7 +24,8 @@ exclusif avec le service `llama-cpp-rocm-strix` sur `:8009`.
   spéculatif n-gram, et un seul gros modèle en mémoire à la fois (bascule de
   30 à 65 s via `llama-swap`).
 - **Usage courant (code)** : `qwen4-35b-a3b` (Q4) pour le code courant (le plus
-  rapide), `qwen4-35b-a3b-q8` pour une revue où la fiabilité prime ;
+  rapide), `omp-qwen4-35b-a3b` (le même avec une LoRA) depuis l'agent omp,
+  `qwen4-35b-a3b-q8` pour une revue où la fiabilité prime ;
   `qwen3.8-flash-next`, `qwen3.8-27b`, `inkling-2-mini`,
   `nemochonk-nano-95b-a7b` (MTP, images ; 16/16 en agentique, plus lent que
   Qwen4 sur le code) et `deepseek-v4.1-flash` (experts lus sur le SSD)
@@ -46,6 +47,7 @@ sont pas posées.
 | `--think` | `off` | `xhigh` (Qwen) / `high` (DeepSeek, NemoChonk) | nous (équivalent nothink, activable par requête côté client ; NemoChonk ne coupe jamais la réflexion, `off` vaut `low`) |
 | `--reasoning-budget` | `32768` (Qwen, NemoChonk), `512` (Inkling), non posé (DeepSeek V4.1) | `-1` (illimité) | nous (borne les requêtes qui activent la réflexion ; `512` car Inkling réfléchit même en `--think off`) |
 | `--cache-disk` | activé, 16 Gio par modèle (dossier dédié sous `GUFO_CACHE`) | désactivé | nous (survit aux bascules et redémarrages ; dossiers créés par `rt_gufo_avant_demarrage`) |
+| `--lora` | LoRA omp-v3 (`omp-qwen4-35b-a3b` seul), échelle 1 | aucune | nous (réflexion bien plus courte sous omp, décode -13 %) |
 | `--expert-cache-bytes` | `90 Gio` (DeepSeek V4.1 seul) | défaut gufo | nous (compromis débit / marge mémoire ~9 Gio) |
 | échantillonnage, `--max-tokens`, spéculatif | non posés (défauts gufo) | profil officiel, `-1` (EOS), adaptatif | gufo (surchargeable par requête) |
 
