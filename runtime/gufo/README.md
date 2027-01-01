@@ -30,6 +30,7 @@ export LLM_RUNTIME=gufo                # pour les --setup qui suivent
 ./setup-llm.sh --setup image           # l'image de gufo (8,3 Go)
 ./setup-llm.sh --setup flashnext       # Flash-Next UD-Q4_K_XL, drafter DFlash2, mmproj et tête MTP (115 Go)
 ./setup-llm.sh --setup 27b             # Qwen3.8-27B (déjà là si le service est installé), drafter DFlash 2 Q4_K_M et mmproj
+./setup-llm.sh --setup 27blora         # LoRA think-pi-adapted (319 Mo) pour coder sous pi, en plus de 27b, si voulu
 ./setup-llm.sh --setup inkling         # Inkling 2 Mini UD-Q4_K_XL + DFlash2 et mmproj (18,6 Go), si voulu
 ./setup-llm.sh --setup qwen4           # Qwen4-35B-A3B UD-Q4_K_XL (tête MTP incluse), drafter DFlash2 et mmproj (37,4 Go), si voulu
 ./setup-llm.sh --setup qwen4omp        # LoRA omp-v3 (50 Mo) pour coder sous omp ou pi, en plus de qwen4, si voulu
@@ -65,7 +66,7 @@ Le démarrage passe par le pilotage commun (`lib/svc.sh`,
 ### Modèles servis
 
 gufo démarre **toujours derrière llama-swap** (la voie que gufo recommande) :
-le client choisit `qwen3.8-27b`, `qwen3.8-flash-next`,
+le client choisit `qwen3.8-27b`, `qwen3.8-27b-lora`, `qwen3.8-flash-next`,
 `inkling-2-mini`, `qwen4-35b-a3b`, `code-qwen4-35b-a3b-lora-high`, `qwen4-35b-a3b-q8`, `nemochonk-nano-95b-a7b`
 ou `deepseek-v4.1-flash`
 (experts lus sur le SSD) par le champ `model` (noms distincts des sections du service),
@@ -94,6 +95,13 @@ Pour une revue de code sous pi, préférer `qwen4-35b-a3b` en `high`, plus lent
 mais un peu plus complet. Son nom ne commence pas par « qwen4 » parce qu'omp refuse un modèle
 local ainsi nommé. Chiffres dans `docs/HISTORIQUE-GUFO.md` (« LoRA pour agents
 de code »).
+
+`qwen3.8-27b-lora` est le 27B avec la LoRA think-pi-adapted
+([harness-hub](https://huggingface.co/harness-hub/Qwen3.8-27B-think-pi-adapted-GGUF)),
+en réflexion `medium` par défaut comme le 27B, pour coder sous pi : environ 19 % de
+temps en moins en correction, et des revues terminées en 10 à 11 minutes là où
+le 27B seul dépasse 20. Peu d'essais : chiffres dans `docs/HISTORIQUE-GUFO.md`
+(« LoRA pour le 27B sous pi »).
 
 ![Temps médian par tâche](../../docs/graphs/qualite-temps.svg)
 

@@ -21,6 +21,32 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## LoRA pour le 27B sous pi (01/01/2027) : think-pi-adapted servie, pi-adapted écartée
+
+Deux LoRA de harness-hub (319 Mo chacune), mêmes tâches que les entrées suivantes, pi
+1.12.0, gufo 0.46.0, 2 sessions. think-pi-adapted est essayée en version courte
+(deux tâches de correction et la revue, deux passages) :
+
+| 27B sous pi | Seul, `medium` | + think-pi-adapted, `medium` | + pi-adapted, sans réflexion |
+|---|---|---|---|
+| `restart` et `degenerescence`, passages 1 et 2 | 4/4, 1 128 s | 4/4, 919 s (-19 %) | 4/4, 544 s (-52 %) |
+| Tokens de ces quatre essais | 29 158 | 24 503 (-16 %) | 13 760 (-53 %) |
+| Revues terminées | 0/3, arrêtées à 20 min | 2/2, en 686 et 608 s | 2/3, une boucle (31 fois le même appel) |
+| Défauts de la grille sur 6 | 2 (seule revue écrite) | 3 / 3 | 4 / 2 |
+| Autres défauts réels | 6 | 2 / 0 | 0 / 3 |
+| Affirmations fausses | 1 | 2 / 1 | 1 / 2 |
+
+- **think-pi-adapted servie** sous `qwen3.8-27b-lora` (nom court `27blora`), à la
+  demande de l'utilisateur, à côté de `qwen3.8-27b` inchangé. Le gain en correction
+  est juste sous le seuil de 20 % fixé avant l'essai ; l'intérêt est surtout
+  que les revues se terminent.
+- **pi-adapted écartée** : la plus rapide (15/15 corrections), mais faite pour
+  tourner sans réflexion, et la boucle du 27B y revient en revue.
+
+Limites : quatre corrections et deux revues seulement pour la LoRA retenue, un seul
+commit relu, notes à l'aveugle par un agent Claude. Résultats dans
+`GUFO_DATA/resultats/qualite/2027-01-01-{140959,150918,155921,172802,174936}/`.
+
 ## Qwen4 sous pi (01/01/2027) : omp-v3 utile aussi, pi-adapted écartée
 
 Suite de l'entrée « LoRA pour agents de code », mêmes tâches, pi 1.12.0, gufo

@@ -5,6 +5,7 @@
 # Usage :
 #   runtime/gufo/download.sh image       image gufo (IMAGE)
 #   runtime/gufo/download.sh 27b         Qwen3.8-27B UD-Q4_K_XL + DFlash2 + mmproj
+#   runtime/gufo/download.sh 27blora     LoRA think-pi-adapted pour le 27B (pi), hf download
 #   runtime/gufo/download.sh flashnext   Flash-Next UD-Q4_K_XL + DFlash2 + MTP + mmproj
 #   runtime/gufo/download.sh inkling     Inkling 2 Mini UD-Q4_K_XL + DFlash2 + mmproj
 #   runtime/gufo/download.sh qwen4       Qwen4-35B-A3B UD-Q4_K_XL + DFlash2 + mmproj
@@ -84,6 +85,9 @@ telecharge() {
     27b)
       gufo_model qwen27-q4 "$PARC/qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf" "$DL/qwen3.8-27b"
       vers_parc qwen27-q4 Qwen3.8-27B-UD-Q4_K_XL.gguf qwen3.8-27b ;;
+    27blora)
+      hf download harness-hub/Qwen3.8-27B-think-pi-adapted-GGUF Qwen3.8-27B-think-pi-adapted-lora-F16.gguf \
+        --revision 1a685f0af50af03a911e13d67e4ae8ea6ccb78db --local-dir "$DL/loras" ;;
     flashnext)
       # --component dflash non installé par défaut ; mtp gardé pour partage parc et retour arrière.
       gufo_model flash-next-q4 --component dflash --component mtp \
@@ -134,7 +138,7 @@ telecharge() {
 
 mkdir -p "$DL"
 if [[ "${1:-}" == all ]]; then
-  for quoi in image 27b flashnext inkling qwen4 qwen4omp qwen4q8 nemochonk deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic yue2 clef2; do telecharge "$quoi"; done
+  for quoi in image 27b 27blora flashnext inkling qwen4 qwen4omp qwen4q8 nemochonk deepseek tts asr qwen-image qwen-image-heretic qwen-image-turbo qwen-image-turbo-heretic yue2 clef2; do telecharge "$quoi"; done
 else
   telecharge "${1:-}"
 fi

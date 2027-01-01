@@ -16,7 +16,7 @@ globalTTL: 0
 macros:
   "gufo": >-
     gufo serve llm --host 127.0.0.1 --port ${PORT}
-  # Raisonnement coupé par défaut (sauf le 27B et la variante LoRA de Qwen4) ; budget 32k si activé par le client.
+  # Raisonnement coupé par défaut (sauf le 27B et les variantes LoRA) ; budget 32k si activé par le client.
   "qwen": >-
     --think off --reasoning-budget 32768
 
@@ -31,6 +31,26 @@ models:
       --speculative dflash2
       --dflash-model ${env.MODELS_BASE}/gufo/models/qwen27-q4/Qwen3.8-27B-DFlash2-Q4_K_M.gguf
       --mmproj ${env.MODELS_BASE}/gufo/models/qwen27-q4/mmproj-BF16.gguf
+      --think on --reasoning-effort medium --reasoning-budget 32768
+    checkEndpoint: /health
+    capabilities:
+      context: 262144
+      in: [text, image]
+      out: [text]
+    metadata:
+      reasoning_efforts: [none, low, medium, high, xhigh]
+
+  # Mêmes poids que qwen3.8-27b, plus une LoRA pour coder sous pi, même raisonnement par défaut.
+  "qwen3.8-27b-lora":
+    name: "Qwen3.8-27B + LoRA (gufo, LoRA think-pi-adapted, DFlash 2)"
+    cmd: >-
+      ${gufo} --served-model-name qwen3.8-27b-lora --context 262144 --sessions ${env.GUFO_SESSIONS}
+      --cache-disk ${env.GUFO_CACHE}/qwen3.8-27b-lora --cache-disk-bytes 17179869184
+      --model ${env.MODELS_BASE}/gufo/models/qwen27-q4/Qwen3.8-27B-UD-Q4_K_XL.gguf
+      --speculative dflash2
+      --dflash-model ${env.MODELS_BASE}/gufo/models/qwen27-q4/Qwen3.8-27B-DFlash2-Q4_K_M.gguf
+      --mmproj ${env.MODELS_BASE}/gufo/models/qwen27-q4/mmproj-BF16.gguf
+      --lora ${env.MODELS_BASE}/gufo/loras/Qwen3.8-27B-think-pi-adapted-lora-F16.gguf
       --think on --reasoning-effort medium --reasoning-budget 32768
     checkEndpoint: /health
     capabilities:
@@ -261,6 +281,7 @@ routing:
           exclusive: true
           members:
             - "qwen3.8-27b"
+            - "qwen3.8-27b-lora"
             - "qwen3.8-flash-next"
             - "inkling-2-mini"
             - "qwen4-35b-a3b"
