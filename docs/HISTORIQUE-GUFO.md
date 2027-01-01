@@ -16,6 +16,7 @@ ouverts et la checklist de montée de version sont dans
 « Reprendre les mesures » visent ce document.
 
 Entrées de la plus récente à la plus ancienne, décision ou résultat en tête.
+Essais de qualité un par un : [`HISTORIQUE-MESURES-GUFO.md`](HISTORIQUE-MESURES-GUFO.md).
 Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
@@ -43,12 +44,17 @@ Suite de l'entrée « LoRA pour agents de code », mêmes tâches, pi 1.12.0, gu
 - **pi-adapted écartée** (`harness-hub/Qwen4-35B-A3B-pi-adapted-GGUF`, 14 Mo) :
   à égalité avec omp-v3 sur les corrections, revues plus courtes et moins
   fouillées, comme sur Flash-Next.
-- **Qwen4 seul n'est pas sobre sous pi** : 1 261 s par passage, contre 605 s dans
-  la mesure du 13/12/2026 (gufo 0.42.0, pi 0.87), qui ne valait plus.
+- **Qwen4 seul n'est pas sobre ici** : 885 s par passage de cinq corrections, contre
+  414 s la veille avec les mêmes versions (`2026-12-31-155743`, un passage, niveau
+  `medium`) et 334 s le 13/12/2026. Le profil pi diffère : ces essais envoient le
+  niveau dans `chat_template_kwargs`, comme pi branché sur llm-proxy, l'ancien banc
+  dans `reasoning_effort`, avec 8 192 tokens de sortie au plus au lieu de 65 536.
+  Cause non isolée. Le gain de la LoRA vaut donc pour ce profil seulement.
 
 Limites : trois revues par version, sur un seul commit, notées à l'aveugle par un
 agent Claude ; corrections trop faciles pour départager la réussite. Résultats
-dans `GUFO_DATA/resultats/qualite/2027-01-01-114558/` et `2027-01-01-143122/`.
+dans `GUFO_DATA/resultats/qualite/2027-01-01-114558/` et `2027-01-01-143122/`,
+essai par essai dans [`HISTORIQUE-MESURES-GUFO.md`](HISTORIQUE-MESURES-GUFO.md).
 
 ## 27B avec réflexion `medium` par défaut (01/01/2027)
 
