@@ -6,10 +6,10 @@ Ryzen AI Max+ 395, 124 Go unifiés, CachyOS/Arch), avec un seul point d'entrée,
 un dossier autonome de `runtime/`, toujours lancé dans un conteneur par
 `docker compose`, qui respecte un contrat commun.
 
-| Runtime | Moteur | Documentation |
-|---|---|---|
-| [`llama-cpp-rocm-strix`](runtime/llama-cpp-rocm-strix/) (défaut) | `llama-server` en router mode natif, image ROCm construite localement ([halo-box/strix-llama.cpp](https://github.com/halo-box/strix-llama.cpp) en HIP seul) : tout le parc, `models.ini` généré, réglage de la spéculation, bancs | [README](runtime/llama-cpp-rocm-strix/README.md), [ARCHITECTURE](runtime/llama-cpp-rocm-strix/ARCHITECTURE.md), [docs/HISTORIQUE.md](docs/HISTORIQUE.md) |
-| [`gufo`](runtime/gufo/) | [gufo](https://github.com/gufo-org/gufo) derrière llama-swap : Qwen3.8-27B, Flash-Next, Inkling 2 Mini, Qwen4-35B-A3B, DeepSeek V4.1 Flash, voix, transcription, image, musique, décision | [README](runtime/gufo/README.md), [docs/GUFO.md](docs/GUFO.md), [docs/HISTORIQUE-GUFO.md](docs/HISTORIQUE-GUFO.md) |
+| Runtime | Moteur |
+|---|---|
+| [`llama-cpp-rocm-strix`](runtime/llama-cpp-rocm-strix/) (défaut) | `llama-server` en router mode natif, image ROCm construite localement ([halo-box/strix-llama.cpp](https://github.com/halo-box/strix-llama.cpp) en HIP seul) : tout le parc, `models.ini` généré, réglage de la spéculation, bancs |
+| [`gufo`](runtime/gufo/) | [gufo](https://github.com/gufo-org/gufo) derrière llama-swap : Qwen3.8-27B, Flash-Next, Inkling 2 Mini, Qwen4-35B-A3B, NemoChonk, DeepSeek V4.1 Flash, voix, transcription, image, musique, décision |
 
 Un seul runtime tient le port `:8009` à la fois (un GPU) : démarrer l'un
 arrête l'autre, et les clients ne changent pas d'adresse.
@@ -29,6 +29,40 @@ flowchart LR
     llama --> cache[("Caches (~/.local/state/llm-setup/)")]
     gufo --> cache
 ```
+
+## Sommaire
+
+Sur cette page : [Prérequis](#prérequis) · [Commandes communes](#commandes-communes) ·
+[Commun ou propre à un moteur](#ce-qui-est-commun-ce-qui-ne-lest-pas) ·
+[Outils côté client](#outils-côté-client-tools) · [Tests](#tests)
+
+**Utiliser un moteur**
+
+| Document | Pour |
+|---|---|
+| [`runtime/llama-cpp-rocm-strix/README.md`](runtime/llama-cpp-rocm-strix/README.md) | Installer et lancer `llama-cpp-rocm-strix`, ses sous-commandes, ses mesures, son parc |
+| [`runtime/gufo/README.md`](runtime/gufo/README.md) | Installer et lancer `gufo`, choisir un modèle, ses bancs et ses données |
+| [`docs/GUFO.md`](docs/GUFO.md) | État courant de `gufo` : réglages actifs, tickets suivis, montée de version |
+
+**Comparer et retrouver une mesure**
+
+| Document | Pour |
+|---|---|
+| [`docs/HISTORIQUE-LORA-GUFO.md`](docs/HISTORIQUE-LORA-GUFO.md) | LoRA essayées sur `gufo` : lesquelles servent, pour quel usage, avec graphes |
+| [`docs/HISTORIQUE-MESURES-GUFO.md`](docs/HISTORIQUE-MESURES-GUFO.md) | Qualité des modèles sur `gufo`, essai par essai (corrections et revues de code) |
+| [`docs/HISTORIQUE-GUFO.md`](docs/HISTORIQUE-GUFO.md) | Journal daté de `gufo` : versions, enquêtes, mesures, tickets clos |
+| [`docs/HISTORIQUE.md`](docs/HISTORIQUE.md) | Journal daté de `llama-cpp-rocm-strix` : mesures, campagnes, choix |
+| [`docs/SECTIONS-RETIREES.md`](docs/SECTIONS-RETIREES.md) | Modèles et méthodes retirés de `llama-cpp-rocm-strix` |
+
+**Modifier le dépôt**
+
+| Document | Pour |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | Contraintes, procédures, tests et règles de documentation |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Socle générique : `setup-llm.sh`, `lib/`, invariants |
+| [`runtime/CONTRAT.md`](runtime/CONTRAT.md) | Ce qu'un runtime doit fournir, et comment en ajouter un |
+| [`runtime/llama-cpp-rocm-strix/ARCHITECTURE.md`](runtime/llama-cpp-rocm-strix/ARCHITECTURE.md) | Modules, scripts Python, formules spéculatives, journaux et invariants |
+| [`runtime/llama-cpp-rocm-strix/AMONT.md`](runtime/llama-cpp-rocm-strix/AMONT.md) | Provenance du Dockerfile, écarts amont et resynchronisation |
 
 ## Prérequis
 
@@ -106,22 +140,6 @@ Les commandes du dépôt, elles, visent le service local sur
 `http://localhost:8009` (`SERVER_PORT` de `lib/common.sh`, `silentchuck:8009`
 pour qui l'appelle d'ailleurs). Les outils propres à un moteur sont dans son
 runtime (`runtime/llama-cpp-rocm-strix/tools/`, `runtime/gufo/tools/`).
-
-## Documentation
-
-| Document | Contenu |
-|---|---|
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Architecture du socle générique (`setup-llm.sh`, `lib/`, invariants) |
-| [`runtime/CONTRAT.md`](runtime/CONTRAT.md) | Contrat d'un runtime et marche à suivre pour en ajouter un |
-| [`AGENTS.md`](AGENTS.md) | Contraintes du dépôt, procédures, tests et règles de documentation |
-| [`runtime/llama-cpp-rocm-strix/README.md`](runtime/llama-cpp-rocm-strix/README.md) | Runtime `llama-cpp-rocm-strix` : installation, sous-commandes, mesures, parc |
-| [`runtime/llama-cpp-rocm-strix/ARCHITECTURE.md`](runtime/llama-cpp-rocm-strix/ARCHITECTURE.md) | Modules, scripts Python, formules spéculatives, journaux et invariants |
-| [`runtime/llama-cpp-rocm-strix/AMONT.md`](runtime/llama-cpp-rocm-strix/AMONT.md) | Provenance du Dockerfile, écarts amont et resynchronisation |
-| [`runtime/gufo/README.md`](runtime/gufo/README.md) | Runtime `gufo` : installation, modèles servis, fichiers, bancs et données |
-| [`docs/GUFO.md`](docs/GUFO.md) | État courant de `gufo`, paramètres actifs, suivi amont et checklist de montée |
-| [`docs/HISTORIQUE.md`](docs/HISTORIQUE.md) | Journal daté du service `llama-cpp-rocm-strix` (mesures, campagnes, choix) |
-| [`docs/HISTORIQUE-GUFO.md`](docs/HISTORIQUE-GUFO.md) | Journal daté de `gufo` (releases, enquêtes, mesures, tickets clos) |
-| [`docs/SECTIONS-RETIREES.md`](docs/SECTIONS-RETIREES.md) | Sections de modèles et méthodes retirées du parc `llama-cpp-rocm-strix` |
 
 ## Tests
 
