@@ -8,7 +8,7 @@
 #   runtime/gufo/download.sh flashnext   Flash-Next UD-Q4_K_XL + DFlash2 + MTP + mmproj
 #   runtime/gufo/download.sh inkling     Inkling 2 Mini UD-Q4_K_XL + DFlash2 + mmproj
 #   runtime/gufo/download.sh qwen4       Qwen4-35B-A3B UD-Q4_K_XL + DFlash2 + mmproj
-#   runtime/gufo/download.sh qwen4omp    LoRA omp-v3 pour Qwen4 Q4 (omp), hf download
+#   runtime/gufo/download.sh qwen4omp    LoRA omp-v3 pour Qwen4 Q4 (omp, pi), hf download
 #   runtime/gufo/download.sh qwen4q8     Qwen4-35B-A3B UD-Q8_K_XL + DFlash2 + mmproj
 #   runtime/gufo/download.sh nemochonk   NemoChonk-Nano-95B-A7B UD-Q4_K_XL + MTP + mmproj
 #   runtime/gufo/download.sh deepseek    DeepSeek V4.1 Flash UD-IQ2_XXS + DSpark + mmproj

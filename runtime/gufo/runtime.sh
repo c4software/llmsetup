@@ -22,7 +22,7 @@ declare -A GUFO_MODELES=(
   [flashnext]=qwen3.8-flash-next
   [inkling]=inkling-2-mini
   [qwen4]=qwen4-35b-a3b
-  [qwen4omp]=omp-qwen4-35b-a3b
+  [qwen4omp]=code-qwen4-35b-a3b-lora-high
   [qwen4q8]=qwen4-35b-a3b-q8
   [nemochonk]=nemochonk-nano-95b-a7b
   [deepseek]=deepseek-v4.1-flash
@@ -223,8 +223,8 @@ Commandes du runtime :
                            deepseek ; sans argument,
                            celui du .env en place, sinon flashnext. Le client
                            choisit ensuite qwen3.8-27b, qwen3.8-flash-next,
-                           inkling-2-mini, qwen4-35b-a3b, omp-qwen4-35b-a3b
-                           (LoRA pour l'agent omp), qwen4-35b-a3b-q8,
+                           inkling-2-mini, qwen4-35b-a3b, code-qwen4-35b-a3b-lora-high
+                           (LoRA pour coder, omp ou pi), qwen4-35b-a3b-q8,
                            nemochonk-nano-95b-a7b, deepseek-v4.1-flash,
                            Qwen-Image-2.1-heretic,
                            Qwen-Image-2.1-Turbo-heretic, yue2-3b

@@ -24,7 +24,7 @@ exclusif avec le service `llama-cpp-rocm-strix` sur `:8009`.
   spéculatif n-gram, et un seul gros modèle en mémoire à la fois (bascule de
   30 à 65 s via `llama-swap`).
 - **Usage courant (code)** : `qwen4-35b-a3b` (Q4) pour le code courant (le plus
-  rapide), `omp-qwen4-35b-a3b` (le même avec une LoRA) depuis l'agent omp,
+  rapide), `code-qwen4-35b-a3b-lora-high` (le même avec une LoRA, `high` par défaut) pour coder sous omp ou pi,
   `qwen4-35b-a3b-q8` pour une revue où la fiabilité prime ;
   `qwen3.8-flash-next`, `qwen3.8-27b`, `inkling-2-mini`,
   `nemochonk-nano-95b-a7b` (MTP, images ; 16/16 en agentique, plus lent que
@@ -44,10 +44,10 @@ sont pas posées.
 |---|---|---|---|
 | `--context` | `262144` (27B, Flash-Next, DeepSeek V4.1) ; `524288` (Inkling, Qwen4, NemoChonk) | contexte natif | nous (explicite pour rester aligné sur `capabilities.context`) |
 | `--sessions` | `2` (27B, Inkling, Qwen4, NemoChonk), `3` (Flash-Next), `1` (DeepSeek V4.1) | `1` | 2 évite l'éviction par les requêtes annexes ; 3 pour les sous-agents sur Flash-Next ; 1 sur DeepSeek pour maximiser son cache d'experts |
-| `--think`, `--reasoning-effort` | `off` ; `on` et `medium` (27B) | `xhigh` (Qwen) / `high` (DeepSeek, NemoChonk) | nous (équivalent nothink, activable par requête côté client ; 27B en `medium` car sans réflexion il peut boucler en agentique, désactivable par requête ; NemoChonk ne coupe jamais la réflexion, `off` vaut `low`) |
+| `--think`, `--reasoning-effort` | `off` ; `on` et `medium` (27B) ; `on` et `high` (`code-qwen4-35b-a3b-lora-high`) | `xhigh` (Qwen) / `high` (DeepSeek, NemoChonk) | nous (équivalent nothink, activable par requête côté client ; 27B en `medium` car sans réflexion il peut boucler en agentique, désactivable par requête ; `high` pour la LoRA, niveau où elle a été mesurée ; NemoChonk ne coupe jamais la réflexion, `off` vaut `low`) |
 | `--reasoning-budget` | `32768` (Qwen, NemoChonk), `512` (Inkling), non posé (DeepSeek V4.1) | `-1` (illimité) | nous (borne les requêtes qui activent la réflexion ; `512` car Inkling réfléchit même en `--think off`) |
 | `--cache-disk` | activé, 16 Gio par modèle (dossier dédié sous `GUFO_CACHE`) | désactivé | nous (survit aux bascules et redémarrages ; dossiers créés par `rt_gufo_avant_demarrage`) |
-| `--lora` | LoRA omp-v3 (`omp-qwen4-35b-a3b` seul), échelle 1 | aucune | nous (réflexion bien plus courte sous omp, décode -13 %) |
+| `--lora` | LoRA omp-v3 (`code-qwen4-35b-a3b-lora-high` seul), échelle 1 | aucune | nous (réflexion bien plus courte sous omp et pi, décode -13 à -15 %) |
 | `--expert-cache-bytes` | `90 Gio` (DeepSeek V4.1 seul) | défaut gufo | nous (compromis débit / marge mémoire ~9 Gio) |
 | échantillonnage, `--max-tokens`, spéculatif | non posés (défauts gufo) | profil officiel, `-1` (EOS), adaptatif | gufo (surchargeable par requête) |
 

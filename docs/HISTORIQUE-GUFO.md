@@ -20,6 +20,36 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Qwen4 sous pi (01/01/2027) : omp-v3 utile aussi, pi-adapted écartée
+
+Suite de l'entrée « LoRA pour agents de code », mêmes tâches, pi 1.12.0, gufo
+0.46.0, effort `high`, 2 sessions, trois passages par version (54 essais) :
+
+| Total de 18 essais | Qwen4 seul | + omp-v3 | + pi-adapted |
+|---|---|---|---|
+| Corrections réussies | 15/15 | 15/15 | 15/15 |
+| Temps | 3 783 s | 2 441 s (-35 %) | 2 086 s (-45 %) |
+| dont corrections | 2 655 s | 1 566 s | 1 501 s |
+| Tokens générés | 411 169 | 215 595 (-48 %) | 192 082 (-53 %) |
+| dont réflexion | 317 087 | 136 661 | 130 454 |
+| Décode | 124,9 t/s | 106,6 t/s | 106,6 t/s |
+| Revues, défauts de la grille sur 6 | 6 / 4 / 4 | 4 / 4 / 3 | 4 / 2 / 2 |
+| Autres défauts réels, trois revues | 26 | 19 | 5 |
+| Affirmations fausses, trois revues | 1 | 2 | 4 |
+
+- **omp-v3 vaut aussi sous pi.** Le modèle servi est renommé
+  `code-qwen4-35b-a3b-lora-high` (c'était `omp-qwen4-35b-a3b`) et passe en réflexion
+  `high` par défaut, à la demande de l'utilisateur.
+- **pi-adapted écartée** (`harness-hub/Qwen4-35B-A3B-pi-adapted-GGUF`, 14 Mo) :
+  à égalité avec omp-v3 sur les corrections, revues plus courtes et moins
+  fouillées, comme sur Flash-Next.
+- **Qwen4 seul n'est pas sobre sous pi** : 1 261 s par passage, contre 605 s dans
+  la mesure du 13/12/2026 (gufo 0.42.0, pi 0.87), qui ne valait plus.
+
+Limites : trois revues par version, sur un seul commit, notées à l'aveugle par un
+agent Claude ; corrections trop faciles pour départager la réussite. Résultats
+dans `GUFO_DATA/resultats/qualite/2027-01-01-114558/` et `2027-01-01-143122/`.
+
 ## 27B avec réflexion `medium` par défaut (01/01/2027)
 
 Décision de l'utilisateur, prise après des boucles vues sous pi 1.12.0 (gufo 0.46.0, tâches de
