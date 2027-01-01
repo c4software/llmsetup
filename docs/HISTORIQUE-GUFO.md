@@ -63,7 +63,8 @@ Résultats dans `GUFO_DATA/resultats/qualite/` : `2027-01-01-182848`, `-194357`,
 `nemochonk-nano-95b-a7b-lora` : mêmes poids et réglages que `nemochonk-nano-95b-a7b`, plus
 pi-adapted. Décision de l'utilisateur, pour l'excès d'appels d'outils en revue. Trois revues
 sous pi 1.11.0 en `high` : 93 appels en moyenne contre 106 sans LoRA, 549 contre 703 s,
-défauts trouvés 4, 5 et 6 sur 6 contre 6, 5 et 5. L'excès baisse sans disparaître. Détail
+défauts trouvés 4, 5 et 6 sur 6 contre 6, 5 et 5. L'excès baisse sans disparaître. Avec le
+réseau interdit dans la consigne : 99, 50 et 43 appels, défauts 5, 4 et 6 sur 6. Détail
 dans [`HISTORIQUE-LORA-GUFO.md`](HISTORIQUE-LORA-GUFO.md).
 
 ## LoRA pour le 27B sous pi (01/01/2027) : think-pi-adapted servie, pi-adapted écartée

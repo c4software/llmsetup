@@ -107,10 +107,9 @@ le 27B seul dépasse 20. Peu d'essais : chiffres dans `docs/HISTORIQUE-GUFO.md`
 `nemochonk-nano-95b-a7b-lora` est NemoChonk avec la LoRA pi-adapted
 ([donghanasd](https://huggingface.co/donghanasd/NemoChonk-Nano-95B-A7B-pi-adapted)), mêmes
 réglages : en revue sous pi, 12 % d'appels d'outils et 22 % de temps en moins à qualité
-égale. L'excès d'appels reste (88 à 100 par revue) ; pour le limiter vraiment,
-ajouter la consigne « Reste dans le dépôt : aucun accès réseau, aucun
-téléchargement. Utilise 40 appels d'outils au maximum, puis écris ta revue avec ce
-que tu as établi. », au prix de défauts manqués. Comparaison de toutes les LoRA essayées dans
+égale. L'excès d'appels reste (88 à 100 par revue). Ajouter à la demande
+« Reste dans le dépôt : aucun accès réseau, aucun téléchargement. » le ramène à 43 à 99,
+64 en moyenne, à qualité égale. Comparaison de toutes les LoRA essayées dans
 `docs/HISTORIQUE-LORA-GUFO.md`.
 
 ![Temps médian par tâche](../../docs/graphs/qualite-temps.svg)

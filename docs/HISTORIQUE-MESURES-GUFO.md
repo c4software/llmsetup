@@ -87,6 +87,7 @@ le même nombre d'essais dans la campagne.
 | 2027-01-01-194357 | 0.46.0 | Qwen4 Q4 | pi 1.12.0 | réel | high | 5/5 | 1 007 | 103 316 | – | – | 121,7 |
 | 2027-01-01-200317 | 0.46.0 | Qwen4 Q4 | pi 0.87 | d'origine | high | 5/5 | 339 | 29 420 | – | – | 122,1 |
 | 2027-01-01-201151 | 0.46.0 | Qwen4 Q4, pi sans le nom du modèle | pi 1.12.0 | réel | high | 5/5 | 310 | 25 836 | – | – | 122,9 |
+| 2027-01-01-202550 | 0.46.0 | NemoChonk + pi-adapted, réseau interdit | pi 1.11.0 | adapté | high | – | – | – | 3/3 | 465 | 81,6 |
 
 Le décode du 27B dans `2027-01-01-133607` est gonflé par la boucle : le texte répété
 est prédit d'avance. Les notes des campagnes sans tableau de revues sont dans
@@ -641,7 +642,7 @@ Revues notées à l'aveugle :
 | Modèle | Passage | 1 | 2 | 3 | 4 | 5 | 6 | Total sur 6 | Autres défauts réels | Affirmations fausses |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 27B + think-pi-adapted | 1 | non | oui | oui | non | non | oui | 3 | 2 | 2 |
-| 27B + think-pi-adapted | 2 | non | non | oui | oui | oui | non | 3 | 0 | 1 |
+| 27B + think-pi-adapted | 2 | non | non | oui | oui | oui | non | 3 | 0 | 2 |
 
 ### 2027-01-01-182848
 
@@ -718,3 +719,21 @@ gufo 0.46.0, dépôt `a251182`, garde-temps 1200 s, ordre `bloc`, profil réel. 
 | Qwen4 Q4, pi sans le nom du modèle | high | models-max | 1 | PASS | 33 | 18 | 3 053 | 1 210 | 18 665 | 1 |
 | Qwen4 Q4, pi sans le nom du modèle | high | degenerescence | 1 | PASS | 48 | 12 | 5 412 | 3 066 | 16 069 | 1 |
 | Qwen4 Q4, pi sans le nom du modèle | high | etiquette | 1 | PASS | 51 | 8 | 5 881 | 3 527 | 21 265 | 1 |
+
+### 2027-01-01-202550
+
+gufo 0.46.0, dépôt `a27f294`, garde-temps 1800 s, ordre `modele`, profil adapté. Comme `2027-01-01-191257`, consigne de revue complétée par « Reste dans le dépôt : aucun accès réseau, aucun téléchargement. »
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| NemoChonk + pi-adapted, réseau interdit | high | revue | 1 | A_NOTER | 571 | 42 | 39 470 | 31 714 | 247 184 | 1 |
+| NemoChonk + pi-adapted, réseau interdit | high | revue | 2 | A_NOTER | 431 | 24 | 28 806 | 24 651 | 197 336 | 1 |
+| NemoChonk + pi-adapted, réseau interdit | high | revue | 3 | A_NOTER | 393 | 31 | 26 408 | 22 710 | 193 518 | 1 |
+
+Revues notées à l'aveugle :
+
+| Modèle | Passage | 1 | 2 | 3 | 4 | 5 | 6 | Total sur 6 | Autres défauts réels | Affirmations fausses |
+|---|---|---|---|---|---|---|---|---|---|---|
+| NemoChonk + pi-adapted, réseau interdit | 1 | non | oui | oui | oui | oui | oui | 5 | 8 | 0 |
+| NemoChonk + pi-adapted, réseau interdit | 2 | non | non | oui | oui | oui | oui | 4 | 8 | 0 |
+| NemoChonk + pi-adapted, réseau interdit | 3 | oui | oui | oui | oui | oui | oui | 6 | 5 | 1 |

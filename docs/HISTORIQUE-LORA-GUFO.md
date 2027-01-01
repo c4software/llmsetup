@@ -130,6 +130,11 @@ d'appels d'outils de NemoChonk en revue, sur trois revues.
   demande de l'utilisateur, à côté de l'original.
 - L'auteur annonce 17 % d'appels en moins quand pi charge beaucoup de skills, et aucun
   gain sur les tâches de Terminal-Bench réussies avec et sans elle.
+- **Interdire le réseau aide plus que la LoRA.** Même essai, avec « Reste dans le dépôt :
+  aucun accès réseau, aucun téléchargement. » ajouté à la consigne : 99, 50 et 43 appels
+  (64 en moyenne, -31 %), aucun vers le réseau, 465 s en moyenne. Défauts trouvés 5, 4 et
+  6 sur 6, 21 autres défauts réels, 1 affirmation fausse : la qualité tient. Une revue sur
+  trois garde l'excès, dans le dépôt. Essayé avec la LoRA seulement.
 - La qualité est la même. Une partie du gain de temps peut venir de gufo 0.46.0.
 - **Ces revues sont les meilleures de toutes celles notées à l'aveugle**, avec ou sans
   LoRA : 4 à 6 défauts sur 6 et 6 à 10 autres défauts réels chacune. La
@@ -159,7 +164,7 @@ dans `gufo-llama-swap.yaml`, sans autre changement que la réflexion demandée p
 | pi-adapted, Flash-Next | non relevée | pi 1.12.0, `medium` | 2 | `2026-12-31-232554` |
 | pi-adapted, 27B | `8d558df5` | pi 1.12.0, sans réflexion | 2 | `2027-01-01-150918` |
 | think-pi-adapted, 27B | `1a685f0a` | pi 1.12.0, `medium` | 2 | `2027-01-01-174936` |
-| pi-adapted, NemoChonk | `919eeb00` | pi 1.11.0, `high` | 1 | `2027-01-01-191257` |
+| pi-adapted, NemoChonk | `919eeb00` | pi 1.11.0, `high` | 1 | `2027-01-01-191257`, `2027-01-01-202550` (réseau interdit) |
 
 pi en profil réel : niveau dans `chat_template_kwargs` (`enable_thinking`,
 `reasoning_effort`), 65 536 tokens de sortie au plus, contexte du modèle. NemoChonk :
