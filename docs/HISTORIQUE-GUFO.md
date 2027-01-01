@@ -58,6 +58,14 @@ gufo 0.46.0 sauf la première ligne (0.42.0) :
 Résultats dans `GUFO_DATA/resultats/qualite/` : `2027-01-01-182848`, `-194357`, `-200317`,
 `-201151`.
 
+## LoRA omp-v3 sur le Q8 de Qwen4 : pas retenue (01/01/2027)
+
+18 essais sous pi 1.12.0 en `high`, gufo 0.46.0, 2 sessions. Contre le Q4 avec la même
+LoRA : corrections 15/15 des deux côtés, 689 contre 522 s par passage, revues 5, 5 et 2 sur
+6 contre 4, 4 et 3, l'une en 1 146 s. Plus lent sans gain de qualité :
+`code-qwen4-35b-a3b-lora-high` reste en Q4. Détail dans
+[`HISTORIQUE-LORA-GUFO.md`](HISTORIQUE-LORA-GUFO.md).
+
 ## LoRA pi-adapted pour NemoChonk, servie à part (01/01/2027)
 
 `nemochonk-nano-95b-a7b-lora` : mêmes poids et réglages que `nemochonk-nano-95b-a7b`, plus

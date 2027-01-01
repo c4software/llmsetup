@@ -88,6 +88,7 @@ le même nombre d'essais dans la campagne.
 | 2027-01-01-200317 | 0.46.0 | Qwen4 Q4 | pi 0.87 | d'origine | high | 5/5 | 339 | 29 420 | – | – | 122,1 |
 | 2027-01-01-201151 | 0.46.0 | Qwen4 Q4, pi sans le nom du modèle | pi 1.12.0 | réel | high | 5/5 | 310 | 25 836 | – | – | 122,9 |
 | 2027-01-01-202550 | 0.46.0 | NemoChonk + pi-adapted, réseau interdit | pi 1.11.0 | adapté | high | – | – | – | 3/3 | 465 | 81,6 |
+| 2027-01-01-215121 | 0.46.0 | Qwen4 Q8 + omp-v3 | pi 1.12.0 | réel | high | 15/15 | 689 | 44 972 | 3/3 | 635 | 81,0 |
 
 Le décode du 27B dans `2027-01-01-133607` est gonflé par la boucle : le texte répété
 est prédit d'avance. Les notes des campagnes sans tableau de revues sont dans
@@ -613,7 +614,7 @@ Revues notées à l'aveugle :
 
 | Modèle | Passage | 1 | 2 | 3 | 4 | 5 | 6 | Total sur 6 | Autres défauts réels | Affirmations fausses |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 27B | 1 | non | non | oui | non | oui | non | 2 | 6 | 1 |
+| 27B | 1 | non | non | oui | non | oui | non | 2 | 7 | 1 |
 
 ### 2027-01-01-172802
 
@@ -737,3 +738,36 @@ Revues notées à l'aveugle :
 | NemoChonk + pi-adapted, réseau interdit | 1 | non | oui | oui | oui | oui | oui | 5 | 8 | 0 |
 | NemoChonk + pi-adapted, réseau interdit | 2 | non | non | oui | oui | oui | oui | 4 | 8 | 0 |
 | NemoChonk + pi-adapted, réseau interdit | 3 | oui | oui | oui | oui | oui | oui | 6 | 5 | 1 |
+
+### 2027-01-01-215121
+
+gufo 0.46.0, dépôt `37a49f4`, garde-temps 1200 s, ordre `bloc`, profil réel.
+
+| Modèle | Niveau | Tâche | Passage | Verdict | Temps (s) | Requêtes | Tokens | dont réflexion | Contexte max | Répét. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen4 Q8 + omp-v3 | high | restart | 1 | PASS | 206 | 15 | 10 353 | 6 850 | 38 773 | 1 |
+| Qwen4 Q8 + omp-v3 | high | restart | 2 | PASS | 212 | 20 | 8 530 | 4 990 | 40 879 | 1 |
+| Qwen4 Q8 + omp-v3 | high | restart | 3 | PASS | 197 | 14 | 9 645 | 6 303 | 38 300 | 1 |
+| Qwen4 Q8 + omp-v3 | high | stop-sans-env | 1 | PASS | 46 | 11 | 2 756 | 1 285 | 22 906 | 1 |
+| Qwen4 Q8 + omp-v3 | high | stop-sans-env | 2 | PASS | 64 | 19 | 4 334 | 2 265 | 23 779 | 1 |
+| Qwen4 Q8 + omp-v3 | high | stop-sans-env | 3 | PASS | 61 | 15 | 4 004 | 2 081 | 26 420 | 1 |
+| Qwen4 Q8 + omp-v3 | high | models-max | 1 | PASS | 155 | 28 | 10 976 | 6 342 | 47 281 | 1 |
+| Qwen4 Q8 + omp-v3 | high | models-max | 2 | PASS | 104 | 22 | 6 641 | 2 658 | 45 873 | 1 |
+| Qwen4 Q8 + omp-v3 | high | models-max | 3 | PASS | 114 | 15 | 7 713 | 4 823 | 48 029 | 1 |
+| Qwen4 Q8 + omp-v3 | high | degenerescence | 1 | PASS | 213 | 22 | 17 005 | 10 136 | 38 993 | 1 |
+| Qwen4 Q8 + omp-v3 | high | degenerescence | 2 | PASS | 77 | 14 | 5 900 | 2 172 | 19 913 | 1 |
+| Qwen4 Q8 + omp-v3 | high | degenerescence | 3 | PASS | 79 | 9 | 5 399 | 3 194 | 20 031 | 1 |
+| Qwen4 Q8 + omp-v3 | high | etiquette | 1 | PASS | 174 | 14 | 13 876 | 9 705 | 44 491 | 1 |
+| Qwen4 Q8 + omp-v3 | high | etiquette | 2 | PASS | 177 | 14 | 13 729 | 8 221 | 45 987 | 1 |
+| Qwen4 Q8 + omp-v3 | high | etiquette | 3 | PASS | 189 | 15 | 14 056 | 9 589 | 55 233 | 1 |
+| Qwen4 Q8 + omp-v3 | high | revue | 1 | A_NOTER | 367 | 38 | 25 653 | 16 672 | 108 418 | 1 |
+| Qwen4 Q8 + omp-v3 | high | revue | 2 | A_NOTER | 391 | 19 | 27 414 | 22 213 | 108 209 | 1 |
+| Qwen4 Q8 + omp-v3 | high | revue | 3 | A_NOTER | 1 146 | 46 | 91 580 | 83 562 | 177 451 | 1 |
+
+Revues notées à l'aveugle :
+
+| Modèle | Passage | 1 | 2 | 3 | 4 | 5 | 6 | Total sur 6 | Autres défauts réels | Affirmations fausses |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen4 Q8 + omp-v3 | 1 | oui | oui | oui | non | oui | oui | 5 | 8 | 1 |
+| Qwen4 Q8 + omp-v3 | 2 | oui | non | oui | oui | oui | oui | 5 | 4 | 0 |
+| Qwen4 Q8 + omp-v3 | 3 | non | non | oui | non | oui | non | 2 | 6 | 2 |

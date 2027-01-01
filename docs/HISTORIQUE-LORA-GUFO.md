@@ -12,6 +12,7 @@ par un dans [`HISTORIQUE-MESURES-GUFO.md`](HISTORIQUE-MESURES-GUFO.md). Essais d
 | Qwen4-35B-A3B Q4 | omp-v3 | omp | -46 % | aussi bonnes, toutes terminées | **servie** |
 | Qwen4-35B-A3B Q4 | omp-v3 | pi | -41 % | un peu moins complètes | **servie** |
 | Qwen4-35B-A3B Q4 | pi-adapted | pi | -43 % | moins fouillées | écartée |
+| Qwen4-35B-A3B Q8 | omp-v3 | pi | 32 % plus lent que le Q4 avec la même LoRA | pas meilleures que le Q4 | écartée |
 | Flash-Next | pi-adapted | pi | -7 % | moins bonnes | écartée |
 | Qwen3.8-27B | think-pi-adapted | pi | -19 % (4 essais) | terminées, contre aucune sans LoRA | **servie** |
 | Qwen3.8-27B | pi-adapted | pi | -52 % (4 essais) | une boucle sur trois | écartée |
@@ -71,6 +72,24 @@ avec pi-adapted tourne sans réflexion, d'où sa barre d'une seule couleur.
 - Faite pour omp, elle fonctionne aussi sous pi, avec des revues un peu
   moins complètes (19 autres défauts réels relevés contre 26).
 
+### omp-v3 sur le Q8 de Qwen4 : écartée
+
+Même LoRA sur les poids Q8, mesurée contre le Q4 avec LoRA, sous pi 1.12.0 en `high`. Le
+Q8 sans LoRA n'a pas été mesuré dans ces conditions.
+
+| 18 essais par colonne | Q4 + omp-v3 | Q8 + omp-v3 |
+|---|---|---|
+| Corrections réussies | 15/15 | 15/15 |
+| Cinq corrections, par passage | 522 s | 689 s (+32 %) |
+| Tokens, par passage | 45 700 | 44 972 |
+| Durée des revues | 310 / 298 / 267 s | 367 / 391 / 1 146 s |
+| Défauts trouvés en revue (sur 6) | 4 / 4 / 3 | 5 / 5 / 2 |
+| Autres défauts réels, trois revues | 19 | 18 |
+| Affirmations fausses, trois revues | 2 | 3 |
+
+À tokens égaux, l'écart de temps vient du débit. La revue la plus longue (91 580 tokens,
+à moins d'une minute de l'arrêt forcé) est aussi la moins bonne. Le Q4 reste servi.
+
 ### pi-adapted sur Qwen4 : écartée
 
 [`harness-hub/Qwen4-35B-A3B-pi-adapted-GGUF`](https://huggingface.co/harness-hub/Qwen4-35B-A3B-pi-adapted-GGUF), 14 Mo.
@@ -94,7 +113,7 @@ réfléchir.
 - **Son intérêt est de finir** : deux revues sur deux en 10 à 11 minutes, contre
   aucune sur trois en 20 minutes pour le 27B seul au même niveau.
 - Défauts trouvés : 3 et 3 sur 6. La seule revue écrite sans LoRA en trouve 2, mais
-  relève 6 autres défauts réels contre 2 et 0.
+  relève 7 autres défauts réels contre 2 et 0.
 - Corrections : 919 contre 1 128 s, juste sous le seuil de 20 % fixé avant l'essai.
 - L'auteur annonce environ 40 % de tokens en moins que pi-adapted avec réflexion, à
   réussite proche du modèle seul (76,5 contre 74,5 % sur SWE-bench Pro, 57,1
@@ -160,6 +179,7 @@ dans `gufo-llama-swap.yaml`, sans autre changement que la réflexion demandée p
 | LoRA | Révision | Agent, niveau | Sessions | Campagnes (`GUFO_DATA/resultats/qualite/`) |
 |---|---|---|---|---|
 | omp-v3, Qwen4 | `06c6afa8` | omp 19.8.14 et pi 1.12.0, `high` | 2 | `2026-12-31-232554`, `2027-01-01-114558` |
+| omp-v3, Qwen4 Q8 | `06c6afa8` | pi 1.12.0, `high` | 2 | `2027-01-01-215121` |
 | pi-adapted, Qwen4 | `11626771` | pi 1.12.0, `high` | 2 | `2027-01-01-143122` |
 | pi-adapted, Flash-Next | non relevée | pi 1.12.0, `medium` | 2 | `2026-12-31-232554` |
 | pi-adapted, 27B | `8d558df5` | pi 1.12.0, sans réflexion | 2 | `2027-01-01-150918` |
