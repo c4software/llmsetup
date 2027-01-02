@@ -21,6 +21,28 @@ Les deux tableaux de remesure, qui couvrent plusieurs entrées, sont à la fin
 (« Mesures d'une version à l'autre »). Tickets et commentaires sont publiés
 sous le compte c4software.
 
+## Un site complet écrit sous omp : Flash-Next `xhigh` et NemoChonk `high` devant (02/01/2027)
+
+Même projet pour tous : générateur Python, page, trois flux, tests et workflow. omp
+19.9.1, gufo 0.46.0, poids Q4, un modèle à la fois, **un seul essai par ligne** :
+
+| Modèle | Niveau | Durée | Tokens, dont réflexion | Défauts principaux |
+|---|---|---|---|---|
+| Flash-Next | `xhigh` | 48 min 30 | 175 178, dont 88 190 | panne totale non signalée |
+| Flash-Next | `off` | 31 min 32 | 103 272, dont 0 | flux des PR fusionnées vide, historique écrasé si l'état est corrompu |
+| NemoChonk | `high` | 52 min 13 | 258 941, dont 215 246 | textes répétitifs |
+| NemoChonk | `off` | 16 min 06 | 84 514, dont 49 298 | critère de veille cassé, visible sur la page |
+| Qwen4 Q4 + omp-v3 | `high` (défaut) | 14 min 08 | 62 921, dont 15 536 | issues jamais cherchées, historique écrasé si l'état est corrompu |
+| Qwen4 Q4 + omp-v3 | `low` | 10 min 17 | 46 757, dont 12 366 | un changement d'état manqué, flux limité à 100 entrées |
+
+- **Les tests écrits par le modèle ne prouvent rien** : 77 tests réussis pour Flash-Next
+  `off`, 7 pour NemoChonk `high`, qui a pourtant moins de défauts. Seul un banc commun
+  (panne, état corrompu, changements simulés, textes piégés) les a départagés.
+- **Limites** : NemoChonk travaillait sans réseau, sur des échantillons locaux ;
+  Flash-Next avait une consigne en français à 11 critères, les autres 9 critères et une
+  page en anglais. `off` n'arrête pas la réflexion de NemoChonk. L'écart entre `low` et
+  `high` pour Qwen4 peut venir du hasard.
+
 ## Qwen4 deux à trois fois plus lent sous pi 1.12 : pi nomme le modèle (01/01/2027)
 
 Depuis sa version 1.9.1, pi ajoute à la consigne système une section `model` : « You are
